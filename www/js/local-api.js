@@ -59,7 +59,7 @@
       if (!/^#[0-9a-fA-F]{6}$/.test(body.color1 || '') || !/^#[0-9a-fA-F]{6}$/.test(body.color2 || ''))
         throw new Error('Choisis 2 couleurs');
       const jersey = Math.max(0, Math.min(5, parseInt(body.jersey, 10) || 0));
-      cache = game.createGame({ name, country: body.country, color1: body.color1, color2: body.color2, jersey });
+      cache = game.createGame({ name, country: body.country, color1: body.color1, color2: body.color2, jersey, identity: body.identity });
       save();
       return { state: pub(cache) };
     }
@@ -146,7 +146,9 @@
     else if (p === '/api/replay') {
       const replay = (state.replays || []).find(r => r.id === q.get('id'));
       if (!replay) throw new Error('Replay introuvable');
-      result = { replay };
+      result = { replay: { ...replay,
+        analysis: replay.analysis || game.analyzeForState(state, replay),
+        resultCard: replay.resultCard || game.resultCardData(replay) } };
     }
     else if (p === '/api/match/advance') {
       const match = state.liveMatch;
@@ -188,6 +190,77 @@
         journalNote: match.journal.length > journalBefore ? match.journal[match.journal.length - 1] : null,
         report: match.done ? match.report : undefined };
       if (match.done) state.liveMatch = null;
+    }
+    /* ---- Points 3-8 : analyse, staff, marché, identité, social ---- */
+    else if (p === '/api/analysis' || p === '/api/match/analysis') {
+      const id = q.get('id') || body.id || body.replayId || body.matchId;
+      const replay = id ? (state.replays || []).find(r => r.id === id) : (state.replays || [])[state.replays.length - 1];
+      if (replay) {
+        result = { analysis: replay.analysis || game.analyzeForState(state, replay),
+          resultCard: replay.resultCard || game.resultCardData(replay) };
+      } else if (!id && state.lastMatchAnalysis) {
+        result = { analysis: state.lastMatchAnalysis, resultCard: state.lastResultCard };
+      } else throw new Error('Analyse introuvable');
+    }
+    else if (p === '/api/staff') {
+      result = { staff: state.staff, staffMarket: game.staffMarketView(state),
+        effects: game.staffEffects(state.staff) };
+    }
+    else if (p === '/api/staff/hire') {
+      const r = game.hireStaff(state, body.candidateId || body.id);
+      result = { state: pub(state), result: r };
+    }
+    else if (p === '/api/staff/sector') {
+      const r = game.setPreparerSector(state, body.sector);
+      result = { state: pub(state), result: r };
+    }
+    else if (p === '/api/market') {
+      const filters = { ...Object.fromEntries(q.entries()), ...body };
+      result = { market: game.marketView(state, filters) };
+    }
+    else if (p === '/api/market/watch' || p === '/api/watchlist/toggle') {
+      const r = game.toggleWatch(state, body.auctionId || body.id);
+      result = { state: pub(state), ...r };
+    }
+    else if (p === '/api/watchlist') {
+      result = { watchlist: game.watchlistView(state) };
+    }
+    else if (p === '/api/loans') {
+      result = { loans: state.loans || [],
+        loanOffers: (state.loans || []).filter(l => l.status === 'pending') };
+    }
+    else if (p === '/api/loans/propose') {
+      const loan = game.proposeLoan(state, body);
+      result = { state: pub(state), loan };
+    }
+    else if (p === '/api/loans/respond') {
+      const loan = game.respondLoan(state, body.loanId || body.id, body.accept !== false);
+      result = { state: pub(state), loan };
+    }
+    else if (p === '/api/loans/recall') {
+      const loan = game.recallLoan(state, body.loanId || body.id);
+      result = { state: pub(state), loan };
+    }
+    else if (p === '/api/club/identity') {
+      const identity = game.updateClubIdentity(state, body.identity || body);
+      result = { state: pub(state), identity };
+    }
+    else if (p === '/api/social' || p === '/api/social/ranking') {
+      result = { social: game.socialView(state) };
+    }
+    else if (p === '/api/social/friend') {
+      const r = game.requestFriend(state, body.managerId || body.id);
+      result = { state: pub(state), ...r };
+    }
+    else if (p === '/api/social/friend/remove') {
+      result = { state: pub(state), social: game.removeFriend(state, body.managerId || body.id) };
+    }
+    else if (p === '/api/result-card') {
+      const id = q.get('id') || body.id;
+      const replay = id ? (state.replays || []).find(r => r.id === id) : null;
+      if (replay) result = { resultCard: replay.resultCard || game.resultCardData(replay) };
+      else if (state.lastResultCard) result = { resultCard: state.lastResultCard };
+      else throw new Error('Carte de résultat introuvable');
     }
     else if (p === '/api/league') {
       result = game.browseLeague(state, q.get('country') || state.club.country, q.get('division'), q.get('group'));

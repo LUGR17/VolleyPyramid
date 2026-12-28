@@ -89,6 +89,9 @@ function openApp(setup) {
   $('#ccNext').click();
   await until(() => $('#ccCreate'), 'récap club');
   $('#ccCreate').click();
+  await until(() => $('#homeTiles'), 'accueil après création');
+  [...doc.querySelectorAll('.bottomnav button')].find(b => b.dataset.tab === 'tournaments').click();
+  [...doc.querySelectorAll('.subnav button')].find(b => b.dataset.sub === 'matches').click();
   await until(() => $('#onlineCard'), 'carte monde en ligne après création');
   assert.strictEqual(dom.window.VPApp.getMode(), 'online');
   assert.strictEqual(dom.window.VPApp.getState().club.name, 'UI Online VC');
@@ -98,7 +101,8 @@ function openApp(setup) {
   assert.ok(!dom.window.localStorage.getItem('vp-save-v1'), 'aucune partie locale créée en mode en ligne');
   /* Onglet Club : compte connecté + confidentialité + suppression proposée */
   [...doc.querySelectorAll('.bottomnav button')].find(b => b.dataset.tab === 'club').click();
-  await until(() => $('#accountLogoutBtn'), 'section compte dans Club');
+  [...doc.querySelectorAll('.subnav button')].find(b => b.dataset.sub === 'settings').click();
+  await until(() => $('#accountLogoutBtn'), 'section compte dans Club > Réglages');
   assert.ok(doc.body.textContent.includes('uiuser'), 'pseudo affiché');
   assert.ok($('#accountDeleteBtn'), 'suppression de compte proposée');
   $('#privacyBtn').click();
@@ -112,7 +116,10 @@ function openApp(setup) {
     window.localStorage.setItem('vp-token', token);
     window.localStorage.setItem('vp-username', 'uiuser');
   });
-  await until(() => dom2.window.document.querySelector('#onlineCard'), 'reprise en ligne directe');
+  await until(() => dom2.window.document.querySelector('#homeTiles'), 'reprise en ligne directe (accueil)');
+  [...dom2.window.document.querySelectorAll('.bottomnav button')].find(b => b.dataset.tab === 'tournaments').click();
+  [...dom2.window.document.querySelectorAll('.subnav button')].find(b => b.dataset.sub === 'matches').click();
+  await until(() => dom2.window.document.querySelector('#onlineCard'), 'carte monde en ligne à la reprise');
   assert.strictEqual(dom2.window.VPApp.getState().club.name, 'UI Online VC', 'même compte = même partie');
   dom2.window.close();
 
@@ -145,12 +152,15 @@ function openApp(setup) {
   await until(() => doc4.querySelector('#migrateCard'), 'migration proposée après inscription');
   assert.ok(doc4.body.textContent.includes('Local Migré VC'), 'club local nommé dans la proposition');
   doc4.querySelector('#migrateBtn').click();
-  await until(() => doc4.querySelector('#migrateContinue') || doc4.querySelector('#onlineCard'), 'migration importée');
+  await until(() => doc4.querySelector('#migrateContinue') || doc4.querySelector('#homeTiles'), 'migration importée');
   if (doc4.querySelector('#migrateContinue')) {
     assert.ok(doc4.body.textContent.includes('150'), 'ajustements de migration affichés');
     doc4.querySelector('#migrateContinue').click();
   }
-  await until(() => doc4.querySelector('#onlineCard'), 'partie migrée en ligne');
+  await until(() => doc4.querySelector('#homeTiles'), 'partie migrée en ligne (accueil)');
+  [...doc4.querySelectorAll('.bottomnav button')].find(b => b.dataset.tab === 'tournaments').click();
+  [...doc4.querySelectorAll('.subnav button')].find(b => b.dataset.sub === 'matches').click();
+  await until(() => doc4.querySelector('#onlineCard'), 'carte monde en ligne après migration');
   assert.strictEqual(dom4.window.VPApp.getState().club.name, 'Local Migré VC');
   assert.ok(dom4.window.VPApp.getState().budget <= 150000, 'budget borné à la migration');
   assert.ok(dom4.window.localStorage.getItem('vp-save-v1'), 'copie locale conservée sur l\'appareil');

@@ -8,7 +8,7 @@
     "start": "node server.js",
     "sync-engine": "node scripts/sync-engine.js",
     "check-engine": "node scripts/sync-engine.js --check",
-    "test": "node scripts/sync-engine.js --check && node test/test.js && node test/pyramid-live.test.js && node test/live-tactics.test.js && node test/online.test.js && node test/app-online.test.js"
+    "test": "node scripts/sync-engine.js --check && node test/test.js && node test/pyramid-live.test.js && node test/live-tactics.test.js && node test/online.test.js && node test/app-online.test.js && node test/features-3-8.test.js"
   },
   "engines": {
     "node": ">=22.5"

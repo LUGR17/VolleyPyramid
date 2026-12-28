@@ -259,7 +259,7 @@ function validateClubInput(body) {
   const color2 = requireString(body, 'color2', 7, 7);
   if (!/^#[0-9a-fA-F]{6}$/.test(color1) || !/^#[0-9a-fA-F]{6}$/.test(color2)) throw bad('Choisis 2 couleurs au format #rrggbb');
   const jersey = body.jersey == null ? 0 : requireInt(body, 'jersey', 0, 5);
-  return { name, country, color1, color2, jersey };
+  return { name, country, color1, color2, jersey, identity: body.identity };
 }
 function validateCredentials(body) {
   const username = requireString(body, 'username', 3, 24);
@@ -571,6 +571,70 @@ async function handle(req, res) {
         } else if (p === '/api/market/list') {
           const auction = worldMod.listPlayer(world, manager, body.playerId, body.price, nowMs());
           result = { state: pub(), auctionId: auction.id };
+        /* ---- Points 3-8 : analyse, staff, marché, prêts, identité, social ---- */
+        } else if (p === '/api/analysis' || p === '/api/match/analysis') {
+          result = worldMod.analysisFor(world, manager,
+            url.searchParams.get('id') || body.id || body.replayId || body.matchId);
+        } else if (p === '/api/staff') {
+          result = { staff: manager.priv.staff,
+            staffMarket: game.staffMarketView(state),
+            effects: game.staffEffects(manager.priv.staff) };
+        } else if (p === '/api/staff/hire') {
+          const candidateId = requireString(body, 'candidateId', 1, 64);
+          const r = withClock(() => game.hireStaff(state, candidateId));
+          worldMod.managerClub(world, manager).team.staff = manager.priv.staff;
+          worldMod.audit(world, user.id, 'staff.hire', { role: r.role, level: r.member.level, fee: r.signingFee });
+          result = { state: pub(), result: r };
+        } else if (p === '/api/staff/sector') {
+          const sector = requireString(body, 'sector', 3, 16);
+          const r = withClock(() => game.setPreparerSector(state, sector));
+          worldMod.managerClub(world, manager).team.staff = manager.priv.staff;
+          result = { state: pub(), result: r };
+        } else if (p === '/api/market') {
+          const filters = { ...Object.fromEntries(url.searchParams.entries()), ...body };
+          result = { market: withClock(() => game.marketView(state, filters)) };
+        } else if (p === '/api/market/watch' || p === '/api/watchlist/toggle') {
+          const auctionId = requireString(body, 'auctionId', 1, 64);
+          if (!world.auctions.some(a => a.id === auctionId && !a.done)) throw bad('Enchère introuvable ou terminée');
+          const r = withClock(() => game.toggleWatch(state, auctionId));
+          result = { state: pub(), ...r };
+        } else if (p === '/api/watchlist') {
+          result = { watchlist: withClock(() => game.watchlistView(state)) };
+        } else if (p === '/api/loans') {
+          result = { ...worldMod.loansFor(world, manager),
+            loanClubs: worldMod.loanClubsView(world, manager) };
+        } else if (p === '/api/loans/propose') {
+          const loan = worldMod.proposeLoanWorld(world, manager, body, nowMs());
+          result = { state: pub(), loan };
+        } else if (p === '/api/loans/respond') {
+          const loanId = requireString(body, 'loanId', 1, 64);
+          const loan = worldMod.respondLoanWorld(world, manager, loanId, body.accept !== false, nowMs());
+          result = { state: pub(), loan };
+        } else if (p === '/api/loans/recall') {
+          const loanId = requireString(body, 'loanId', 1, 64);
+          const loan = worldMod.recallLoanWorld(world, manager, loanId, nowMs());
+          result = { state: pub(), loan };
+        } else if (p === '/api/club/identity') {
+          const identity = worldMod.updateClubIdentityWorld(world, manager, body.identity || body, nowMs());
+          result = { state: pub(), identity };
+        } else if (p === '/api/social' || p === '/api/social/ranking') {
+          result = { social: worldMod.socialFor(world, manager) };
+        } else if (p === '/api/social/friend') {
+          const target = body.managerId || body.userId || body.username || body.id;
+          if (!target || typeof target !== 'string') throw bad('Manager invalide');
+          const r = worldMod.requestFriendWorld(world, manager, target, nowMs());
+          result = { state: pub(), ...r };
+        } else if (p === '/api/social/friend/respond') {
+          const requestId = requireString(body, 'requestId', 1, 64);
+          const r = worldMod.respondFriendWorld(world, manager, requestId, body.accept !== false, nowMs());
+          result = { state: pub(), ...r };
+        } else if (p === '/api/social/friend/remove') {
+          const target = body.managerId || body.userId || body.id;
+          if (!target || typeof target !== 'string') throw bad('Manager invalide');
+          result = { state: pub(), social: worldMod.removeFriendWorld(world, manager, target) };
+        } else if (p === '/api/result-card') {
+          const r = worldMod.analysisFor(world, manager, url.searchParams.get('id') || body.id);
+          result = { resultCard: r.resultCard };
         } else if (p === '/api/match/start') {
           const type = typeof body.type === 'string' ? body.type : 'friendly';
           if (!MATCH_TYPES.includes(type)) throw bad('Type de match inconnu : ' + type);

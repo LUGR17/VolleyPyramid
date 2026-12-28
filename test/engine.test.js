@@ -195,7 +195,7 @@ function backdate(state, days) {
   for (const t of s.teams) { delete t.budget; delete t.trend; delete t.division; delete t.adaptation;
     for (const p of t.squad) { delete p.contractSeasons; delete p.boughtPoints; delete p.matchesPlayed; delete p.benchStreak; } }
   game.migrate(s);
-  assert.strictEqual(s.version, 2);
+  assert.strictEqual(s.version, 3);
   assert.strictEqual(s.budget, 43210, 'budget préservé');
   assert.strictEqual(s.credits, 17);
   assert.deepStrictEqual(s.teams[0].squad.map(p => p.name), names, 'effectif préservé');
@@ -205,7 +205,7 @@ function backdate(state, days) {
   assert.ok(pub.cup && pub.coefficients.table.length === 46 && pub.statShop.capPerSeason === 40);
   game.migrate(s); /* idempotente */
   assert.strictEqual(s.budget, 43210);
-  console.log('migration v1 -> v2 sans perte OK');
+  console.log('migration v1 -> v3 sans perte OK');
 }
 
 /* --- Bots vivants : adaptation + évolution + moral --- */

@@ -76,6 +76,8 @@ function ensureWorldShape(world) {
   if (!world.liveOfficials) world.liveOfficials = [];
   if (world.lastMarketAt === undefined) world.lastMarketAt = null;
   if (!world.auditBuffer) world.auditBuffer = [];
+  if (!Array.isArray(world.loans)) world.loans = [];
+  if (!Array.isArray(world.socialRequests)) world.socialRequests = [];
   return world;
 }
 function pyramidOf(world, code) {
@@ -378,9 +380,12 @@ function assemble(world, manager, nowMs) {
     const mgr = c.ownerUserId ? world.managers[c.ownerUserId] : null;
     return mgr && mgr.priv.finance ? (mgr.priv.finance.pointsPenalty || 0) : 0;
   });
+  game.ensureTeamIdentity(club.team);
+  if (priv.staff) club.team.staff = priv.staff;
   priv.club = {
     name: club.team.name, country: club.country, color1: club.team.color1,
     color2: club.team.color2, jersey: club.team.jersey,
+    identity: club.team.identity,
     division: club.division, group: club.group,
     divisions: divisionsOf(world, club.country),
     groupsInDivision: groupsOf(club.division),
@@ -477,13 +482,19 @@ function publicStateFor(world, manager, nowMs) {
   const ordered = [club, ...groupClubs(world, group).filter(c => c.id !== club.id)
     .sort((a, b) => a.slot - b.slot)];
   const idxByClub = Object.fromEntries(ordered.map((c, i) => [c.id, i]));
-  pub.standings = standings(world, group).map(r => ({
+  pub.standings = standings(world, group).map(r => {
+    const rowClub = world.clubs[r.clubId];
+    if (rowClub) game.ensureTeamIdentity(rowClub.team);
+    return {
     idx: idxByClub[r.clubId], name: r.name, color1: r.color1, color2: r.color2,
-    jersey: r.jersey, me: r.clubId === club.id, human: r.human, manager: r.manager,
+    jersey: r.jersey, identity: rowClub ? rowClub.team.identity : null,
+    crest: rowClub ? rowClub.team.identity.crest : null,
+    me: r.clubId === club.id, human: r.human, manager: r.manager,
     pts: r.pts, w: r.w, l: r.l, setsW: r.setsW, setsL: r.setsL,
     ptsFor: r.ptsFor, ptsAgainst: r.ptsAgainst, pos: r.pos,
     penalty: r.penalty || 0, inherited: !!r.inherited,
-  }));
+    };
+  });
   if (pub.stadium && pub.stadium.ticketPrice == null) {
     pub.stadium.ticketPrice = ticketPriceOf(club.division);
   }
@@ -504,7 +515,17 @@ function publicStateFor(world, manager, nowMs) {
     id: r.id, matchId: r.matchId || null, type: r.type, compLabel: r.compLabel,
     kickoffAt: r.kickoffAt || r.at, finishedAt: r.at,
     home: r.home, away: r.away, sets: r.sets, setsWon: r.setsWon, watched: !!r.watched,
+    analysis: r.analysis || null, resultCard: r.resultCard || null,
   }));
+  /* Points 6-8 en ligne : prêts du monde, social réel, identité. */
+  const loans = loansFor(world, manager);
+  pub.loans = loans.loans;
+  pub.loanOffers = loans.loanOffers;
+  pub.loanClubs = loanClubsView(world, manager);
+  pub.social = socialFor(world, manager);
+  pub.identity = club.team.identity;
+  pub.lastAnalysis = pub.replays.length ? pub.replays[0].analysis : pub.lastAnalysis;
+  pub.lastResultCard = pub.replays.length ? pub.replays[0].resultCard : pub.lastResultCard;
   return pub;
 }
 function ensureDailyShared(world, manager, nowMs) {
@@ -518,6 +539,8 @@ function freshPriv(world, input, nowMs) {
   delete priv.teams; delete priv.fixtures; delete priv.results;
   delete priv.coefficients; delete priv.continentalChampions;
   priv.auctions = []; priv.liveMatch = null;
+  priv.loans = []; priv._loansSeeded = true; priv._onlineLoansCleared = true;
+  priv.watchlist = [];
   return priv;
 }
 /* Attribution (règle Lucas) : le nouveau manager prend la place de l'IA
@@ -662,12 +685,22 @@ function joinWorld(world, user, input, nowMs) {
   club.team.color1 = input.color1; club.team.color2 = input.color2;
   club.team.jersey = input.jersey;
   club.team.division = club.division;
+  delete club.team.managerProfile;
+  club.team.identity = game.defaultIdentity(club.team);
+  if (input.identity) {
+    club.team.identity = game.sanitizeIdentity(input.identity, club.team.identity);
+    club.team.color1 = club.team.identity.kits.home.primary;
+    club.team.color2 = club.team.identity.kits.home.secondary;
+    club.team.jersey = club.team.identity.kits.home.style;
+  }
+  club.team.staff = priv.staff;
+  priv.social = { managerName: user.username, friends: [], requests: [] };
   /* Effectif du club bot repris tel quel ; tactique de l'assistant par défaut. */
   const a = game.assistantLineup(club.team.squad, club.country, '5-1');
   club.team.tactics.lineup = a.lineup; club.team.tactics.libero = a.libero;
   club.team.tactics.system = '5-1';
   const manager = {
-    userId: user.id, username: user.username, clubId: club.id, priv, replays: [],
+    userId: user.id, username: user.username, clubId: club.id, priv, replays: [], friends: [],
     joinedAt: iso(nowMs), lastLoginAt: iso(nowMs), assignment,
   };
   world.managers[user.id] = manager;
@@ -724,6 +757,7 @@ function joinWorld(world, user, input, nowMs) {
   });
   /* L'arrivée peut faire franchir le seuil de saturation du pays. */
   evaluateExpansion(world, club.country, nowMs, 'join');
+  replenishBotAuctions(world, nowMs);
   return manager;
 }
 
@@ -762,6 +796,16 @@ function sanitizePlayer(raw, clubCountry, adjustments) {
   p.rating = I.ratingOf(p);
   p.potential = clamp(parseInt(raw.potential) || p.rating, p.rating - 10, p.rating + 30);
   p.value = I.valueOf(p); p.wage = I.wageOf(p);
+  if (Array.isArray(raw.traits)) p.traits = raw.traits.filter(id => game.TRAITS[id]).slice(0, 3);
+  if (Array.isArray(raw.formHistory)) {
+    p.formHistory = raw.formHistory.slice(-60).map(h => ({
+      season: clamp(parseInt(h.season) || 1, 1, 999),
+      form: clamp(Number(h.form) || 60, 0, 100),
+      morale: clamp(Number(h.morale) || 65, 0, 100),
+      rating: clamp(Number(h.rating) || p.rating, 0, 300),
+    }));
+  }
+  game.ensurePlayerIdentity(p);
   return p;
 }
 function migrateLocal(world, user, local, nowMs) {
@@ -841,6 +885,31 @@ function migrateLocal(world, user, local, nowMs) {
   }
   if (local.boughtPoints && isFinite(Number(local.boughtPoints.count))) {
     priv.boughtPoints.count = clamp(Math.round(Number(local.boughtPoints.count)), 0, priv.boughtPoints.cap);
+  }
+  if (clubIn.identity && typeof clubIn.identity === 'object') {
+    try {
+      club.team.identity = game.sanitizeIdentity(clubIn.identity, club.team.identity);
+      club.team.color1 = club.team.identity.kits.home.primary;
+      club.team.color2 = club.team.identity.kits.home.secondary;
+      club.team.jersey = club.team.identity.kits.home.style;
+    } catch (e) { adjustments.push('Identité du club local illisible : blason par défaut aux couleurs du club.'); }
+  }
+  if (local.staff && typeof local.staff === 'object') {
+    for (const role of game.STAFF_ROLES) {
+      const rawStaff = local.staff[role];
+      if (!rawStaff || typeof rawStaff !== 'object') continue;
+      const level = clamp(parseInt(rawStaff.level) || 1, 1, 5);
+      const member = I.makeStaffMember(role, level);
+      const staffName = String(rawStaff.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40);
+      if (staffName) member.name = staffName;
+      if (role === 'preparer' && game.STAFF_SECTORS[rawStaff.sector]) member.sector = rawStaff.sector;
+      priv.staff[role] = member;
+    }
+    club.team.staff = priv.staff;
+  }
+  if ((Array.isArray(local.loans) && local.loans.length)
+      || (Array.isArray(local.watchlist) && local.watchlist.length)) {
+    adjustments.push('Prêts et liste de surveillance locaux non importés (marché en ligne partagé).');
   }
   priv.finance = { history: [], debtLevel: 0, pointsPenalty: 0, penaltySeason: null };
   withClock(nowMs, () => {
@@ -1374,6 +1443,10 @@ function replayDetail(world, manager, replayId) {
     homeIdx: replay.homeIdx != null ? replay.homeIdx : 0,
     sets: replay.sets, setsWon: replay.setsWon,
     actions: replay.actions, report: replay.report, sides: replay.sides || null,
+    analysis: replay.analysis || game.analyzeMatch(replay, {
+      analystLevel: manager.priv.staff && manager.priv.staff.analyst
+        ? manager.priv.staff.analyst.level : 1 }),
+    resultCard: replay.resultCard || game.resultCardData(replay, { manager: manager.username }),
     settings: replay.settings,
     otherScores: (replay.otherScores || []).map(o => ({
       home: o.home, away: o.away, sets: o.sets, setsWon: o.setsWon,
@@ -1542,7 +1615,9 @@ function simulateVsEphemeral(world, club, oppTeam, home, nowMs, seedKey) {
   return { sim, oppClub, homeClub, awayClub };
 }
 function teamViewOf(team) {
-  return { name: team.name, color1: team.color1, color2: team.color2, jersey: team.jersey };
+  game.ensureTeamIdentity(team);
+  return { name: team.name, color1: team.color1, color2: team.color2, jersey: team.jersey,
+    identity: team.identity, crest: team.identity.crest };
 }
 function storeReplay(world, manager, data) {
   const replay = { id: uid('rep'), watched: false, cursor: 0, ...data };
@@ -1617,6 +1692,16 @@ function bookkeep(world, manager, ctx, nowMs) {
     settings: mySettings,
     foreigners: game.foreignersOnCourt(club.team.squad, { lineup: myLineup, libero: myLibero }, club.country),
     serving0: sim.serving || 0,
+    analysis: game.analyzeMatch({
+      actions: sim.actions || [], report: sim.report, sets: sim.sets,
+      setsWon: sim.setsWon, type, compLabel, serving0: sim.serving || 0,
+      home: teamViewOf(ctx.homeTeam), away: teamViewOf(ctx.awayTeam),
+    }, { analystLevel: priv.staff && priv.staff.analyst ? priv.staff.analyst.level : 1 }),
+    resultCard: game.resultCardData({
+      id: sim.matchId || null, type, compLabel, kickoffAt: sim.kickoffAt || null,
+      home: teamViewOf(ctx.homeTeam), away: teamViewOf(ctx.awayTeam),
+      sets: sim.sets, setsWon: sim.setsWon, report: sim.report,
+    }, { manager: manager.username }),
   });
   return { userWon, userSets, oppSets };
 }
@@ -1693,7 +1778,9 @@ function applyLeagueInner(world, live, endsAt) {
         }, endsAt);
         withClock(endsAt, () => {
           const state = assemble(world, manager, endsAt);
-          const wages = club.team.squad.reduce((a, pl) => a + pl.wage, 0);
+          const wages = club.team.squad.reduce((a, pl) => a + pl.wage, 0)
+            + game.staffEffects(manager.priv.staff).totalWage
+            + loanWageAdjustmentWorld(world, club.id);
           let income = 0;
           if (manager.priv.sponsor) {
             income += manager.priv.sponsor.perMatch;
@@ -2329,7 +2416,8 @@ function coefficientTable(world, continent) {
    Les poules sans humain sont dématérialisées (retour à l'agrégat). */
 function rollover(world, nowMs) {
   const finishedSeason = world.season;
-  ensureWorldShape(world);
+  ensureWorldFeatures(world);
+  processWorldLoansSeasonEnd(world, nowMs);
   /* Expansions programmées : la nouvelle division n'existe qu'à partir
      de cette saison (jamais en cours de saison précédente). */
   for (const [code, pyr] of Object.entries(world.pyramid)) {
@@ -2493,6 +2581,22 @@ function rollover(world, nowMs) {
   /* Bots non réutilisés : dématérialisés (leurs poules redeviennent agrégées). */
   const aliveClubIds = new Set();
   for (const g of Object.values(world.groups)) for (const id of g.clubIds) aliveClubIds.add(id);
+  for (const loan of world.loans.filter(l => l.status === 'active')) {
+    if (!aliveClubIds.has(loan.toClubId) && aliveClubIds.has(loan.fromClubId)) {
+      const borrower = world.clubs[loan.toClubId];
+      const lender = world.clubs[loan.fromClubId];
+      const player = borrower && borrower.team.squad.find(p => p.id === loan.playerId);
+      if (player && lender.team.squad.length < 18) {
+        lender.team.squad.push(player);
+        loan.status = 'returned'; loan.reason = 'borrower-dematerialized';
+      } else if (player) {
+        loan.status = 'returned'; loan.reason = 'borrower-dematerialized-squad-full';
+      }
+    }
+    if (!aliveClubIds.has(loan.fromClubId) && aliveClubIds.has(loan.toClubId)) {
+      loan.status = 'returned'; loan.reason = 'lender-dematerialized';
+    }
+  }
   for (const id of Object.keys(world.clubs)) {
     if (!aliveClubIds.has(id)) delete world.clubs[id];
   }
@@ -2623,7 +2727,7 @@ function applyLive(world, live) {
   else if (live.type === 'playoff') applyPlayoff(world, live, live.endsAt);
 }
 function tick(world, nowMs) {
-  ensureWorldShape(world);
+  ensureWorldFeatures(world);
   let changed = false;
   let guard = 0;
   while (guard++ < 2000) {
@@ -2836,8 +2940,421 @@ function removeManager(world, userId, nowMs) {
       a.bids = a.bids.filter(b => b.byUserId !== userId);
     }
   }
+  for (const m of Object.values(world.managers)) {
+    m.friends = (m.friends || []).filter(id => id !== userId);
+  }
+  world.socialRequests = (world.socialRequests || [])
+    .filter(r => r.fromUserId !== userId && r.toUserId !== userId);
+  for (const loan of world.loans || []) {
+    if (loan.status === 'pending' && loan.proposerUserId === userId) loan.status = 'refused';
+  }
+  if (club) { game.ensureBotManagerProfile(club.team); game.ensureStaff(club.team, true, club.team); }
   delete world.managers[userId];
   audit(world, null, 'account.delete', {});
+}
+
+
+/* =====================================================================
+   POINTS 3-8 — monde en ligne : prêts entre managers, amis, profils,
+   classement des managers, identité, analyse/cartes des replays.
+   ===================================================================== */
+function ensureWorldFeatures(world) {
+  ensureWorldShape(world);
+  if (!Array.isArray(world.loans)) world.loans = [];
+  if (!Array.isArray(world.socialRequests)) world.socialRequests = [];
+  for (const club of Object.values(world.clubs)) {
+    game.ensureTeamIdentity(club.team);
+    if (!club.ownerUserId) {
+      game.ensureStaff(club.team, true, club.team);
+      game.ensureBotManagerProfile(club.team);
+    }
+    for (const pl of club.team.squad || []) game.ensurePlayerIdentity(pl);
+  }
+  for (const a of world.auctions || []) if (a.player) game.ensurePlayerIdentity(a.player);
+  for (const cg of world.contGroups || []) {
+    for (const member of cg.members || []) {
+      if (member.team) {
+        game.ensureTeamIdentity(member.team);
+        game.ensureStaff(member.team, true, member.team);
+        game.ensureBotManagerProfile(member.team);
+        for (const pl of member.team.squad || []) game.ensurePlayerIdentity(pl);
+      }
+    }
+  }
+  for (const manager of Object.values(world.managers)) {
+    if (!Array.isArray(manager.friends)) manager.friends = [];
+    if (!manager.priv.social) manager.priv.social = { managerName: manager.username, friends: [], requests: [] };
+    manager.priv.social.managerName = manager.username;
+    if (!Array.isArray(manager.priv.watchlist)) manager.priv.watchlist = [];
+    /* Les prêts solo (indices d'équipes locaux) ne sont pas importés :
+       les prêts en ligne vivent dans world.loans. */
+    if (!manager.priv._onlineLoansCleared) {
+      manager.priv.loans = [];
+      manager.priv._loansSeeded = true;
+      manager.priv._onlineLoansCleared = true;
+    }
+  }
+  return world;
+}
+function loanView(world, loan, manager) {
+  const myClubId = manager ? manager.clubId : null;
+  return {
+    ...loan,
+    direction: loan.toClubId === myClubId ? 'in' : loan.fromClubId === myClubId ? 'out' : loan.direction,
+    mine: loan.fromClubId === myClubId || loan.toClubId === myClubId,
+    canRespond: loan.status === 'pending' && loan.respondClubId === myClubId,
+    canRecall: loan.status === 'active' && loan.fromClubId === myClubId,
+  };
+}
+function loansFor(world, manager) {
+  ensureWorldFeatures(world);
+  const loans = world.loans
+    .filter(l => l.fromClubId === manager.clubId || l.toClubId === manager.clubId)
+    .map(l => loanView(world, l, manager));
+  return { loans, loanOffers: loans.filter(l => l.status === 'pending') };
+}
+function loanFakeState(world, lenderClub, borrowerClub) {
+  return {
+    club: { country: borrowerClub.country },
+    teams: [borrowerClub.team, lenderClub.team],
+    loans: world.loans, auctions: world.auctions,
+  };
+}
+function validateWorldLoan(world, player, lenderClub, borrowerClub) {
+  I.validateLoanMove(loanFakeState(world, lenderClub, borrowerClub), player,
+    lenderClub.team, borrowerClub.team,
+    { borrowerCountry: borrowerClub.country, lenderCountry: lenderClub.country });
+}
+function fixClubTactics(world, club, nowMs) {
+  const ids = new Set(club.team.squad.map(p => p.id));
+  const t = club.team.tactics;
+  if (!t.lineup.every(id => ids.has(id)) || !ids.has(t.libero)
+      || game.foreignersOnCourt(club.team.squad, t, club.country) > 3) {
+    const a = game.assistantLineup(club.team.squad, club.country, t.system || '5-1');
+    t.lineup = a.lineup; t.libero = a.libero;
+  }
+}
+function executeWorldLoan(world, loan, nowMs) {
+  const lender = world.clubs[loan.fromClubId];
+  const borrower = world.clubs[loan.toClubId];
+  if (!lender || !borrower) throw new Error('Club du prêt introuvable');
+  const player = lender.team.squad.find(p => p.id === loan.playerId);
+  validateWorldLoan(world, player, lender, borrower);
+  lender.team.squad = lender.team.squad.filter(p => p.id !== player.id);
+  borrower.team.squad.push(player);
+  loan.status = 'active'; loan.wage = player.wage;
+  fixClubTactics(world, lender, nowMs);
+  fixClubTactics(world, borrower, nowMs);
+  for (const club of [lender, borrower]) {
+    if (club.ownerUserId) {
+      notify(world, club.ownerUserId,
+        `Prêt : ${player.name} rejoint ${borrower.team.name} pour ${loan.seasons} saison(s), salaire partagé ${loan.wageShare} % par l'emprunteur.`, nowMs);
+    }
+  }
+  audit(world, loan.proposerUserId, 'loan.execute', { loan: loan.id, player: player.name });
+  return loan;
+}
+function proposeLoanWorld(world, manager, input, nowMs) {
+  ensureWorldFeatures(world);
+  input = input || {};
+  const seasons = clamp(parseInt(input.seasons) || 1, 1, 2);
+  const wageShare = clamp(parseInt(input.wageShare == null ? 50 : input.wageShare), 0, 100);
+  const myClub = managerClub(world, manager);
+  let lender, borrower, player, direction;
+  if (input.direction === 'in' || input.fromClubId) {
+    lender = world.clubs[input.fromClubId];
+    borrower = myClub; direction = 'in';
+    if (!lender || lender.id === myClub.id) throw new Error('Club prêteur invalide');
+    player = lender.team.squad.find(p => p.id === input.playerId);
+    if (!player) throw new Error('Joueur introuvable chez le club prêteur');
+  } else {
+    lender = myClub; direction = 'out';
+    borrower = world.clubs[input.toClubId];
+    if (!borrower || borrower.id === myClub.id) throw new Error('Club emprunteur invalide');
+    player = myClub.team.squad.find(p => p.id === input.playerId);
+    if (!player) throw new Error('Joueur introuvable dans ton effectif');
+  }
+  validateWorldLoan(world, player, lender, borrower);
+  const loan = {
+    id: uid('loan'), playerId: player.id, playerName: player.name, pos: player.pos,
+    age: player.age, nat: player.nat, rating: player.rating,
+    direction, proposer: 'you', proposerUserId: manager.userId,
+    fromClubId: lender.id, toClubId: borrower.id,
+    fromClub: lender.team.name, toClub: borrower.team.name,
+    respondClubId: direction === 'out' ? borrower.id : lender.id,
+    seasons, seasonsLeft: seasons, wageShare, wage: player.wage,
+    status: 'pending', reason: null,
+    createdSeason: world.season, returnSeason: world.season + seasons,
+    createdAt: iso(nowMs),
+  };
+  world.loans.push(loan);
+  const other = direction === 'out' ? borrower : lender;
+  if (other.ownerUserId) {
+    notify(world, other.ownerUserId,
+      `Offre de prêt : ${player.name} (${player.age} ans, ${player.pos}) — ${lender.team.name} → ${borrower.team.name}, ${seasons} saison(s), ${wageShare} % du salaire par l'emprunteur. À accepter ou refuser.`, nowMs);
+  } else {
+    /* Club bot : décision rationnelle immédiate. */
+    let accept, reason;
+    if (direction === 'out') {
+      const d = I.botLoanDecision(loanFakeState(world, lender, borrower), player, borrower.team, wageShare);
+      accept = d.accept; reason = d.reason;
+    } else {
+      accept = wageShare >= 40 && player.rating <= game.botLevel(lender.team) + 6;
+      reason = accept ? 'playing-time' : 'lender-refused';
+    }
+    loan.reason = reason;
+    if (accept) executeWorldLoan(world, loan, nowMs);
+    else loan.status = 'rejected';
+  }
+  audit(world, manager.userId, 'loan.propose', { loan: loan.id, direction, status: loan.status });
+  return loanView(world, loan, manager);
+}
+function respondLoanWorld(world, manager, loanId, accept, nowMs) {
+  ensureWorldFeatures(world);
+  const loan = world.loans.find(l => l.id === loanId);
+  if (!loan) throw new Error('Offre de prêt introuvable');
+  if (loan.status !== 'pending') throw new Error('Offre de prêt déjà traitée');
+  if (loan.respondClubId !== manager.clubId) throw new Error('Cette offre ne t\u2019est pas adressée');
+  if (!accept) {
+    loan.status = 'refused'; loan.reason = 'refused-by-manager';
+    const proposer = world.managers[loan.proposerUserId];
+    if (proposer) notify(world, proposer.userId, `Prêt refusé pour ${loan.playerName}.`, nowMs);
+    return loanView(world, loan, manager);
+  }
+  executeWorldLoan(world, loan, nowMs);
+  return loanView(world, loan, manager);
+}
+function recallLoanWorld(world, manager, loanId, nowMs) {
+  ensureWorldFeatures(world);
+  const loan = world.loans.find(l => l.id === loanId);
+  if (!loan || loan.status !== 'active' || loan.fromClubId !== manager.clubId) {
+    throw new Error('Rappel impossible : prêt sortant actif introuvable');
+  }
+  const lender = world.clubs[loan.fromClubId];
+  const borrower = world.clubs[loan.toClubId];
+  const player = borrower && borrower.team.squad.find(p => p.id === loan.playerId);
+  if (!player) throw new Error('Joueur prêté introuvable');
+  if (lender.team.squad.length >= 18) throw new Error('Effectif plein (18 maximum) : rappel impossible');
+  if (borrower.team.squad.length <= 12) throw new Error('Effectif emprunteur trop court pour un rappel');
+  borrower.team.squad = borrower.team.squad.filter(p => p.id !== player.id);
+  lender.team.squad.push(player);
+  loan.status = 'recalled';
+  fixClubTactics(world, lender, nowMs);
+  fixClubTactics(world, borrower, nowMs);
+  if (borrower.ownerUserId) notify(world, borrower.ownerUserId, `Rappel de prêt : ${player.name} repart à ${lender.team.name}.`, nowMs);
+  audit(world, manager.userId, 'loan.recall', { loan: loan.id, player: player.name });
+  return loanView(world, loan, manager);
+}
+function loanWageAdjustmentWorld(world, clubId) {
+  let adj = 0;
+  for (const loan of (world.loans || []).filter(l => l.status === 'active')) {
+    const share = clamp(loan.wageShare == null ? 50 : loan.wageShare, 0, 100) / 100;
+    if (loan.fromClubId === clubId) adj += Math.round((loan.wage || 0) * (1 - share));
+    if (loan.toClubId === clubId) adj -= Math.round((loan.wage || 0) * (1 - share));
+  }
+  return adj;
+}
+function processWorldLoansSeasonEnd(world, nowMs) {
+  ensureWorldFeatures(world);
+  const returned = [];
+  for (const loan of world.loans.filter(l => l.status === 'active')) {
+    loan.seasonsLeft = (loan.seasonsLeft == null ? loan.seasons : loan.seasonsLeft) - 1;
+    if (loan.seasonsLeft > 0) continue;
+    const lender = world.clubs[loan.fromClubId];
+    const borrower = world.clubs[loan.toClubId];
+    const player = borrower && borrower.team.squad.find(p => p.id === loan.playerId);
+    if (!lender || !borrower || !player) { loan.status = 'returned'; continue; }
+    if (lender.team.squad.length >= 18 || borrower.team.squad.length <= 12) {
+      loan.seasonsLeft = 1; loan.reason = 'return-postponed-squad-size'; continue;
+    }
+    borrower.team.squad = borrower.team.squad.filter(p => p.id !== player.id);
+    lender.team.squad.push(player);
+    loan.status = 'returned';
+    returned.push(loan);
+    if (lender.ownerUserId) notify(world, lender.ownerUserId, `Fin de prêt : ${player.name} revient à ${lender.team.name}.`, nowMs);
+  }
+  return returned;
+}
+/* Clubs empruntables/prêteurs visibles (marché des prêts) : clubs
+   matérialisés du pays avec leurs jeunes. */
+function loanClubsView(world, manager) {
+  ensureWorldFeatures(world);
+  const myClub = managerClub(world, manager);
+  return Object.values(world.clubs)
+    .filter(c => (c.country === myClub.country || c.ownerUserId) && c.id !== myClub.id)
+    .map(c => ({
+      clubId: c.id, club: c.team.name, division: c.division, group: c.group,
+      human: !!c.ownerUserId,
+      manager: c.ownerUserId && world.managers[c.ownerUserId] ? world.managers[c.ownerUserId].username : null,
+      squadSize: c.team.squad.length,
+      crest: c.team.identity.crest, identity: c.team.identity,
+      youngPlayers: c.team.squad.filter(p => p.age <= 24).map(p => ({
+        id: p.id, name: p.name, pos: p.pos, age: p.age, nat: p.nat,
+        rating: p.rating, wage: p.wage, traits: p.traits,
+        potentialEstimate: game.potentialEstimate(p,
+          manager.priv.staff && manager.priv.staff.scout ? manager.priv.staff.scout.level : 1),
+      })),
+    }));
+}
+
+/* ---- Social en ligne : profils, amis, classement pays ---- */
+function managerProfileWorld(world, manager) {
+  const club = managerClub(world, manager);
+  game.ensureTeamIdentity(club.team);
+  const group = world.groups[groupKey(club.country, club.division, club.group)];
+  const row = group ? standings(world, group).find(r => r.clubId === club.id) : null;
+  const profile = {
+    id: manager.userId, userId: manager.userId, username: manager.username,
+    bot: false, club: club.team.name, clubId: club.id, country: club.country,
+    division: club.division, group: club.group,
+    seasons: manager.priv.manager ? manager.priv.manager.seasons : 0,
+    titles: manager.priv.manager ? manager.priv.manager.titles : 0,
+    cupWins: manager.priv.manager ? manager.priv.manager.cupWins : 0,
+    promotions: manager.priv.manager ? manager.priv.manager.promotions : 0,
+    wins: manager.priv.manager ? manager.priv.manager.wins : 0,
+    losses: manager.priv.manager ? manager.priv.manager.losses : 0,
+    trophies: manager.priv.trophies || [],
+    leaguePts: row ? row.pts : 0, leaguePos: row ? row.pos : null,
+    crest: club.team.identity.crest, identity: club.team.identity,
+  };
+  profile.score = game.managerScore(profile, profile.leaguePts);
+  return profile;
+}
+function botProfileWorld(world, club) {
+  const prof = game.ensureBotManagerProfile(club.team);
+  const group = world.groups[groupKey(club.country, club.division, club.group)];
+  const row = group ? standings(world, group).find(r => r.clubId === club.id) : null;
+  const profile = {
+    ...prof, clubId: club.id, country: club.country, division: club.division,
+    group: club.group, leaguePts: row ? row.pts : 0, leaguePos: row ? row.pos : null,
+    crest: club.team.identity.crest, identity: club.team.identity,
+  };
+  profile.score = game.managerScore(profile, profile.leaguePts);
+  return profile;
+}
+function socialFor(world, manager) {
+  ensureWorldFeatures(world);
+  const myClub = managerClub(world, manager);
+  const ranking = [];
+  for (const m of Object.values(world.managers)) {
+    const club = managerClub(world, m);
+    if (!club || club.country !== myClub.country) continue;
+    ranking.push({ ...managerProfileWorld(world, m), me: m.userId === manager.userId });
+  }
+  for (const club of Object.values(world.clubs)) {
+    if (club.country !== myClub.country || club.ownerUserId) continue;
+    ranking.push({ ...botProfileWorld(world, club), me: false });
+  }
+  /* Managers bots des divisions non matérialisées du pays : agrégat
+     déterministe vivant (points selon journées jouées), comme en solo. */
+  const country = countryOf(myClub.country);
+  const played = Math.min(18, world.mdPlayed || 0);
+  for (let i = 0; i < 24; i++) {
+    const division = 1 + (i % country.divisions);
+    const r = seededRng(`countrymgr-${myClub.country}-${i}`);
+    const clubName = withSeed(`countryclub-${myClub.country}-${i}`,
+      () => I.botClubName(new Set(Object.values(world.clubs).map(c => c.team.name))));
+    const fakeTeam = { name: clubName, country: myClub.country,
+      color1: ['#c9a227', '#1d4ed8', '#b91c1c', '#047857', '#6d28d9'][i % 5],
+      color2: '#0d1220', jersey: i % 6, division };
+    game.ensureTeamIdentity(fakeTeam);
+    const prof = game.ensureBotManagerProfile(fakeTeam);
+    const leaguePts = Math.round(played * (0.6 + r() * 2.2));
+    const row = { ...prof, id: `botmgr-country-${myClub.country}-${i}`,
+      club: clubName, country: myClub.country, division,
+      group: 1 + Math.floor(r() * groupsOf(division)),
+      leaguePts, leaguePos: null, me: false, aggregate: true,
+      crest: fakeTeam.identity.crest, identity: fakeTeam.identity };
+    row.score = game.managerScore(row, leaguePts);
+    ranking.push(row);
+  }
+  ranking.sort((a, b) => b.score - a.score || a.username.localeCompare(b.username));
+  ranking.forEach((r, i) => { r.rank = i + 1; });
+  const byId = Object.fromEntries(ranking.map(r => [r.id, r]));
+  const friends = (manager.friends || [])
+    .map(id => world.managers[id] ? { ...managerProfileWorld(world, world.managers[id]), me: false } : byId[id])
+    .filter(Boolean);
+  const requests = world.socialRequests
+    .filter(r => r.fromUserId === manager.userId || r.toUserId === manager.userId)
+    .map(r => ({
+      ...r,
+      direction: r.fromUserId === manager.userId ? 'outgoing' : 'incoming',
+      profile: world.managers[r.fromUserId === manager.userId ? r.toUserId : r.fromUserId]
+        ? managerProfileWorld(world, world.managers[r.fromUserId === manager.userId ? r.toUserId : r.fromUserId])
+        : null,
+    }));
+  return {
+    profile: { ...managerProfileWorld(world, manager), me: true },
+    friends, requests, managerRanking: ranking, country: myClub.country,
+  };
+}
+function requestFriendWorld(world, manager, target, nowMs) {
+  ensureWorldFeatures(world);
+  const targetManager = world.managers[target]
+    || Object.values(world.managers).find(m => m.username.toLowerCase() === String(target || '').toLowerCase());
+  if (!targetManager) throw new Error('Manager introuvable');
+  if (targetManager.userId === manager.userId) throw new Error('Tu ne peux pas t\u2019ajouter toi-même');
+  if ((manager.friends || []).includes(targetManager.userId)) throw new Error('Déjà ami');
+  if (world.socialRequests.some(r => r.status === 'pending'
+      && ((r.fromUserId === manager.userId && r.toUserId === targetManager.userId)
+        || (r.fromUserId === targetManager.userId && r.toUserId === manager.userId)))) {
+    throw new Error('Demande déjà en attente');
+  }
+  const req = {
+    id: uid('friend'), fromUserId: manager.userId, toUserId: targetManager.userId,
+    fromUsername: manager.username, toUsername: targetManager.username,
+    status: 'pending', at: iso(nowMs),
+  };
+  world.socialRequests.push(req);
+  notify(world, targetManager.userId, `${manager.username} te demande en ami.`, nowMs);
+  audit(world, manager.userId, 'social.friendRequest', { to: targetManager.username });
+  return { request: req, social: socialFor(world, manager) };
+}
+function respondFriendWorld(world, manager, requestId, accept, nowMs) {
+  ensureWorldFeatures(world);
+  const req = world.socialRequests.find(r => r.id === requestId);
+  if (!req) throw new Error('Demande d\u2019ami introuvable');
+  if (req.status !== 'pending') throw new Error('Demande déjà traitée');
+  if (req.toUserId !== manager.userId) throw new Error('Cette demande ne t\u2019est pas adressée');
+  req.status = accept ? 'accepted' : 'refused';
+  req.respondedAt = iso(nowMs);
+  if (accept) {
+    const other = world.managers[req.fromUserId];
+    if (!manager.friends.includes(req.fromUserId)) manager.friends.push(req.fromUserId);
+    if (other && !other.friends.includes(manager.userId)) other.friends.push(manager.userId);
+    if (other) notify(world, other.userId, `${manager.username} a accepté ta demande d'ami.`, nowMs);
+  }
+  audit(world, manager.userId, 'social.friendRespond', { accept: !!accept });
+  return { request: req, social: socialFor(world, manager) };
+}
+function removeFriendWorld(world, manager, targetUserId) {
+  ensureWorldFeatures(world);
+  manager.friends = (manager.friends || []).filter(id => id !== targetUserId);
+  const other = world.managers[targetUserId];
+  if (other) other.friends = (other.friends || []).filter(id => id !== manager.userId);
+  return socialFor(world, manager);
+}
+function updateClubIdentityWorld(world, manager, input, nowMs) {
+  ensureWorldFeatures(world);
+  const club = managerClub(world, manager);
+  game.ensureTeamIdentity(club.team);
+  club.team.identity = game.sanitizeIdentity(input, club.team.identity);
+  club.team.color1 = club.team.identity.kits.home.primary;
+  club.team.color2 = club.team.identity.kits.home.secondary;
+  club.team.jersey = club.team.identity.kits.home.style;
+  audit(world, manager.userId, 'club.identity', {});
+  return club.team.identity;
+}
+function analysisFor(world, manager, id) {
+  const replay = id ? (manager.replays || []).find(r => r.id === id || r.matchId === id)
+    : (manager.replays || [])[0];
+  if (!replay) throw new Error('Analyse introuvable');
+  const level = manager.priv.staff && manager.priv.staff.analyst
+    ? manager.priv.staff.analyst.level : 1;
+  return {
+    analysis: replay.analysis || game.analyzeMatch(replay, { analystLevel: level }),
+    resultCard: replay.resultCard || game.resultCardData(replay, { manager: manager.username }),
+  };
 }
 
 module.exports = {
@@ -2853,4 +3370,10 @@ module.exports = {
   touchLogin, liveOfficialFor, liveSummaryFor, liveView, assertNoLiveOfficial,
   advanceLive, applyLiveTactics, replayDetail,
   LIVE_LOCK_MESSAGE, ACTIVE_WINDOW_MS, EXPANSION_RATIO,
+  /* points 3-8 */
+  ensureWorldFeatures, loansFor, proposeLoanWorld, respondLoanWorld,
+  recallLoanWorld, loanClubsView, loanWageAdjustmentWorld,
+  processWorldLoansSeasonEnd, socialFor, requestFriendWorld,
+  respondFriendWorld, removeFriendWorld, managerProfileWorld,
+  updateClubIdentityWorld, analysisFor,
 };

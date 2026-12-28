@@ -8,8 +8,11 @@
      - tout conteneur à scroll horizontal interne (overflow-x auto/scroll
        avec scrollWidth > clientWidth) : interdit aussi, les tableaux
        doivent tenir par colonnes prioritaires, pas par swipe interne.
-   Largeurs : 320 / 360 / 390 / 430 / 768 (tablette) / 1024.
-   Usage : node test/responsive.audit.js [--widths=320,390] [--json]
+   Paysage verrouillé : 640x360 / 740x360 / 844x390 / 915x412 /
+   1024x768 / 1180x820. Barres haute/basse persistantes vérifiées
+   géométriquement sur chaque écran de jeu (jamais recouvertes,
+   contenu central entre les deux).
+   Usage : node test/responsive.audit.js [--sizes=640x360,844x390] [--json]
    Chromium cherché dans $CHROME_BIN puis chemins usuels ; absent = SKIP
    explicite (exit 0) pour ne pas casser une CI sans navigateur, les tests
    CSS/DOM statiques de test/responsive-css.test.js restent le filet. */
@@ -23,8 +26,10 @@ const game = require('../src/game');
 
 const ROOT = path.join(__dirname, '..');
 const args = process.argv.slice(2);
-const widthsArg = (args.find(a => a.startsWith('--widths=')) || '').slice(9);
-const WIDTHS = widthsArg ? widthsArg.split(',').map(Number) : [320, 360, 390, 430, 768, 1024];
+const sizesArg = (args.find(a => a.startsWith('--sizes=')) || '').slice(8);
+const SIZES = sizesArg
+  ? sizesArg.split(',').map(x => x.split('x').map(Number))
+  : [[640,360],[740,360],[844,390],[915,412],[1024,768],[1180,820]];
 const JSON_OUT = args.includes('--json');
 
 function findChrome() {
@@ -151,10 +156,26 @@ const MEASURE = `(() => {
     if (r.left < -0.6 || r.right > iw + 0.6)
       offenders.push(desc(el) + ' [' + Math.round(r.left) + '..' + Math.round(r.right) + '] vs ' + iw);
   });
+  let bars = null;
+  const top = document.querySelector('#topbar');
+  const bottom = document.querySelector('#bottomnav');
+  if (bottom) {
+    const view = document.querySelector('#view');
+    const tr = top ? top.getBoundingClientRect() : null;
+    const br = bottom.getBoundingClientRect();
+    const vr = view ? view.getBoundingClientRect() : null;
+    bars = {
+      poles: document.querySelectorAll('#bottomnav [data-tab]').length,
+      topOk: !!tr && tr.top <= 1 && tr.height > 0,
+      bottomOk: br.bottom >= window.innerHeight - 1 && br.height > 0,
+      viewOk: !!vr && !!tr && vr.top >= tr.bottom - 1 && vr.bottom <= br.top + 1,
+    };
+    bars.ok = bars.poles === 5 && bars.topOk && bars.bottomOk && bars.viewOk;
+  }
   return {
     innerWidth: iw, clientWidth: de.clientWidth, scrollWidth: de.scrollWidth,
     bodyScrollWidth: document.body ? document.body.scrollWidth : 0,
-    offenders: offenders.slice(0, 8), innerScroll: innerScroll.slice(0, 8),
+    offenders: offenders.slice(0, 8), innerScroll: innerScroll.slice(0, 8), bars,
   };
 })()`;
 
@@ -208,13 +229,14 @@ async function main() {
       await new Promise(r => setTimeout(r, 120));
       const m = await cdp.eval(MEASURE);
       const bad = m.scrollWidth > m.clientWidth + 1 || m.bodyScrollWidth > m.clientWidth + 1
-        || m.offenders.length > 0 || m.innerScroll.length > 0;
+        || m.offenders.length > 0 || m.innerScroll.length > 0
+        || (m.bars && !m.bars.ok);
       results.push({ width, screen, ...m, ok: !bad });
       return m;
     };
-    const setWidth = async width => {
+    const setSize = async (width, height) => {
       await cdp.send('Emulation.setDeviceMetricsOverride',
-        { width, height: width >= 768 ? 1024 : 844, deviceScaleFactor: 1, mobile: width < 768 });
+        { width, height, deviceScaleFactor: 1, mobile: width < 1024 });
     };
     const goto = async (seedScript) => {
       /* URL unique : attendre le commit de CETTE navigation, pas l'ancienne
@@ -234,8 +256,13 @@ async function main() {
       if (!el) return false; el.click(); return true; })()`);
     const clickTab = tab => cdp.eval(`(() => { const b = [...document.querySelectorAll('.bottomnav button')]
       .find(x => x.dataset.tab === ${JSON.stringify(tab)}); if (!b) return false; b.click(); return true; })()`);
+    const clickSub = sub => cdp.eval(`(() => { const b = [...document.querySelectorAll('.subnav button')]
+      .find(x => x.dataset.sub === ${JSON.stringify(sub)}); if (!b) return false; b.click(); return true; })()`);
 
-    const saveNormal = seedSave();
+    const saveNormal = seedSave(s => {
+      const m = game.startMatch(s, 'friendly');
+      game.skipMatch(s, m);
+    });
     const saveAbsence = seedSave(s => {
       s.lastSeenAt = new Date(Date.now() - 2 * 86400000).toISOString();
       s.lastDaily = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
@@ -248,8 +275,8 @@ async function main() {
       game.syncOfficialMatches(s, Date.now()); /* terminé pendant l'absence */
     });
 
-    for (const width of WIDTHS) {
-      await setWidth(width);
+    for (const [width, height] of SIZES) {
+      await setSize(width, height);
       /* 1. Création de club, 3 étapes */
       await goto(`localStorage.clear(); localStorage.setItem('vp-lang','fr');`);
       await cdp.waitFor(`!!document.querySelector('#ccCountry')`, 'création étape 1');
@@ -262,25 +289,43 @@ async function main() {
       await cdp.waitFor(`!!document.querySelector('#ccCreate')`, 'création étape 3');
       await measure(width, 'create-3');
 
-      /* 2. Partie + modale absence + 7 onglets + fiche joueur */
+      /* 2. Partie + modale absence + accueil + toutes les sous-pages des 4 pôles */
       await goto(`localStorage.clear(); localStorage.setItem('vp-lang','fr');
         localStorage.setItem('vp-save-v1', ${JSON.stringify(saveAbsence)});
         localStorage.setItem('vp-onboarding-v1', JSON.stringify({done:true}));`);
-      await cdp.waitFor(`!!document.querySelector('#absenceOverlay') || !!document.querySelector('#upcomingCard')`, 'accueil/absence');
+      await cdp.waitFor(`!!document.querySelector('#absenceOverlay') || !!document.querySelector('#homeTiles')`, 'accueil/absence');
       if (await cdp.eval(`!!document.querySelector('#absenceOverlay')`)) {
         await measure(width, 'absence-modal');
         await click('#absenceClose');
         await cdp.waitFor(`!document.querySelector('#absenceOverlay')`, 'absence fermée');
       }
-      for (const tab of ['match', 'squad', 'tactics', 'league', 'comps', 'market', 'club']) {
-        assert.ok(await clickTab(tab), 'onglet ' + tab);
-        await cdp.waitFor(`!!document.querySelector('#view .card')`, 'vue ' + tab);
-        await measure(width, 'tab-' + tab);
-        if (tab === 'squad') {
-          await cdp.eval(`document.querySelector('#view .player').click()`);
-          await cdp.waitFor(`!!document.querySelector('.overlay .sheet')`, 'fiche joueur');
-          await measure(width, 'player-modal');
-          await click('#closeSheet');
+      await cdp.waitFor(`!!document.querySelector('#homeTiles')`, 'accueil 4 pôles');
+      await measure(width, 'home');
+      const POLE_SCREENS = {
+        club: ['finances','stadium','staff','identity','social','journal','settings'],
+        team: ['squad','tactics','training','academy'],
+        tournaments: ['matches','league','cups','stats','palmares'],
+        transfers: ['auctions','watch','loans'],
+      };
+      for (const [pole, subs] of Object.entries(POLE_SCREENS)) {
+        assert.ok(await clickTab(pole), 'pôle ' + pole);
+        for (const sub of subs) {
+          assert.ok(await clickSub(sub), 'sous-page ' + pole + '/' + sub);
+          await cdp.waitFor(`!!document.querySelector('#subview .card')`, 'vue ' + pole + '/' + sub);
+          await measure(width, pole + '-' + sub);
+          if (pole === 'team' && sub === 'squad') {
+            await cdp.eval(`document.querySelector('#view .player').click()`);
+            await cdp.waitFor(`!!document.querySelector('.overlay .sheet')`, 'fiche joueur');
+            await measure(width, 'player-modal');
+            await click('#closeSheet');
+          }
+          if (pole === 'tournaments' && sub === 'matches' &&
+              await cdp.eval(`!!document.querySelector('#openLastAnalysis')`)) {
+            await click('#openLastAnalysis');
+            await cdp.waitFor(`!!document.querySelector('#analysisBlock')`, 'analyse');
+            await measure(width, 'analysis-modal');
+            await click('#closeAnalysis');
+          }
         }
       }
 
@@ -299,8 +344,9 @@ async function main() {
       await click('#tutSkip');
       await cdp.waitFor(`!document.querySelector('#tutorialOverlay')`, 'tutoriel fermé');
 
-      /* 4. Amical en direct + panneau tactique + bilan */
-      await clickTab('match');
+      /* 4. Amical en direct + panneau tactique + bilan + analyse */
+      await clickTab('tournaments');
+      await clickSub('matches');
       await cdp.waitFor(`!!document.querySelector('#playFriendly')`, 'bouton amical');
       await click('#playFriendly');
       await cdp.waitFor(`!!document.querySelector('#liveCourt')`, 'terrain amical');
@@ -313,8 +359,14 @@ async function main() {
       await click('#skipBtn');
       await cdp.waitFor(`!!document.querySelector('#backBtn')`, 'bilan amical');
       await measure(width, 'friendly-report');
+      if (await cdp.eval(`!!document.querySelector('#reportAnalysisBtn')`)) {
+        await click('#reportAnalysisBtn');
+        await cdp.waitFor(`!!document.querySelector('#analysisBlock')`, 'analyse du bilan');
+        await measure(width, 'friendly-analysis');
+        await click('#closeAnalysis');
+      }
       await click('#backBtn');
-      await cdp.waitFor(`!!document.querySelector('#playFriendly')`, 'retour accueil');
+      await cdp.waitFor(`!!document.querySelector('#homeTiles')`, 'retour accueil');
 
       /* 5. Officiel en direct (coup d'envoi passé de 90 s) : démarrage auto
             attendu ; à défaut bouton Jouer. Aucun avance rapide / passer. */
@@ -324,6 +376,8 @@ async function main() {
       await cdp.waitFor(`!!document.querySelector('#liveCourt') || !!document.querySelector('#playLeague')
         || !!document.querySelector('[data-play-type="league"]')`, 'officiel prêt');
       if (!await cdp.eval(`!!document.querySelector('#liveCourt')`)) {
+        await clickTab('tournaments'); await clickSub('matches');
+        await cdp.waitFor(`!!document.querySelector('#playLeague') || !!document.querySelector('[data-play-type="league"]')`, 'bouton officiel');
         await cdp.eval(`(document.querySelector('#playLeague') ||
           document.querySelector('[data-play-type="league"]')).click()`);
         await cdp.waitFor(`!!document.querySelector('#liveCourt')`, 'terrain officiel');
@@ -345,6 +399,10 @@ async function main() {
       await goto(`localStorage.clear(); localStorage.setItem('vp-lang','fr');
         localStorage.setItem('vp-save-v1', ${JSON.stringify(saveReplay)});
         localStorage.setItem('vp-onboarding-v1', JSON.stringify({done:true}));`);
+      await cdp.waitFor(`!!document.querySelector('#homeTiles') || !!document.querySelector('[data-local-replay]')`, 'accueil replay');
+      if (!await cdp.eval(`!!document.querySelector('[data-local-replay]')`)) {
+        await clickTab('tournaments'); await clickSub('matches');
+      }
       await cdp.waitFor(`!!document.querySelector('[data-local-replay]')`, 'carte replays');
       await cdp.eval(`document.querySelector('[data-local-replay]').click()`);
       await cdp.waitFor(`!!document.querySelector('#liveCourt') && !!document.querySelector('#replayEndBtn')`, 'replay en lecture');
@@ -359,16 +417,19 @@ async function main() {
       await measure(width, 'replay-report');
     }
 
-    /* 6. EN à 320 : libellés parfois plus longs */
-    await setWidth(320);
+    /* 7. EN au plus petit paysage (640x360) : libellés parfois plus longs */
+    await setSize(640, 360);
     await goto(`localStorage.clear(); localStorage.setItem('vp-lang','en');
       localStorage.setItem('vp-save-v1', ${JSON.stringify(saveNormal)});
       localStorage.setItem('vp-onboarding-v1', JSON.stringify({done:true}));`);
-    await cdp.waitFor(`!!document.querySelector('#upcomingCard')`, 'accueil EN');
-    for (const tab of ['match', 'tactics', 'market', 'club']) {
-      await clickTab(tab);
-      await cdp.waitFor(`!!document.querySelector('#view .card')`, 'vue EN ' + tab);
-      await measure(320, 'en-tab-' + tab);
+    await cdp.waitFor(`!!document.querySelector('#homeTiles')`, 'accueil EN');
+    await measure(640, 'en-home');
+    for (const [pole, sub] of [['club','identity'],['club','staff'],['team','tactics'],
+                               ['transfers','auctions'],['transfers','loans'],['tournaments','cups']]) {
+      assert.ok(await clickTab(pole), 'pôle EN ' + pole);
+      assert.ok(await clickSub(sub), 'sous-page EN ' + sub);
+      await cdp.waitFor(`!!document.querySelector('#subview .card')`, 'vue EN ' + pole + '/' + sub);
+      await measure(640, 'en-' + pole + '-' + sub);
     }
     ws.close();
   } finally {
@@ -386,17 +447,18 @@ async function main() {
     byWidth[r.width].maxScroll = Math.max(byWidth[r.width].maxScroll, r.scrollWidth - r.clientWidth);
   }
   for (const w of Object.keys(byWidth).sort((a, b) => a - b))
-    console.log(`responsive ${w}px : ${byWidth[w].ok}/${byWidth[w].n} écrans sans scroll horizontal (dépassement page max ${byWidth[w].maxScroll}px)`);
+    console.log(`paysage ${w}px : ${byWidth[w].ok}/${byWidth[w].n} écrans sans scroll horizontal, barres OK (dépassement page max ${byWidth[w].maxScroll}px)`);
   for (const f of failures) {
     console.log(`  ÉCHEC ${f.width}px ${f.screen} : scrollW=${f.scrollWidth} clientW=${f.clientWidth} bodyScrollW=${f.bodyScrollWidth}`);
     f.offenders.forEach(o => console.log('    dépasse: ' + o));
     f.innerScroll.forEach(o => console.log('    scroll interne: ' + o));
+    if (f.bars && !f.bars.ok) console.log('    barres: ' + JSON.stringify(f.bars));
   }
   const official = results.filter(r => r.screen === 'official-live');
   for (const o of official)
     console.log(`officiel ${o.width}px : contrôles ${JSON.stringify(o.officialControls)}`);
   assert.strictEqual(failures.length, 0, failures.length + ' écran(s) avec scroll horizontal');
-  console.log(`AUDIT RESPONSIVE : OK (${results.length} mesures, largeurs ${WIDTHS.join('/')})`);
+  console.log(`AUDIT RESPONSIVE PAYSAGE : OK (${results.length} mesures, tailles ${SIZES.map(x => x.join('x')).join(' / ')})`);
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

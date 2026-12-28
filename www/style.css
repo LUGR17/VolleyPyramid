@@ -381,3 +381,181 @@ td{padding:var(--s8) var(--s3)}
   .tut-btns .btn{flex:1 1 30%}
   input[type=color]{width:48px;flex:none}
 }
+
+/* ================= refonte paysage (28 déc. 2026) =================
+   Paysage verrouillé nativement (Android/iOS). Barres haute et basse
+   persistantes en flux flex (jamais recouvertes, aucun position fixed
+   pour la navigation), contenu central défilant entre les deux,
+   safe areas latérales (encoches) via env(). Espacements Fibonacci. */
+:root{--topbar:55px;--nav:55px}
+html,body{height:100%}
+body{overflow:hidden}
+#app{max-width:none;height:100dvh;display:flex;flex-direction:column;padding:0}
+.topbar{flex:none;display:flex;align-items:center;gap:var(--s13);flex-wrap:nowrap;
+  min-height:var(--topbar);
+  padding:calc(var(--s5) + env(safe-area-inset-top)) calc(var(--s13) + env(safe-area-inset-right)) var(--s5) calc(var(--s13) + env(safe-area-inset-left));
+  background:rgba(13,18,32,.97);border-bottom:var(--s1) solid var(--line);z-index:40}
+#view{flex:1;min-height:0;overflow-y:auto;width:100%;max-width:1366px;margin:0 auto;
+  padding:var(--s13) calc(var(--s13) + env(safe-area-inset-right)) var(--s21) calc(var(--s13) + env(safe-area-inset-left))}
+.bottomnav{position:static;flex:none;z-index:40;
+  padding:0 calc(var(--s13) + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(var(--s13) + env(safe-area-inset-left))}
+.bottomnav button{padding:var(--s5) var(--s2);font-size:11px;gap:var(--s2)}
+.bottomnav button svg{width:21px;height:21px}
+.bottomnav .livebtn{color:#f0b3ae;flex:0 0 76px}
+.bottomnav .livebtn.on{color:var(--gold2)}
+.livedot{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 var(--s3) rgba(192,69,62,.35)}
+.navbadge{display:inline-block;min-width:18px;padding:0 var(--s5);border-radius:999px;
+  background:var(--gold);color:#171106;font-size:11px;font-weight:800;text-align:center}
+.topstats{display:flex;align-items:center;gap:var(--s13);min-width:0}
+.topstat{display:flex;flex-direction:column;line-height:1.15;min-width:0;white-space:nowrap}
+.topstat small{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em;
+  overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.topstat strong{font-size:15px}
+.clubchip .crest{flex:none}
+.crest{flex:none}
+.subnav{position:sticky;top:calc(-1 * var(--s13));z-index:30;display:flex;flex-wrap:wrap;gap:var(--s5);
+  background:rgba(13,18,32,.97);padding:var(--s8) 0;margin-bottom:var(--s13);
+  border-bottom:var(--s1) solid var(--line)}
+.subnav button{background:var(--surface);border:var(--s1) solid var(--line);border-radius:999px;
+  padding:var(--s5) var(--s13);font-weight:700;font-size:13px;color:var(--muted);min-width:0}
+.subnav button.on{border-color:var(--gold);color:var(--gold2);background:rgba(201,162,39,.12)}
+
+/* accueil : 4 gros pôles au centre */
+.homewrap{display:flex;flex-direction:column;justify-content:center;min-height:100%;gap:var(--s13)}
+.hometiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s13)}
+.hometile{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;
+  gap:var(--s8);min-height:170px;padding:var(--s21);text-align:left;border-radius:var(--s13);
+  background:linear-gradient(160deg,var(--surface2),var(--surface));
+  border:var(--s1) solid var(--line);border-top:var(--s3) solid var(--gold);color:var(--text)}
+.hometile:hover{border-color:var(--gold)}
+.ht-title{font-family:"Arial Narrow",Arial,sans-serif;font-size:30px;font-weight:800;
+  text-transform:uppercase;letter-spacing:.05em;color:var(--gold2)}
+.ht-desc{color:var(--muted);font-size:13px;line-height:1.45}
+.ht-badge{position:absolute;top:var(--s13);right:var(--s13)}
+.homenext{display:flex;align-items:center;gap:var(--s13);margin:0}
+.homenext>*{min-width:0}
+
+/* grilles paysage */
+.squadgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s21)}
+.staffgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s13)}
+.staffbox{display:flex;gap:var(--s13);align-items:flex-start;background:var(--bg2);
+  border:var(--s1) solid var(--line);border-radius:var(--s8);padding:var(--s13);min-width:0}
+.staffbox .face{flex:none;border-radius:50%}
+.filtergrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s8) var(--s13)}
+.filtergrid label.f{margin-bottom:var(--s5)}
+.checkf input{width:22px;height:22px;accent-color:var(--gold)}
+.auctiongrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s13)}
+.auctiongrid .card{margin-bottom:0}
+.identitygrid{display:grid;grid-template-columns:210px minmax(0,1fr);gap:var(--s21)}
+.crestpreview{text-align:center}
+.kitbox{min-width:0}
+.kitstyles{grid-template-columns:repeat(6,minmax(0,1fr))}
+.stadiumgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--s21);align-items:start}
+.stadiumviz{width:100%;height:auto;display:block}
+.stadiumviz .stad-name{fill:#eef1f8;font-size:15px;font-weight:700;text-anchor:middle}
+.stadiumviz .stad-fill{fill:#e6c65a;font-size:13px;font-weight:700;text-anchor:middle}
+.stadiumviz .stad-arena{fill:var(--muted);font-size:16px;font-weight:800;text-anchor:middle;text-transform:uppercase;letter-spacing:.06em}
+.traits{display:inline-flex;flex-wrap:wrap;gap:var(--s3)}
+.trait{display:inline-block;padding:var(--s2) var(--s8);border-radius:999px;font-size:11px;font-weight:700;
+  background:rgba(201,162,39,.14);border:var(--s1) solid rgba(201,162,39,.55);color:var(--gold2)}
+.traitlist{list-style:none;font-size:13px}
+.traitlist li{padding:var(--s3) 0}
+.formcurve{width:100%;height:auto;display:block;background:var(--bg2);border:var(--s1) solid var(--line);border-radius:var(--s8)}
+.fc-grid{stroke:#2a3554;stroke-width:1}
+.fc-lab{fill:var(--muted);font-size:11px}
+.fc-form{stroke:var(--gold2);stroke-width:3}
+.fc-morale{stroke:var(--blue);stroke-width:2;stroke-dasharray:5 4}
+.fc-dot{fill:var(--gold2)}
+.fc-morale-lab{color:var(--blue);font-weight:800}
+.comparehead{display:flex;gap:var(--s13);align-items:flex-start;min-width:0}
+.comparehead .face{flex:none;border-radius:50%}
+.sheet-wide{width:min(920px,100%)}
+.overlay{padding:var(--s13) calc(var(--s13) + env(safe-area-inset-right)) var(--s13) calc(var(--s13) + env(safe-area-inset-left));align-items:center}
+.sheet{max-height:calc(100dvh - var(--s21));border-radius:var(--s21);border:var(--s1) solid var(--line);border-top:var(--s3) solid var(--gold)}
+
+/* analyse */
+.analysisgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s21)}
+.analysis-team{min-width:0}
+.zonemap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5)}
+.zonecell{display:flex;flex-direction:column;gap:var(--s2);background:var(--bg2);
+  border:var(--s1) solid var(--line);border-radius:var(--s8);padding:var(--s8);font-size:12px;text-align:center}
+.zonecell:last-child{grid-column:2}
+
+/* tactique paysage : terrain horizontal + panneau latéral */
+.tacticsgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(230px,1fr);gap:var(--s13);align-items:start}
+.court-land{aspect-ratio:16/10;max-width:none;max-height:calc(100dvh - 230px);width:100%}
+.court-land::before{left:50%;right:auto;top:0;bottom:0;width:var(--s3);height:auto}
+.court-land::after{left:33.3%;right:auto;top:0;bottom:0;width:var(--s1);height:auto;box-shadow:calc(100% / 3) 0 0 rgba(255,255,255,.35)}
+.tacticsside{min-width:0}
+.tacticsside .bench{max-height:180px;overflow-y:auto}
+.slot{width:min(17%,104px)}
+
+/* match en direct paysage : terrain à gauche, journal/tactique à droite */
+.matchlayout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr);gap:var(--s13);align-items:start}
+.matchcourt,.matchside{min-width:0}
+#liveCourt{max-width:none;width:100%}
+.journal{height:min(300px,38dvh)}
+.journalcard{padding:var(--s8)}
+.scoreboard{padding:var(--s13)}
+.scoreboard .big{font-size:clamp(38px,6vw,58px)}
+.scoreboard .tn{font-size:clamp(14px,2vw,20px)}
+.matchreport{max-width:980px;margin:0 auto}
+.matchbtns{grid-template-columns:repeat(3,minmax(0,1fr))}
+.btn.on{background:var(--gold);color:#171106;border-color:var(--gold)}
+
+/* tutoriel : jamais sous la barre du bas */
+#tutorialOverlay{bottom:calc(var(--nav) + var(--s8) + env(safe-area-inset-bottom));
+  padding:0 calc(var(--s13) + env(safe-area-inset-right)) 0 calc(var(--s13) + env(safe-area-inset-left))}
+.tut-card{max-height:calc(100dvh - var(--nav) - var(--topbar) - var(--s34));overflow-y:auto}
+#toast{bottom:calc(var(--nav) + var(--s13) + env(safe-area-inset-bottom))}
+
+/* petits paysages téléphone (640–915 de large, ~360–412 de haut) */
+@media(max-width:1023px){
+  .card{padding:var(--s13)}
+  .topbar{gap:var(--s8)}
+  #modeBadge{display:none}
+  .topstats{gap:var(--s8)}
+  .topstat strong{font-size:13px}
+  .topstat small{max-width:130px}
+  #topDate{display:none}
+  .clubname{max-width:170px}
+  .hometile{min-height:132px;padding:var(--s13)}
+  .ht-title{font-size:23px}
+  .filtergrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .identitygrid{grid-template-columns:160px minmax(0,1fr)}
+  .matchlayout{grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr)}
+  .journal{height:min(220px,34dvh)}
+}
+@media(max-width:760px){
+  .topnext small{max-width:96px}
+  .clubname{max-width:104px}
+  .iconbtn{padding:var(--s5) var(--s8);font-size:12px}
+  .hometile{min-height:118px;padding:var(--s13)}
+  .ht-title{font-size:20px}
+  .ht-desc{font-size:11.5px}
+  .auctiongrid{grid-template-columns:minmax(0,1fr)}
+  .filtergrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .identitygrid,.stadiumgrid{grid-template-columns:minmax(0,1fr)}
+  .tacticsgrid{grid-template-columns:minmax(0,1.5fr) minmax(196px,1fr)}
+  .matchlayout{grid-template-columns:minmax(0,1.35fr) minmax(216px,1fr)}
+  .court-land{max-height:none}
+  .bottomnav button{font-size:10px}
+}
+@media(max-height:430px){
+  .hometile{min-height:104px}
+  .journal{height:150px}
+  .card h2{font-size:16px;margin-bottom:var(--s8)}
+}
+
+@media(max-width:1023px){
+  .scoreboard .teams>div>svg+svg{display:none}
+}
+.hometile{min-width:0}
+.ht-title{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:760px){.ht-title{font-size:18px;letter-spacing:.02em}}
+
+.matchside .scoreboard{padding:var(--s8)}
+.matchside .scoreboard .big{font-size:42px}
+.matchside .scoreboard svg{width:36px;height:auto}
+.matchside .setsline{margin-top:var(--s5)}
+.topstat small{max-width:180px}
