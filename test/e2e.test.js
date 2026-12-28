@@ -255,6 +255,12 @@ function openApp(beforeParse) {
   await until(() => $('#marketFilters'), 'transferts/enchères + filtres');
   assert.ok($$('.auction').length >= 1, 'enchères listées');
   assert.ok($$('.auction .trait').length >= 1, 'traits visibles au marché');
+  for (const card of $$('.auction')) {
+    assert.ok(!/undefined|NaN/.test(card.textContent),
+      'aucune carte enchère avec undefined/NaN : ' + card.textContent.slice(0, 120));
+  }
+  assert.ok($$('.auction').some(c => /Point fort : .+ \d+/.test(c.textContent)),
+    'point fort affiché avec nom et valeur sur les cartes enchères');
   const posSel = $('#mf-pos');
   const somePos = [...posSel.options].map(o => o.value).find(v => v);
   assert.ok(somePos, 'facettes postes présentes');

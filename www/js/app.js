@@ -2960,12 +2960,14 @@ function auctionCardHTML(a){
   const price = a.currentPrice != null ? a.currentPrice
     : (a.currentBid != null && a.currentBid > 0 ? a.currentBid : a.price);
   const selected = compareSel.includes(String(a.id));
+  const topAttr = a.topAttr && typeof a.topAttr === 'object' ? a.topAttr
+    : (a.topAttr && p.attrs ? { key: a.topAttr, value: p.attrs[a.topAttr] } : null);
   return `<div class="card auction" data-auction="${esc(a.id)}">
     <div class="head">
       ${faceSVG(p.faceSeed, 52)}
       <div style="flex:1;min-width:0"><strong>${esc(p.name || '')}</strong> <span class="pos ${esc(p.pos || '')}">${esc(p.pos || '')}</span>
         <div class="muted small">${esc(countryName(p.nat) || p.nat || '')} · ${p.age || ''} ${t('age')} · ${t('rating')} ${p.rating || ''} · ${t('potentialEst')} ${esc(potentialLabel(p))}</div>
-        <div class="small">${traitsHTML(p)}${a.topAttr ? ` <span class="muted">${t('topAttr')} : ${t('a_' + a.topAttr.key)} ${Math.round(a.topAttr.value)}</span>` : ''}</div>
+        <div class="small">${traitsHTML(p)}${topAttr && topAttr.key && isFinite(topAttr.value) ? ` <span class="muted">${t('topAttr')} : ${t('a_' + topAttr.key)} ${Math.round(topAttr.value)}</span>` : ''}</div>
         <div class="muted small">${t('seller')} : ${esc(a.seller || t('free'))}</div></div>
       <div style="text-align:right"><div class="price">${fmtMoney(price)}</div>
         <div class="muted small">${t('currentBid')}</div>

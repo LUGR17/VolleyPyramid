@@ -629,7 +629,8 @@ function auctionPublicView(state, a) {
      du recruteur fait foi (le champ historique vaut le centre estimé). */
   player.potential = player.potentialEstimate.center;
   const currentPrice = Math.max(a.price || 0, a.currentBid || 0);
-  const topAttr = ATTRS.slice().sort((x, y) => a.player.attrs[y] - a.player.attrs[x])[0];
+  const topKey = ATTRS.slice().sort((x, y) => a.player.attrs[y] - a.player.attrs[x])[0];
+  const topAttr = { key: topKey, value: a.player.attrs[topKey] };
   return {
     ...a, player, currentPrice, topAttr,
     timeLeftMs: Math.max(0, new Date(a.endsAt).getTime() - Date.now()),

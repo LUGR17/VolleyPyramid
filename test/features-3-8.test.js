@@ -89,6 +89,10 @@ assert.strictEqual(s.version, 3, 'schéma v3');
     assert.ok(a.player.traitsDetail.length && a.player.potentialEstimate, 'traits/potentiel au marché');
     assert.strictEqual(a.player.potential, a.player.potentialEstimate.center,
       'vrai potentiel masqué au marché');
+    assert.ok(a.topAttr && typeof a.topAttr.key === 'string' && isFinite(a.topAttr.value),
+      'point fort enchère = {key, value} fini, jamais undefined/NaN');
+    assert.strictEqual(a.topAttr.value, Math.max(...Object.values(a.player.attrs)),
+      'point fort = attribut maximal du joueur');
   }
   /* Effets réels et transparents. */
   const clutch = { ...p, traits: ['clutch'], attrs: { ...p.attrs } };
