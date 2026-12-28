@@ -99,7 +99,8 @@ pas la permission `workflows`.
 - Pas de mot de passe oublié (choix produit), pas d'e-mail.
 - Pas de notifications push distantes (rappels locaux uniquement), pas
   d'achats intégrés (crédits gratuits seulement).
-- Matchs officiels en ligne en replay (résultat figé au coup d'envoi).
+- Matchs officiels en ligne en direct temps réel simultané (tactique en
+  direct au prochain point, ni avance ni passage), replay figé ensuite.
 - Journal de match en français même en interface EN.
 - iOS : projet prêt, mais build/publication exigent un Mac ou la CI et un
   compte Apple Developer (99 USD/an). Google Play : 25 USD une fois,

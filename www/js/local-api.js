@@ -65,17 +65,45 @@
     }
 
     const state = needState();
+    /* Officiels horloge : démarrage auto au coup d'envoi et reprise à
+       l'état réel à chaque requête — sauf advance/skip/tactics du match,
+       qui doivent recevoir les actions dues sans les consommer ici. */
+    if (!['/api/match/advance', '/api/match/skip', '/api/match/tactics'].includes(p)) {
+      try { game.syncOfficialMatches(state, Date.now()); } catch (e) { /* état conservé */ }
+    }
     let result;
     if (p === '/api/state') result = { state: pub(state) };
     else if (p === '/api/coefficients') result = { coefficients: { continent: state.coefficients.continent, table: game.coefficientTable(state), champions: state.continentalChampions } };
     else if (p === '/api/mark-seen' || p === '/api/markSeen') { game.markSeen(state); result = { ok: true, state: pub(state) }; }
-    else if (p === '/api/tactics') { game.applyTactics(state, body); result = { state: pub(state) }; }
+    else if (p === '/api/tactics') {
+      /* Pendant un officiel en direct : feuille appliquée au prochain
+         point (changements comptés) + tactique du club pour la suite. */
+      const live = state.liveMatch && !state.liveMatch.done && game.isOfficialType(state.liveMatch.type)
+        ? state.liveMatch : null;
+      if (live) {
+        const trial = { club: state.club, teams: [JSON.parse(JSON.stringify(state.teams[0]))] };
+        game.applyTactics(trial, body);
+        game.matchTactics(state, live, {
+          lineupFull: { lineup: body.lineup, libero: body.libero },
+          settings: { system: body.system, k1: body.k1, k2: body.k2 },
+        });
+      }
+      game.applyTactics(state, body);
+      result = { state: pub(state), ...(live ? { match: game.matchView(state, live) } : {}) };
+    }
     else if (p === '/api/assistant') {
       const t = state.teams[0].tactics;
-      if (body.system === '5-1' || body.system === '6-2') t.system = body.system;
-      const a = game.assistantLineup(state.teams[0].squad, state.club.country, t.system);
-      t.lineup = a.lineup; t.libero = a.libero;
-      result = { state: pub(state) };
+      const system = (body.system === '5-1' || body.system === '6-2') ? body.system : t.system;
+      const a = game.assistantLineup(state.teams[0].squad, state.club.country, system);
+      const live = state.liveMatch && !state.liveMatch.done && game.isOfficialType(state.liveMatch.type)
+        ? state.liveMatch : null;
+      if (live) {
+        game.matchTactics(state, live, {
+          lineupFull: { lineup: a.lineup, libero: a.libero }, settings: { system },
+        });
+      }
+      t.system = system; t.lineup = a.lineup; t.libero = a.libero;
+      result = { state: pub(state), ...(live ? { match: game.matchView(state, live) } : {}) };
     }
     else if (p === '/api/train') { const message = game.train(state, body.axis); result = { state: pub(state), message }; }
     else if (p === '/api/sponsor') { const sponsor = game.acceptSponsor(state, body.id || body.offerId); result = { state: pub(state), sponsor }; }
@@ -111,28 +139,55 @@
         else throw new Error('Un match est déjà en cours (' + (state.liveMatch.compLabel || state.liveMatch.type) + ')');
       } else {
         const match = game.startMatch(state, type);
-        result = { match: game.matchView(state, match) };
+        result = { match: game.matchView(state, match), done: match.done, report: match.done ? match.report : undefined };
+        if (match.done) state.liveMatch = null;
       }
+    }
+    else if (p === '/api/replay') {
+      const replay = (state.replays || []).find(r => r.id === q.get('id'));
+      if (!replay) throw new Error('Replay introuvable');
+      result = { replay };
     }
     else if (p === '/api/match/advance') {
       const match = state.liveMatch;
-      if (!match || match.id !== body.matchId) throw new Error('Match introuvable');
-      const r = game.advanceMatch(state, match, body.mode === 'point' ? 'point' : 'action');
-      result = { actions: r.actions, match: game.matchView(state, match), done: r.done, report: r.report };
-      if (r.done) state.liveMatch = null;
+      if (!match || match.id !== body.matchId) {
+        /* Amical interrompu par un coup d'envoi officiel simultané :
+           basculer l'UI sur le direct officiel. */
+        try { game.syncOfficialMatches(state, Date.now()); } catch (e) {}
+        if (state.liveMatch && !state.liveMatch.done && game.isOfficialType(state.liveMatch.type)) {
+          result = { interrupted: true, actions: [], match: game.matchView(state, state.liveMatch), done: false };
+        } else throw new Error('Match introuvable');
+      } else {
+        /* Officiel : seules les actions dues à l'horloge sont révélées,
+           quel que soit le mode demandé (aucune avance rapide). */
+        const r = game.advanceMatch(state, match, body.mode === 'point' ? 'point' : 'action');
+        result = { actions: r.actions, match: game.matchView(state, match), done: r.done,
+          report: r.report, nextActionAt: r.nextActionAt, serverNow: r.serverNow };
+        if (r.done) state.liveMatch = null;
+      }
     }
     else if (p === '/api/match/skip') {
       const match = state.liveMatch;
-      if (!match || match.id !== body.matchId) throw new Error('Match introuvable');
-      const r = game.skipMatch(state, match);
-      result = { match: game.matchView(state, match), done: true, report: r.report };
-      state.liveMatch = null;
+      if (!match || match.id !== body.matchId) {
+        const replay = (state.replays || []).find(r => r.id === body.matchId);
+        if (replay) result = { done: true, report: replay.report, replayId: replay.id };
+        else throw new Error('Match introuvable');
+      } else {
+        /* Officiel en direct : le moteur rejette (impossible de passer). */
+        const r = game.skipMatch(state, match);
+        result = { match: game.matchView(state, match), done: true, report: r.report };
+        state.liveMatch = null;
+      }
     }
     else if (p === '/api/match/tactics') {
       const match = state.liveMatch;
       if (!match || match.id !== body.matchId) throw new Error('Match introuvable');
+      const journalBefore = match.journal.length;
       game.matchTactics(state, match, body);
-      result = { match: game.matchView(state, match) };
+      result = { match: game.matchView(state, match), done: match.done, actions: [],
+        journalNote: match.journal.length > journalBefore ? match.journal[match.journal.length - 1] : null,
+        report: match.done ? match.report : undefined };
+      if (match.done) state.liveMatch = null;
     }
     else if (p === '/api/league') {
       result = game.browseLeague(state, q.get('country') || state.club.country, q.get('division'), q.get('group'));

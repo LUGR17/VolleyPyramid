@@ -49,6 +49,9 @@ const MIGRATIONS = [
    CREATE TABLE IF NOT EXISTS audit (
      id INTEGER PRIMARY KEY, at TEXT NOT NULL, user_id INTEGER,
      action TEXT NOT NULL, detail TEXT NOT NULL);`,
+  /* Dernière connexion par compte : activité <= 60 jours pour la règle
+     d'expansion de la pyramide (80 % d'actifs dans la dernière division). */
+  `ALTER TABLE users ADD COLUMN last_login_at TEXT;`,
 ];
 db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)');
 const applied = new Set(db.prepare('SELECT version FROM schema_migrations').all().map(r => r.version));
@@ -69,8 +72,7 @@ let world;
 {
   const row = db.prepare('SELECT data FROM world WHERE id = 1').get();
   if (row) {
-    world = JSON.parse(row.data);
-    if (!world.auditBuffer) world.auditBuffer = [];
+    world = worldMod.ensureWorldShape(JSON.parse(row.data));
   } else {
     world = worldMod.createWorld(nowMs(), process.env.VP_SEASON_START || null);
     saveWorld();
@@ -147,7 +149,16 @@ function sessionUser(req) {
     db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
     return null;
   }
-  return db.prepare('SELECT id, username FROM users WHERE id = ?').get(row.user_id) || null;
+  return db.prepare('SELECT id, username, last_login_at FROM users WHERE id = ?').get(row.user_id) || null;
+}
+/* last_login : posé à l'inscription et à chaque connexion, puis rafraîchi
+   au plus une fois par heure sur session authentifiée significative
+   (toute requête API connectée). Miroir dans le monde pour l'expansion. */
+function touchLastLogin(userId) {
+  const now = nowMs();
+  db.prepare('UPDATE users SET last_login_at = ? WHERE id = ?')
+    .run(new Date(now).toISOString(), userId);
+  worldMod.touchLogin(world, userId, now);
 }
 function setSessionCookie(res, token) {
   res.setHeader('Set-Cookie',
@@ -265,7 +276,7 @@ const PRIVACY = {
   updated: '2026-12-28',
   sections: [
     ['Mode local (sans compte)', 'Aucune donnée ne quitte ton appareil : la partie est sauvegardée uniquement sur le téléphone.'],
-    ['Mode en ligne (compte)', 'Le serveur stocke ton pseudo, un mot de passe haché (jamais en clair), ton club et les données de jeu nécessaires au monde partagé (effectif, tactique, résultats, enchères). Aucun e-mail n\'est demandé, aucun traceur, aucune publicité, aucune revente de données.'],
+    ['Mode en ligne (compte)', 'Le serveur stocke ton pseudo, un mot de passe haché (jamais en clair), la date de ta dernière connexion (pour savoir si un club compte comme actif dans la pyramide), ton club et les données de jeu nécessaires au monde partagé (effectif, tactique, résultats, enchères). Aucun e-mail n\'est demandé, aucun traceur, aucune publicité, aucune revente de données.'],
     ['Visibilité', 'Ton pseudo et le nom de ton club sont visibles par les autres managers du monde (classements, enchères, résultats).'],
     ['Suppression', 'Tu peux supprimer ton compte à tout moment dans l\'app (onglet Club > Compte) : le compte, les sessions et les données du manager sont effacés, le club repasse sous contrôle d\'un bot anonymisé.'],
     ['Contact', 'Via la fiche de l\'application sur le store.'],
@@ -292,13 +303,30 @@ async function handle(req, res) {
           phase: world.phase, mdPlayed: world.mdPlayed,
           managers: Object.keys(world.managers).length,
           materializedGroups: Object.keys(world.groups).length,
+          liveOfficials: (world.liveOfficials || []).map(l => ({
+            type: l.type, md: l.md,
+            kickoffAt: new Date(l.kickoffAt).toISOString(),
+            endsAt: new Date(l.endsAt).toISOString(),
+            matches: l.matches.length,
+          })),
+          pendingExpansions: Object.entries(world.pyramid || {})
+            .filter(([, pyr]) => pyr.pending)
+            .map(([code, pyr]) => ({ country: code, ...pyr.pending })),
           nextEvent: worldMod.nextEvent(world, nowMs()),
         },
       });
     }
     if (p === '/robots.txt') return send(res, 200, 'User-agent: *\nAllow: /\n', MIME['.txt']);
     if (p === '/api/privacy') return send(res, 200, PRIVACY);
-    if (p === '/api/countries') return send(res, 200, { countries: game.COUNTRIES });
+    if (p === '/api/countries') {
+      return send(res, 200, {
+        countries: game.COUNTRIES.map(c => ({
+          ...c,
+          divisionsCurrent: worldMod.divisionsOf(world, c.code),
+          pendingExpansion: worldMod.pendingExpansion(world, c.code),
+        })),
+      });
+    }
 
     /* Horloge de test : jamais en production (contrôlé au démarrage). */
     if (TEST_CLOCK && p === '/api/_test/clock' && req.method === 'POST') {
@@ -328,8 +356,9 @@ async function handle(req, res) {
       if (exists) throw bad('Pseudo déjà pris');
       rateHit(registerAttempts, ip, 10, 3600 * 1000, 3600 * 1000);
       const salt = crypto.randomBytes(16).toString('hex');
-      const info = db.prepare('INSERT INTO users (username, username_lower, passhash, created_at) VALUES (?,?,?,?)')
-        .run(username, username.toLowerCase(), salt + ':' + hashPassword(password, salt), new Date(nowMs()).toISOString());
+      const info = db.prepare('INSERT INTO users (username, username_lower, passhash, created_at, last_login_at) VALUES (?,?,?,?,?)')
+        .run(username, username.toLowerCase(), salt + ':' + hashPassword(password, salt),
+          new Date(nowMs()).toISOString(), new Date(nowMs()).toISOString());
       const token = createSession(info.lastInsertRowid);
       setSessionCookie(res, token);
       worldMod.audit(world, info.lastInsertRowid, 'account.register', {});
@@ -356,6 +385,7 @@ async function handle(req, res) {
         throw new HttpError(401, 'Pseudo ou mot de passe incorrect');
       }
       loginAttempts.delete(key);
+      touchLastLogin(user.id);
       const token = createSession(user.id);
       setSessionCookie(res, token);
       const manager = world.managers[user.id];
@@ -381,6 +411,12 @@ async function handle(req, res) {
     if (p.startsWith('/api/')) {
       const user = sessionUser(req);
       if (!user) return send(res, 401, { error: 'Non connecté' });
+      /* Session authentifiée significative : rafraîchir last_login
+         (throttle 1 h pour ne pas écrire à chaque requête). */
+      const lastLoginMs = user.last_login_at ? Date.parse(user.last_login_at) : NaN;
+      if (!isFinite(lastLoginMs) || nowMs() - lastLoginMs >= 3600 * 1000) {
+        touchLastLogin(user.id);
+      }
       const manager = world.managers[user.id] || null;
       const body = req.method === 'POST' ? await readBody(req, p === '/api/migrate-local' ? 1048576 : 262144) : {};
       const pub = () => worldMod.publicStateFor(world, manager, nowMs());
@@ -401,12 +437,18 @@ async function handle(req, res) {
         if (manager) throw bad('Club déjà créé pour ce compte (une partie par compte)');
         const input = validateClubInput(body);
         const created = worldMod.joinWorld(world, user, input, nowMs());
-        result = { state: worldMod.publicStateFor(world, created, nowMs()) };
+        result = {
+          state: worldMod.publicStateFor(world, created, nowMs()),
+          assignment: created.assignment,
+        };
       } else if (p === '/api/migrate-local' && req.method === 'POST') {
         if (manager) throw bad('Ce compte a déjà un club en ligne : migration impossible');
         if (!body.local || typeof body.local !== 'object') throw bad('Sauvegarde locale manquante');
         const { manager: created, adjustments } = worldMod.migrateLocal(world, user, body.local, nowMs());
-        result = { state: worldMod.publicStateFor(world, created, nowMs()), adjustments };
+        result = {
+          state: worldMod.publicStateFor(world, created, nowMs()), adjustments,
+          assignment: created.assignment,
+        };
       } else if (p === '/api/account/delete' && req.method === 'POST') {
         const password = typeof body.password === 'string' ? body.password : '';
         const row = db.prepare('SELECT passhash FROM users WHERE id = ?').get(user.id);
@@ -436,7 +478,9 @@ async function handle(req, res) {
           || (manager ? worldMod.managerClub(world, manager).country : 'FR')).toUpperCase();
         const divisionRaw = body.division != null ? body.division : url.searchParams.get('division');
         const groupRaw = body.group != null ? body.group : url.searchParams.get('group');
-        const division = divisionRaw == null ? (worldMod.countryOf(country) || {}).divisions : Number(divisionRaw);
+        const division = divisionRaw == null
+          ? (worldMod.countryOf(country) ? worldMod.divisionsOf(world, country) : undefined)
+          : Number(divisionRaw);
         const group = groupRaw == null ? 1 : Number(groupRaw);
         result = worldMod.browseLeague(world, manager, country, division, group, nowMs());
       } else {
@@ -448,16 +492,44 @@ async function handle(req, res) {
           withClock(() => game.markSeen(state));
           result = { ok: true, state: pub() };
         } else if (p === '/api/tactics') {
+          /* Pendant un direct officiel, la feuille s'applique au prochain
+             point (re-simulation du reste) ET devient la tactique du club.
+             Validation complète avant toute mutation des deux côtés. */
+          const liveFound = worldMod.liveOfficialFor(world, manager, nowMs());
+          const trialState = { club: state.club, teams: [JSON.parse(JSON.stringify(state.teams[0]))] };
+          withClock(() => game.applyTactics(trialState, body));
+          let liveResult = null;
+          if (liveFound) {
+            liveResult = worldMod.applyLiveTactics(world, manager, {
+              lineupFull: { lineup: body.lineup, libero: body.libero },
+              settings: { system: body.system, k1: body.k1, k2: body.k2 },
+              since: body.since,
+            }, nowMs());
+          }
           withClock(() => game.applyTactics(state, body));
-          worldMod.audit(world, user.id, 'tactics.update', {});
-          result = { state: pub() };
+          worldMod.audit(world, user.id, 'tactics.update', { live: !!liveFound });
+          result = { state: pub(), ...(liveResult ? { match: liveResult.match, appliedFromPoint: liveResult.appliedFromPoint } : {}) };
         } else if (p === '/api/assistant') {
           if (body.system != null && !['5-1', '6-2'].includes(body.system)) throw bad('Système invalide (5-1 ou 6-2)');
           const t = state.teams[0].tactics;
-          if (body.system) t.system = body.system;
-          const a = game.assistantLineup(state.teams[0].squad, state.club.country, t.system);
-          t.lineup = a.lineup; t.libero = a.libero;
-          result = { state: pub() };
+          const system = body.system || t.system;
+          const a = game.assistantLineup(state.teams[0].squad, state.club.country, system);
+          const liveFound = worldMod.liveOfficialFor(world, manager, nowMs());
+          let liveResult = null;
+          if (liveFound) {
+            /* Assistant en direct : composition de l'assistant appliquée au
+               prochain point, entrants comptés en changements du set. */
+            liveResult = worldMod.applyLiveTactics(world, manager, {
+              lineupFull: { lineup: a.lineup, libero: a.libero },
+              settings: { system }, since: body.since,
+            }, nowMs());
+          }
+          t.system = system; t.lineup = a.lineup; t.libero = a.libero;
+          result = { state: pub(), ...(liveResult ? { match: liveResult.match, appliedFromPoint: liveResult.appliedFromPoint } : {}) };
+        } else if (p === '/api/replay') {
+          const replayId = url.searchParams.get('id') || body.id;
+          if (!replayId) throw bad('Replay introuvable');
+          result = { replay: worldMod.replayDetail(world, manager, String(replayId)) };
         } else if (p === '/api/train') {
           const axis = requireString(body, 'axis', 3, 12);
           const message = withClock(() => game.train(state, axis));
@@ -510,19 +582,31 @@ async function handle(req, res) {
               result = { match: withClock(() => game.matchView(state, match)) };
             }
           } else {
-            /* Officiel : déjà simulé par le serveur à l'heure dite, on rejoue. */
+            /* Officiel : direct à l'horloge serveur si en cours, sinon replay. */
             result = { match: worldMod.startReplay(world, manager, type, nowMs()) };
           }
         } else if (p === '/api/match/advance' || p === '/api/match/skip' || p === '/api/match/tactics') {
           const matchId = requireString(body, 'matchId', 1, 64);
-          const isReplay = (manager.replays || []).some(r => r.id === matchId);
-          if (isReplay) {
+          const liveFound = worldMod.liveOfficialFor(world, manager, nowMs());
+          if (liveFound && liveFound.match.id === matchId) {
+            if (p === '/api/match/advance') {
+              /* Direct : seules les actions dues à l'horloge serveur sont
+                 révélées, quel que soit le mode demandé. */
+              result = worldMod.advanceLive(world, manager, matchId, body.since, nowMs());
+            } else if (p === '/api/match/tactics') {
+              /* Tactique en direct : appliquée au prochain point par
+                 re-simulation du reste, passé révélé inchangé. */
+              result = worldMod.applyLiveTactics(world, manager, body, nowMs());
+            } else {
+              throw bad(worldMod.LIVE_LOCK_MESSAGE);
+            }
+          } else if ((manager.replays || []).some(r => r.id === matchId)) {
             if (p === '/api/match/tactics') {
-              throw bad('Match officiel déjà simulé par le serveur à l\'heure dite : la tactique se règle avant le coup d\'envoi (onglet Tactique).');
+              throw bad('Match officiel : la tactique se règle avant le coup d\'envoi (onglet Tactique), jamais pendant ni après le direct.');
             }
             result = p === '/api/match/skip'
-              ? worldMod.skipReplay(world, manager, matchId)
-              : worldMod.advanceReplay(world, manager, matchId, body.mode === 'point' ? 'point' : 'action');
+              ? worldMod.skipReplay(world, manager, matchId, nowMs())
+              : worldMod.advanceReplay(world, manager, matchId, body.mode === 'point' ? 'point' : 'action', nowMs());
           } else {
             const match = manager.priv.liveMatch;
             if (!match || match.id !== matchId) throw bad('Match introuvable');

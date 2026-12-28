@@ -1028,7 +1028,7 @@ function matchTacticsHTML(){
     </div>
     <div class="row">
       <button class="btn sm" id="applySettings" style="flex:1">${t('applySettings')}</button>
-      <button class="btn sm" id="timeoutBtn" style="flex:1" ${m.timeoutUsed ? 'disabled' : ''}>${t('timeout')}</button>
+      <button class="btn sm" id="timeoutBtn" style="flex:1" ${(m.timeoutsUsed || 0) >= 2 ? 'disabled' : ''}>${t('timeout')}</button>
     </div>
   </div>`;
 }
@@ -1064,8 +1064,8 @@ function renderMatch(){
     ${done ? reportHTML() : `
     <div class="matchbtns">
       <button class="btn sm ${matchTacticsOpen ? 'on' : ''}" id="mtBtn">${t('btnTactics')}</button>
-      <button class="btn sm ${matchFast ? 'on' : ''}" id="fastBtn">${t('btnFast')}</button>
-      <button class="btn sm danger" id="skipBtn">${t('btnSkip')}</button>
+      ${match.official ? '' : `<button class="btn sm ${matchFast ? 'on' : ''}" id="fastBtn">${t('btnFast')}</button>
+      <button class="btn sm danger" id="skipBtn">${t('btnSkip')}</button>`}
     </div>
     ${matchRunning ? '' : `<button class="btn primary block" id="resumeMatch" style="margin-bottom:var(--s13)">${t('resume')}</button>`}
     <div id="mtPanel">${matchTacticsOpen ? matchTacticsHTML() : ''}</div>
@@ -1084,8 +1084,8 @@ function renderMatch(){
     return;
   }
   $('#mtBtn').onclick = () => { matchTacticsOpen = !matchTacticsOpen; renderMatch(); };
-  $('#fastBtn').onclick = () => { matchFast = !matchFast; renderMatch(); if (!matchRunning) runMatchLoop(); };
-  $('#skipBtn').onclick = async () => {
+  const fb = $('#fastBtn'); if (fb) fb.onclick = () => { matchFast = !matchFast; renderMatch(); if (!matchRunning) runMatchLoop(); };
+  const skb = $('#skipBtn'); if (skb) skb.onclick = async () => {
     if (!confirm(t('skipConfirm'))) return;
     stopMatchLoop();
     try {
@@ -1103,7 +1103,9 @@ function bindMatchTactics(){
   if (risk) risk.oninput = e => { $('#mt-riskV').textContent = e.target.value; };
   const apply = async payload => {
     try {
-      const d = await post('/api/match/tactics', Object.assign({matchId: match.id}, payload));
+      const d = await post('/api/match/tactics', Object.assign({matchId: match.id, since: match.cursor || 0}, payload));
+      (d.actions || []).forEach(a => appendJournal([a]));
+      if (d.journalNote) appendJournal([{t: 'info', text: d.journalNote}]);
       if (d.match) match = d.match;
       renderMatch();
     } catch(e){}
@@ -1111,11 +1113,14 @@ function bindMatchTactics(){
   const sub = $('#makeSub');
   if (sub) sub.onclick = () => apply({subOut: $('#subOut').value, subIn: $('#subIn').value});
   const as = $('#applySettings');
-  if (as) as.onclick = () => apply({settings: {
-    serveRisk: Number($('#mt-risk').value), serveTarget: $('#mt-target').value,
-    tempo: Number($('#mt-tempo').value), block: $('#mt-block').value,
-    recFormation: Number($('#mt-rec').value)
-  }});
+  if (as) as.onclick = () => {
+    const plan = {
+      serveRisk: Number($('#mt-risk').value), serveTarget: $('#mt-target').value,
+      tempo: Number($('#mt-tempo').value), block: $('#mt-block').value,
+      recFormation: Number($('#mt-rec').value)
+    };
+    apply({settings: {k1: plan, k2: plan}});
+  };
   const to = $('#timeoutBtn');
   if (to) to.onclick = () => apply({timeout: true});
 }
@@ -1141,7 +1146,7 @@ async function runMatchLoop(){
   while (matchRunning && match && !matchReport){
     let d;
     try {
-      d = await post('/api/match/advance', {matchId: match.id, mode: matchFast ? 'point' : 'action'});
+      d = await post('/api/match/advance', {matchId: match.id, since: match.cursor || 0, mode: (!match.official && matchFast) ? 'point' : 'action'});
     } catch(e){ break; }
     if (!matchRunning) break;
     const actions = d.actions || [];

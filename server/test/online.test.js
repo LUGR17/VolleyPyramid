@@ -102,12 +102,17 @@ async function me(token) {
   /* --- 3 managers, même pays, même poule, reprise de clubs bots --- */
   const bob = await register('bob');
   const carol = await register('carol');
+  let lastAssignment = null;
   const mkClub = async (token, name) => {
     const r = await post('/api/club', { name, country: 'FR', color1: '#c9a227', color2: '#0d1220', jersey: 1 }, token);
     assert.strictEqual(r.status, 200, 'création ' + name + ' : ' + JSON.stringify(r.data));
+    lastAssignment = r.data.assignment;
     return r.data.state;
   };
   const stateA = await mkClub(alice, 'Alice VC');
+  assert.deepStrictEqual(
+    [lastAssignment.division, lastAssignment.group, lastAssignment.slot, lastAssignment.source],
+    [5, 1, 0, 'aggregate'], 'attribution : IA la mieux placée de la dernière division');
   const stateB = await mkClub(bob, 'Bob VC');
   const stateC = await mkClub(carol, 'Carol VC');
   for (const s of [stateA, stateB, stateC]) {
@@ -193,7 +198,47 @@ async function me(token) {
   const bobView = await me(bob);
   assert.strictEqual(bobView.state.auctions.find(a => a.id === auctionId).leader, 'Carol VC', 'leader visible par les autres managers');
 
-  /* --- jour 1, 23h : ligue J1 simulée à 19h + enchère résolue à échéance --- */
+  /* --- jour 1, 19h05 : ligue J1 EN DIRECT simultané, verrouillée --- */
+  await setClock('2027-01-04T19:05:00.000Z');
+  const liveMe = await me(alice);
+  const liveOfficial = liveMe.state.online.liveOfficial;
+  assert.ok(liveOfficial && liveOfficial.match.live, 'direct ligue exposé à 19h05');
+  assert.strictEqual(liveOfficial.kickoffAt, '2027-01-04T19:00:00.000Z', 'coup d\'envoi 19h UTC');
+  assert.ok(liveMe.state.standings.every(r => r.pts === 0), 'aucun spoiler classement pendant le direct');
+  assert.strictEqual(liveOfficial.match.otherScores.length, 4, 'autres matchs synchronisés');
+  const liveStart = await post('/api/match/start', { type: 'league' }, alice);
+  assert.strictEqual(liveStart.status, 200, 'reprise du direct');
+  assert.strictEqual(liveStart.data.match.live, true);
+  /* Advance en direct : seules les actions dues à l'horloge (19h05),
+     le mode 'point' n'accélère rien, répéter ne révèle rien de plus. */
+  const advLive = await post('/api/match/advance', { matchId: liveOfficial.id, mode: 'point', since: 0 }, alice);
+  assert.strictEqual(advLive.status, 200, 'advance direct = révélation horloge');
+  assert.ok(advLive.data.actions.length > 0, 'actions dues révélées');
+  assert.ok(advLive.data.actions.every(a => a.at + a.dur <= Date.parse('2027-01-04T19:05:00.000Z')),
+    'aucune action future révélée');
+  assert.strictEqual(advLive.data.done, false);
+  assert.ok(advLive.data.nextActionAt > Date.parse('2027-01-04T19:05:00.000Z'), 'prochaine action dans le futur');
+  const advAgain = await post('/api/match/advance',
+    { matchId: liveOfficial.id, mode: 'point', since: advLive.data.match.cursor }, alice);
+  assert.strictEqual(advAgain.data.actions.length, 0, 'répéter advance ne révèle rien de plus');
+  assert.strictEqual((await post('/api/match/skip', { matchId: liveOfficial.id }, alice)).status, 400,
+    'passer un officiel en direct rejeté');
+  /* Tactique en direct (décision Lucas) : temps mort, feuille, assistant
+     appliqués au prochain point par re-simulation du reste. */
+  const timeoutLive = await post('/api/match/tactics',
+    { matchId: liveOfficial.id, timeout: true, since: advLive.data.match.cursor }, alice);
+  assert.strictEqual(timeoutLive.status, 200, 'temps mort en direct accepté : ' + JSON.stringify(timeoutLive.data));
+  assert.ok(timeoutLive.data.appliedFromPoint > 0, 'effet au prochain point');
+  assert.strictEqual(timeoutLive.data.match.timeoutsUsed, 1, 'temps mort compté');
+  const tacticsLive = await post('/api/tactics', { lineup: tac.lineup, libero: tac.libero, system: '5-1' }, alice);
+  assert.strictEqual(tacticsLive.status, 200, 'feuille en direct acceptée : ' + JSON.stringify(tacticsLive.data).slice(0, 200));
+  const assistantLive = await post('/api/assistant', { system: '5-1' }, alice);
+  assert.strictEqual(assistantLive.status, 200, 'assistant en direct accepté : ' + JSON.stringify(assistantLive.data).slice(0, 200));
+  const healthLive = await (await fetch(BASE + '/health')).json();
+  assert.strictEqual(healthLive.world.liveOfficials.length, 1, 'health expose le direct');
+  console.log('direct ligue 19h horloge + tactique en direct OK, score à 19h05 :', liveOfficial.match.score.join('-'));
+
+  /* --- jour 1, 23h : ligue J1 appliquée + enchère résolue à échéance --- */
   await setClock('2027-01-04T23:00:00.000Z');
   const afterA = await me(alice);
   const afterB = await me(bob);
@@ -204,6 +249,17 @@ async function me(token) {
     afterB.state.standings.map(r => [r.name, r.pts]),
     'classement partagé identique pour tous les managers de la poule');
   assert.ok(afterA.state.online.replays.some(r => r.type === 'league'), 'replay de ligue disponible');
+  /* Contrat replay unifié : state.replays + détail GET /api/replay. */
+  const replaySummary = afterA.state.replays.find(r => r.type === 'league');
+  assert.ok(replaySummary && replaySummary.home.name && replaySummary.kickoffAt, 'résumé replay state.replays');
+  const replayDetail = await req('GET', '/api/replay?id=' + encodeURIComponent(replaySummary.id), null, alice);
+  assert.strictEqual(replayDetail.status, 200, 'détail replay');
+  assert.ok(replayDetail.data.replay.actions.length > 100, 'actions du replay');
+  assert.ok(replayDetail.data.replay.report.players.length >= 12, 'bilan du replay');
+  assert.strictEqual(replayDetail.data.replay.sides.length, 2, 'deux équipes du replay');
+  assert.ok(replayDetail.data.replay.actions.every(a => !a.court
+    || (a.court.home.length === 6 && a.court.away.length === 6)), 'terrain 6+6 dans le replay');
+  assert.strictEqual((await req('GET', '/api/replay?id=introuvable', null, alice)).status, 400, 'replay inconnu rejeté');
   assert.ok(!afterC.state.auctions.some(a => a.id === auctionId), 'enchère résolue et retirée du marché');
   assert.ok(afterC.state.squad.some(p => p.id === sellable.id), 'joueur transféré chez carol');
   assert.ok(!afterA.state.squad.some(p => p.id === sellable.id), 'joueur parti de chez alice');
@@ -231,8 +287,12 @@ async function me(token) {
   const fSkip = await post('/api/match/skip', { matchId: friendly.data.match.id }, bob);
   assert.strictEqual(fSkip.data.done, true, 'amical terminé');
 
-  /* --- jour 2, 13h05 : coupe, humain contre humain --- */
+  /* --- jour 2, 13h05 : coupe EN DIRECT, puis appliquée à 13h30 --- */
   await setClock('2027-01-05T13:05:00.000Z');
+  const cupLive = await me(alice);
+  assert.ok(cupLive.state.online.liveOfficial, 'direct coupe à 13h05');
+  assert.strictEqual(cupLive.state.cup.history.length, 0, 'coupe non appliquée pendant le direct');
+  await setClock('2027-01-05T13:30:00.000Z');
   const cupA = await me(alice);
   const cupB = await me(bob);
   assert.strictEqual(cupA.state.cup.history.length, 1, 'coupe jouée à 13h');
@@ -319,6 +379,9 @@ async function me(token) {
     'auction.resolve', 'stat.buy', 'tick.league', 'tick.cup', 'tick.rollover', 'account.delete']) {
     assert.ok(byAction[expected] >= 1, 'audit contient ' + expected + ' : ' + JSON.stringify(byAction));
   }
+  const lastLogins = db.prepare('SELECT username, last_login_at FROM users').all();
+  assert.ok(lastLogins.length >= 3 && lastLogins.every(r => r.last_login_at),
+    'last_login_at suivi par compte : ' + JSON.stringify(lastLogins));
   const dbSize = fs.statSync(DB).size;
   console.log(`audit OK (${actions.reduce((a, r) => a + r.n, 0)} entrées), base ${(dbSize / 1024).toFixed(0)} Ko`);
   console.log(`TESTS EN LIGNE HTTP : TOUS PASSENT en ${Date.now() - t0} ms`);

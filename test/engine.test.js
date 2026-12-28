@@ -36,7 +36,9 @@ function backdate(state, days) {
   /* Porte horaire : pas avant 13h */
   s.cup.nextKickoff = new Date(Date.now() + 3600 * 1000).toISOString();
   assert.throws(() => game.startMatch(s, 'cup'), /13h00 UTC/);
-  s.cup.nextKickoff = new Date(Date.now() - 1000).toISOString();
+  /* Coup d'envoi il y a 2 h : match terminé à l'horloge, résultat calculé
+     (en direct, skip/accélération sont impossibles : voir official-libero) */
+  s.cup.nextKickoff = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
   const m = game.startMatch(s, 'cup');
   assert.ok(m.compLabel.includes('Coupe nationale'));
   game.skipMatch(s, m);
@@ -50,7 +52,9 @@ function backdate(state, days) {
   const s = fresh();
   s.cup.roundIndex = 6;
   for (const p of s.cup.opponentTeam.squad) for (const a of game.ATTRS) p.attrs[a] = 5;
-  s.cup.nextKickoff = new Date(Date.now() - 1000).toISOString();
+  /* Coup d'envoi il y a 2 h : match terminé à l'horloge, résultat calculé
+     (en direct, skip/accélération sont impossibles : voir official-libero) */
+  s.cup.nextKickoff = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
   const budgetBefore = s.budget;
   const m = game.startMatch(s, 'cup');
   game.skipMatch(s, m);
@@ -247,7 +251,7 @@ function backdate(state, days) {
   s.seasonOutcome = { pos: 2, division: s.club.division, table: game.standingsOf(s).map(t => ({ name: t.name, pts: t.pts, pos: t.pos, me: t.me })) };
   s.cup.alive = false; s.cup.champion = 'Autre Club';
   const opp = s.teams[1];
-  s.playoff = { pending: true, kind: 'promotion', opponentTeam: opp, opponentInfo: { name: opp.name, country: opp.country, division: opp.division, level: game.botLevel(opp) }, home: false, nextKickoff: new Date(Date.now() - 1000).toISOString(), result: null };
+  s.playoff = { pending: true, kind: 'promotion', opponentTeam: opp, opponentInfo: { name: opp.name, country: opp.country, division: opp.division, level: game.botLevel(opp) }, home: false, nextKickoff: new Date(Date.now() - 2 * 3600 * 1000).toISOString(), result: null };
   const m = game.startMatch(s, 'playoff');
   game.skipMatch(s, m);
   assert.strictEqual(s.season, 2, 'saison suivante après barrage');

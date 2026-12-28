@@ -70,10 +70,18 @@ function makePlayer(pos, base, natCode) {
 }
 function makeSquad(base, natCode, nationalShare) {
   const comp = ['S','S','OH','OH','OH','OH','MB','MB','MB','MB','OPP','OPP','L','L'];
-  return comp.map(pos => {
+  const squad = comp.map(pos => {
     const nat = rng() < nationalShare ? natCode : pick(COUNTRIES).code;
     return makePlayer(pos, base, nat);
   });
+  /* Socle de nationaux : le quota de 3 étrangers parmi les 7 doit toujours
+     être satisfiable par l'assistant, même sur un tirage extrême. */
+  let nationals = squad.filter(p => p.nat === natCode).length;
+  for (const p of squad) {
+    if (nationals >= 8) break;
+    if (p.nat !== natCode) { p.nat = natCode; nationals++; }
+  }
+  return squad;
 }
 const CLUB_PATTERNS = [
   w => `${pick(w.forces)} ${pick(w.animals)}`,
@@ -120,6 +128,15 @@ function assistantLineup(squad, natCode, system) {
       const bench = squad.filter(p => p.pos === c.p.pos && p.nat === natCode && !slots.includes(p) && p !== libero)
         .sort((a, b) => b.rating - a.rating)[0];
       if (bench) { if (c.i === -1) libero = bench; else slots[c.i] = bench; swapped = true; break; }
+    }
+    if (!swapped) {
+      /* Aucun national au même poste : meilleur national du banc, poste
+         libre (quota prioritaire sur la spécialisation). */
+      for (const c of candidates) {
+        const bench = squad.filter(p => p.nat === natCode && !slots.includes(p) && p !== libero)
+          .sort((x, y) => (x.pos === 'L') - (y.pos === 'L') || y.rating - x.rating)[0];
+        if (bench) { if (c.i === -1) libero = bench; else slots[c.i] = bench; swapped = true; break; }
+      }
     }
     if (!swapped) break;
   }
@@ -232,32 +249,45 @@ function teamView(team) { return { name: team.name, color1: team.color1, color2:
 /* Types de match : 'league' (19h00 UTC), 'cup' (13h00 UTC),
    'continental1' / 'continental2' (16h00 UTC), 'playoff' (13h00 UTC,
    intersaison), 'friendly' (libre). Voir le calendrier complet dans la
-   section compétitions plus bas. */
+   section compétitions plus bas.
+   OFFICIELS (ligue/coupe/continentales/barrage) : démarrage automatique à
+   l'heure, toutes les équipes simultanées, temps réel horloge — chaque
+   action est horodatée (kickoff + durées cumulées) et n'est révélée que
+   lorsque l'horloge réelle l'atteint. Aucune avance rapide, aucun passage,
+   fermeture/réouverture = reprise à l'état réel de l'horloge. Si l'app est
+   fermée pendant tout le match, le résultat est calculé au retour et un
+   replay consultable (non modifiable) est conservé. L'amical reste libre. */
+const OFFICIAL_TYPES = ['league', 'cup', 'continental1', 'continental2', 'playoff'];
+function isOfficialType(type) { return OFFICIAL_TYPES.includes(type); }
 function startMatch(state, type) {
   migrate(state);
   const user = state.teams[0];
-  let opp, homeIdx, compLabel = type;
+  let opp, homeIdx, compLabel = type, kickoffAt = null;
   if (type === 'league') {
     if (state.phase === 'intersaison' || state.matchday > 18) throw new Error('Saison de ligue terminée (intersaison)');
     const round = state.fixtures[state.matchday - 1];
     const fx = round.find(m => m.home === 0 || m.away === 0);
     homeIdx = fx.home; opp = state.teams[fx.home === 0 ? fx.away : fx.home];
     if (new Date() < new Date(state.nextKickoff)) throw new Error('Le match de ligue commence à 19h00 UTC');
+    kickoffAt = state.nextKickoff;
     compLabel = `Championnat — journée ${state.matchday}`;
   } else if (type === 'cup') {
     if (!state.cup.alive || !state.cup.opponentTeam) throw new Error('Aucun match de coupe à jouer (éliminé ou tour terminé)');
     if (new Date() < new Date(state.cup.nextKickoff)) throw new Error('Le match de coupe commence à 13h00 UTC');
+    kickoffAt = state.cup.nextKickoff;
     opp = state.cup.opponentTeam; homeIdx = state.cup.home ? 0 : 1;
     compLabel = `Coupe nationale — ${CUP_ROUNDS[state.cup.roundIndex].name}`;
   } else if (type === 'continental1' || type === 'continental2') {
     const cont = state.continental;
     if (!cont.alive || cont.comp !== type || !cont.opponentTeam) throw new Error('Aucun match continental à jouer');
     if (new Date() < new Date(cont.nextKickoff)) throw new Error('Le match continental commence à 16h00 UTC');
+    kickoffAt = cont.nextKickoff;
     opp = cont.opponentTeam; homeIdx = cont.home ? 0 : 1;
     compLabel = `${type === 'continental1' ? 'Ligue continentale (élite)' : 'Coupe continentale'} — ${CONT_ROUNDS[cont.stageIndex].label}`;
   } else if (type === 'playoff') {
     if (!state.playoff.pending || !state.playoff.opponentTeam) throw new Error('Aucun barrage à jouer');
     if (new Date() < new Date(state.playoff.nextKickoff)) throw new Error('Le barrage commence à 13h00 UTC');
+    kickoffAt = state.playoff.nextKickoff;
     opp = state.playoff.opponentTeam; homeIdx = state.playoff.home ? 0 : 1;
     compLabel = state.playoff.kind === 'promotion' ? 'Barrage de montée' : 'Barrage de maintien';
   } else {
@@ -273,8 +303,12 @@ function startMatch(state, type) {
     team, lineup: team.tactics.lineup.slice(), libero: team.tactics.libero,
     rotation: 0, subsUsed: 0, timeoutsUsed: 0, stats: {},
   });
+  const official = isOfficialType(type);
+  if (!kickoffAt) kickoffAt = new Date().toISOString();
   const match = {
-    id: uid(), type, homeIdx, compLabel,
+    id: uid(), type, homeIdx, compLabel, official, kickoffAt,
+    startedAt: kickoffAt, nextActionAt: new Date(kickoffAt).getTime(),
+    actionsLog: [], lastCourt: null,
     opponentInfo: { name: opp.name, country: opp.country, division: opp.division || state.club.division, level: botLevel(opp) },
     sides: [mkSide(homeTeam), mkSide(awayTeam)],
     sets: [], setIndex: 0, score: [0, 0], setsWon: [0, 0],
@@ -282,46 +316,130 @@ function startMatch(state, type) {
     settings: JSON.parse(JSON.stringify(user.tactics)),
     otherScores: [],
   };
-  /* Autres matchs de la poule pré-simulés, révélés au fil des points. */
+  /* Autres matchs simultanés pré-simulés avec leur propre chronologie
+     (pointTimes = ms depuis le coup d'envoi) : révélés selon la même
+     horloge que ton match, jamais selon tes points. */
+  match.otherMatches = [];
   if (type === 'league') {
     const round = state.fixtures[state.matchday - 1];
     match.otherMatches = round.filter(m => m.home !== 0 && m.away !== 0).map(m => {
       const sim = simulateInstant(state.teams[m.home], state.teams[m.away]);
-      return { home: m.home, away: m.away, sets: sim.sets, pointSeq: sim.pointSeq, report: sim.report };
+      return { home: m.home, away: m.away, homeName: state.teams[m.home].name, awayName: state.teams[m.away].name,
+        sets: sim.sets, setsWon: sim.setsWon, pointSeq: sim.pointSeq, pointTimes: sim.pointTimes, report: sim.report };
     });
-  } else match.otherMatches = [];
+  } else if (type === 'cup') {
+    /* Les autres affiches du tour démarrent à la même heure (13h UTC). */
+    const used = new Set([user.name, opp.name]);
+    for (let i = 0; i < 4; i++) {
+      const a = makeBotTeam(countryByCode(state.club.country), opp.division || state.club.division, used);
+      const b = makeBotTeam(countryByCode(state.club.country), opp.division || state.club.division, used);
+      const sim = simulateInstant(a, b);
+      match.otherMatches.push({ homeName: a.name, awayName: b.name, sets: sim.sets, setsWon: sim.setsWon,
+        pointSeq: sim.pointSeq, pointTimes: sim.pointTimes, report: sim.report, cupTie: true });
+    }
+  } else if ((type === 'continental1' || type === 'continental2')
+      && state.continental.stageIndex < 3 && state.continental.groupTeams) {
+    /* L'autre match de la poule continentale, même heure (16h UTC). */
+    const others = state.continental.groupTeams.filter(t => t.name !== opp.name);
+    if (others.length === 2) {
+      const sim = simulateInstant(others[0], others[1]);
+      match.otherMatches.push({ homeName: others[0].name, awayName: others[1].name, sets: sim.sets,
+        setsWon: sim.setsWon, pointSeq: sim.pointSeq, pointTimes: sim.pointTimes, report: sim.report,
+        continentalGroup: true });
+    }
+  }
+  match.lastCourt = courtSnapshot(match, 'serve');
   state.liveMatch = match;
+  /* Coup d'envoi déjà passé (ouverture en retard, retour d'absence) :
+     l'état est immédiatement celui de l'horloge réelle. */
+  if (official) syncMatchToClock(state, match, Date.now());
   return match;
 }
 function sidePlayers(side) {
   const byId = id => side.team.squad.find(p => p.id === id);
   return { court: side.lineup.map(byId), libero: byId(side.libero) };
 }
-function frontRow(side) {
-  /* positions avant selon rotation : indices de lineup en première ligne */
-  const r = side.rotation;
-  return [0,1,2].map(i => (r + i) % 6);
-}
+/* Rotation : le joueur d'indice `rotation` est en P1 (service, arrière-droit).
+   Avant (P2/P3/P4) = rotation+1..+3, arrière (P1/P5/P6) = rotation, +4, +5.
+   Zone d'un indice i : (i - rotation + 6) % 6 (0=P1 … 5=P6). */
+function frontRowIndices(side) { const r = side.rotation % 6; return [(r + 1) % 6, (r + 2) % 6, (r + 3) % 6]; }
+function backRowIndices(side) { const r = side.rotation % 6; return [r, (r + 4) % 6, (r + 5) % 6]; }
+function frontRow(side) { return frontRowIndices(side); }
 function serverOf(side) { return sidePlayers(side).court[side.rotation % 6]; }
+/* Libéro : jamais 7 sur le terrain. Il remplace le central (MB) en ligne
+   arrière selon la rotation ; le central sort en zone de remplacement et
+   revient dès qu'il repasse devant (le libéro remplace alors l'autre
+   central arrière). Seule exception réelle : central en P1 de l'équipe au
+   service — il sert, puis le libéro entre pour la défense (phase 'rally').
+   En réception, le libéro remplace aussi le central en P1.
+   Si aucun central n'est arrière (composition exotique), le libéro reste
+   en zone de remplacement : toujours exactement 6 sur le terrain. */
+function liberoSwapIndex(side, phase, isServing) {
+  const { court, libero } = sidePlayers(side);
+  if (!libero) return null;
+  const idx = backRowIndices(side).find(i => court[i] && court[i].pos === 'MB');
+  if (idx == null) return null;
+  if (phase === 'serve' && isServing && idx === side.rotation % 6) return null;
+  return idx;
+}
+function effectiveCourt(side, phase, isServing) {
+  const { court, libero } = sidePlayers(side);
+  const swapIndex = liberoSwapIndex(side, phase, isServing);
+  const players = court.map((p, i) => (i === swapIndex ? libero : p));
+  return { players, swapIndex, liberoOn: swapIndex != null,
+    offCourt: swapIndex == null ? libero : court[swapIndex] };
+}
+/* Instantané terrain d'une action : indices dans l'effectif (stables malgré
+   les changements), exactement 6 par équipe + le joueur en zone de
+   remplacement (central arrière ou libéro). Sert à l'animation et au replay. */
+function courtSnapshot(match, phase) {
+  const snap = { rotations: [match.sides[0].rotation % 6, match.sides[1].rotation % 6],
+    serving: match.serving, phase };
+  ['home', 'away'].forEach((key, si) => {
+    const side = match.sides[si];
+    const eff = effectiveCourt(side, phase, match.serving === si);
+    snap[key] = eff.players.map(p => side.team.squad.indexOf(p));
+    snap[key + 'Sub'] = eff.offCourt ? side.team.squad.indexOf(eff.offCourt) : -1;
+  });
+  return snap;
+}
 
 function genRally(state, match) {
   const actions = [];
   const S = match.serving, R = 1 - S;
   const sSide = match.sides[S], rSide = match.sides[R];
-  const sP = sidePlayers(sSide), rP = sidePlayers(rSide);
+  /* Six effectifs (libéro inclus, central arrière sorti) : phase 'rally'
+     pour la réception/défense, phase 'serve' pour le serveur. */
+  const rEff = effectiveCourt(rSide, 'rally', false);
   const userSide = match.homeIdx === 0 ? 0 : 1;
-  const sTactics = S === userSide ? match.settings : sSide.team.tactics;
-  const rTactics = R === userSide ? match.settings : rSide.team.tactics;
+  /* Réglages par équipe (match en ligne : chaque manager a les siens) ;
+     repli historique : match.settings pour l'utilisateur, tactique du
+     club pour l'adversaire. */
+  const sTactics = sSide.settings || (S === userSide ? match.settings : sSide.team.tactics);
+  const rTactics = rSide.settings || (R === userSide ? match.settings : rSide.team.tactics);
   const st = (side, p) => side.stats[p.id] || (side.stats[p.id] = emptyMatchStats());
-  const act = (t, team, text, textEn, dur) => actions.push({ t, team: team === 0 ? 'home' : 'away', text, textEn, dur });
+  const act = (t, team, text, textEn, dur, actor) => actions.push({
+    t, team: team === 0 ? 'home' : 'away', text, textEn, dur,
+    actorId: actor ? actor.id : null,
+    court: courtSnapshot(match, (t === 'info' || t === 'serve') ? 'serve' : 'rally'),
+  });
   const server = serverOf(sSide);
-  const risk = (S === userSide ? match.settings.k2.serveRisk : sTactics.k2.serveRisk) || 3;
-  act('info', S, `${server.name} au service`, `${server.name} to serve`, 650);
+  const risk = (sTactics.k2 && sTactics.k2.serveRisk) || 3;
+  act('info', S, `${server.name} au service`, `${server.name} to serve`, 650, server);
 
-  /* Réceptionneurs : les deux R4 + libéro (+ pointe si formation à 4) */
-  const ohs = rP.court.filter(p => p.pos === 'OH');
-  let receivers = [...ohs, rP.libero];
-  if ((rTactics.k1.recFormation || 3) === 4) { const opp = rP.court.find(p => p.pos === 'OPP'); if (opp) receivers.push(opp); }
+  /* Réceptionneurs : les ailiers sur le terrain + le libéro entré à la
+     place du central arrière (+ pointe si formation à 4). Le central
+     arrière sorti ne touche jamais la réception. */
+  const ohs = rEff.players.filter(p => p.pos === 'OH');
+  let receivers = [...ohs];
+  if (rEff.liberoOn) receivers.push(rEff.players[rEff.swapIndex]);
+  if ((rTactics.k1.recFormation || 3) === 4) { const opp = rEff.players.find(p => p.pos === 'OPP'); if (opp && !receivers.includes(opp)) receivers.push(opp); }
+  if (receivers.length < 2) {
+    for (const i of backRowIndices(rSide)) {
+      const p = rEff.players[i];
+      if (p && p.pos !== 'MB' && !receivers.includes(p)) receivers.push(p);
+    }
+  }
   const target = sTactics.k2.serveTarget || 'weak';
   let weights = receivers.map(p => {
     let w = p.pos === 'L' ? 1.25 : 1;
@@ -341,14 +459,14 @@ function genRally(state, match) {
   st(sSide, server);
   if (rollServe < errP) {
     st(sSide, server).serveErr++;
-    act('serve', S, `Service faute de ${server.name}`, `Service error by ${server.name}`, 800);
+    act('serve', S, `Service faute de ${server.name}`, `Service error by ${server.name}`, 800, server);
     return finishRally(match, actions, R, `Point ${match.sides[R].team.name} — faute de service`);
   }
   st(rSide, receiver).rec++;
   if (rollServe < errP + aceP) {
     st(sSide, server).aces++; st(sSide, server).pts++;
     st(rSide, receiver).recErr++;
-    act('serve', S, `ACE de ${server.name} !`, `ACE by ${server.name}!`, 850);
+    act('serve', S, `ACE de ${server.name} !`, `ACE by ${server.name}!`, 850, server);
     return finishRally(match, actions, S, `Point ${match.sides[S].team.name} — ace de ${server.name}`);
   }
   /* Qualité de réception 0..3 */
@@ -358,7 +476,7 @@ function genRally(state, match) {
   if (recQ === 3) st(rSide, receiver).recPerf++;
   const recLabel = ['Réception manquée', 'Réception faible', 'Bonne réception', 'Réception parfaite'][recQ];
   const recLabelEn = ['Poor reception', 'Weak reception', 'Good reception', 'Perfect reception'][recQ];
-  act('reception', R, `${recLabel} de ${receiver.name}`, `${recLabelEn} by ${receiver.name}`, 700);
+  act('reception', R, `${recLabel} de ${receiver.name}`, `${recLabelEn} by ${receiver.name}`, 700, receiver);
   if (recQ === 0 && rng() < 0.35) {
     st(rSide, receiver).recErr++;
     return finishRally(match, actions, S, `Point ${match.sides[S].team.name} — réception manquée`);
@@ -367,49 +485,50 @@ function genRally(state, match) {
   let atkSide = R, firstTouchQ = recQ, firstToucher = receiver;
   for (let exchange = 0; exchange < 9; exchange++) {
     const aSide = match.sides[atkSide], dSide = match.sides[1 - atkSide];
-    const aP = sidePlayers(aSide), dP = sidePlayers(dSide);
-    const aTactics = atkSide === userSide ? match.settings : aSide.team.tactics;
+    const aEff = effectiveCourt(aSide, 'rally', atkSide === S);
+    const dEff = effectiveCourt(dSide, 'rally', (1 - atkSide) === S);
+    const aTactics = aSide.settings || (atkSide === userSide ? match.settings : aSide.team.tactics);
     const plan = exchange === 0 ? aTactics.k1 : aTactics.k2;
     /* Passeur : titulaire sauf première touche imparfaite ou passeur en première touche */
-    const setters = aP.court.filter(p => p.pos === 'S');
+    const setters = aEff.players.filter(p => p.pos === 'S');
     let setter = setters[0];
     if ((aTactics.system === '6-2') && setters[1]) {
       const front = frontRow(aSide);
-      setter = setters.find(s => !front.includes(aSide.lineup.indexOf(s.id))) || setters[0];
+      setter = setters.find(s => !front.includes(aEff.players.indexOf(s))) || setters[0];
     }
     let backup = false;
     if (firstToucher && setter && firstToucher.id === setter.id) backup = true;
     else if (firstTouchQ <= 1 && rng() < 0.55) backup = true;
     else if (firstTouchQ === 2 && rng() < 0.12) backup = true;
     if (backup) {
-      const options = [aP.libero, ...aP.court.filter(p => p.pos === 'OH' || p.pos === 'OPP')]
+      const options = aEff.players.filter(p => p.pos === 'L' || p.pos === 'OH' || p.pos === 'OPP')
         .filter(p => p && (!firstToucher || p.id !== firstToucher.id));
       if (options.length) setter = options.sort((a, b) => b.attrs.setAcc - a.attrs.setAcc)[0];
     }
     const setQ = clamp(firstTouchQ + (f(eff(setter,'setAcc')) - 82) * 0.02 + rand(-0.5, 0.5), 0, 3.4);
     st(aSide, setter).sets++;
     act('set', atkSide, backup ? `Passe de secours de ${setter.name}` : `Passe de ${setter.name}`,
-        backup ? `Emergency set by ${setter.name}` : `Set by ${setter.name}`, 650);
+        backup ? `Emergency set by ${setter.name}` : `Set by ${setter.name}`, 650, setter);
     /* Choix de l'attaquant selon distribution et disponibilité */
-    const front = frontRow(aSide).map(i => aP.court[i]);
+    const front = frontRowIndices(aSide).map(i => aEff.players[i]);
     const dist = plan.distribution || { oh: 42, mb: 24, opp: 24, pipe: 10 };
     const options = [];
     const ohFront = front.filter(p => p.pos === 'OH');
-    const ohBack = aP.court.filter(p => p.pos === 'OH' && !front.includes(p));
+    const ohBack = aEff.players.filter(p => p.pos === 'OH' && !front.includes(p));
     const mbFront = front.filter(p => p.pos === 'MB');
     const oppFront = front.filter(p => p.pos === 'OPP');
-    const oppBack = aP.court.filter(p => p.pos === 'OPP' && !front.includes(p));
+    const oppBack = aEff.players.filter(p => p.pos === 'OPP' && !front.includes(p));
     if (ohFront.length) options.push({ pool: ohFront, w: dist.oh, kind: 'OH' });
     if (mbFront.length && setQ >= 1.8) options.push({ pool: mbFront, w: dist.mb * (setQ >= 2.6 ? 1.25 : 0.7), kind: 'MB' });
     if (oppFront.length || oppBack.length) options.push({ pool: [...oppFront, ...oppBack], w: dist.opp, kind: 'OPP' });
     if (ohBack.length && setQ >= 1.4) options.push({ pool: ohBack, w: dist.pipe, kind: 'PIPE' });
-    if (!options.length) options.push({ pool: aP.court.filter(p => p.pos !== 'S'), w: 1, kind: 'OH' });
+    if (!options.length) options.push({ pool: aEff.players.filter(p => p.pos !== 'S' && p.pos !== 'L'), w: 1, kind: 'OH' });
     tot = options.reduce((a, o) => a + o.w, 0); roll = rng() * tot;
     let chosen = options[0];
     for (const o of options) { roll -= o.w; if (roll <= 0) { chosen = o; break; } }
     const attacker = pick(chosen.pool);
     /* Bloc adverse : deux bloqueurs de première ligne */
-    const dFront = frontRow(dSide).map(i => dP.court[i]).filter(p => p.pos !== 'L');
+    const dFront = frontRowIndices(dSide).map(i => dEff.players[i]).filter(p => p.pos !== 'L');
     const blockers = dFront.sort((a, b) => (b.attrs.blockRead + b.attrs.blockTime) - (a.attrs.blockRead + a.attrs.blockTime)).slice(0, 2);
     const blockSkill = blockers.length ? blockers.reduce((a, b) => a + (f(eff(b,'blockRead')) + f(eff(b,'blockTime'))) / 2, 0) / blockers.length : 60;
     const attSkill = (f(eff(attacker,'attPow')) + f(eff(attacker,'attAcc'))) / 2 + (setQ - 1.8) * 4 + (chosen.kind === 'MB' ? 4 : 0);
@@ -422,25 +541,28 @@ function genRally(state, match) {
     if (r2 < killP) {
       st(aSide, attacker).attKill++; st(aSide, attacker).pts++;
       if (setter.id !== attacker.id) st(aSide, setter).assists++;
-      act('attack', atkSide, `Attaque gagnante de ${attacker.name} !`, `Kill by ${attacker.name}!`, 800);
+      act('attack', atkSide, `Attaque gagnante de ${attacker.name} !`, `Kill by ${attacker.name}!`, 800, attacker);
       return finishRally(match, actions, atkSide, `Point ${aSide.team.name} — attaque de ${attacker.name}`);
     }
     if (r2 < killP + blockP) {
       const blocker = blockers[0];
       if (blocker) { st(dSide, blocker).blocks++; st(dSide, blocker).pts++; }
-      act('block', 1 - atkSide, `BLOC de ${blocker ? blocker.name : dSide.team.name} !`, `BLOCK by ${blocker ? blocker.name : dSide.team.name}!`, 800);
+      act('block', 1 - atkSide, `BLOC de ${blocker ? blocker.name : dSide.team.name} !`, `BLOCK by ${blocker ? blocker.name : dSide.team.name}!`, 800, blocker);
       return finishRally(match, actions, 1 - atkSide, `Point ${dSide.team.name} — bloc`);
     }
     if (r2 < killP + blockP + attErrP) {
       st(aSide, attacker).attErr++;
-      act('attack', atkSide, `Attaque faute de ${attacker.name}`, `Attack error by ${attacker.name}`, 750);
+      act('attack', atkSide, `Attaque faute de ${attacker.name}`, `Attack error by ${attacker.name}`, 750, attacker);
       return finishRally(match, actions, 1 - atkSide, `Point ${dSide.team.name} — faute d'attaque`);
     }
-    /* Défense puis contre-attaque */
-    const defenders = [dP.libero, ...dP.court.filter(p => !frontRow(dSide).map(i => dP.court[i]).includes(p))].filter(Boolean);
-    const defender = defenders.sort((a, b) => b.attrs.defense - a.attrs.defense)[Math.floor(rng() * Math.min(3, defenders.length))] || dP.libero;
+    /* Défense puis contre-attaque : les 3 arrières effectifs (libéro
+       inclus, central arrière sorti exclu), tirage pondéré défense. */
+    const defenders = backRowIndices(dSide).map(i => dEff.players[i]).filter(Boolean);
+    let dTot = defenders.reduce((a, p) => a + Math.max(5, p.attrs.defense), 0), dRoll = rng() * dTot;
+    let defender = defenders[0];
+    for (const p of defenders) { dRoll -= Math.max(5, p.attrs.defense); if (dRoll <= 0) { defender = p; break; } }
     st(dSide, defender).digs++;
-    act('defense', 1 - atkSide, `Défense de ${defender.name} !`, `Dig by ${defender.name}!`, 700);
+    act('defense', 1 - atkSide, `Défense de ${defender.name} !`, `Dig by ${defender.name}!`, 700, defender);
     firstTouchQ = rng() < 0.45 ? 2 : 1;
     firstToucher = defender;
     atkSide = 1 - atkSide;
@@ -449,7 +571,8 @@ function genRally(state, match) {
   return finishRally(match, actions, winner, `Point ${match.sides[winner].team.name} — long échange`);
 }
 function finishRally(match, actions, winner, label) {
-  actions.push({ t: 'point', team: winner === 0 ? 'home' : 'away', text: label, textEn: label, dur: 900, winner });
+  actions.push({ t: 'point', team: winner === 0 ? 'home' : 'away', text: label, textEn: label, dur: 900, winner,
+    actorId: null, court: courtSnapshot(match, 'rally') });
   return actions;
 }
 function applyPoint(state, match, winner) {
@@ -491,28 +614,103 @@ function matchReport(match) {
   players.sort((a, b) => b.pts - a.pts);
   return { sets: match.sets, setsWon: match.setsWon, teams, players };
 }
-function simulateInstant(teamA, teamB, opts) {
+/* Instantané complet à une frontière de point : tout ce qu'il faut pour
+   reprendre la simulation du reste du match (tactique en direct serveur)
+   sans toucher au passé déjà révélé. */
+const MATCH_STAT_KEYS = Object.keys(emptyMatchStats());
+function matchCheckpoint(match) {
+  /* Forme compacte (persistée côté serveur pendant le direct) : stats en
+     tableaux épars [pts, aces, blocks, …] (ordre MATCH_STAT_KEYS), pas de
+     réglages répétés (l'appelant les suit par équipe et les réinjecte). */
+  return JSON.parse(JSON.stringify({
+    sets: match.sets, score: match.score, setsWon: match.setsWon,
+    setIndex: match.setIndex, serving: match.serving, done: !!match.done,
+    sides: match.sides.map(side => ({
+      lineup: side.lineup, libero: side.libero, rotation: side.rotation % 6,
+      subsUsed: side.subsUsed, timeoutsUsed: side.timeoutsUsed,
+      stats: Object.fromEntries(Object.entries(side.stats)
+        .map(([id, st]) => [id, MATCH_STAT_KEYS.map(k => st[k] || 0)])
+        .filter(([, arr]) => arr.some(v => v))),
+    })),
+  }));
+}
+function expandCheckpointStats(stats) {
+  const out = {};
+  for (const [id, st] of Object.entries(stats || {})) {
+    out[id] = Array.isArray(st)
+      ? Object.fromEntries(MATCH_STAT_KEYS.map((k, i) => [k, st[i] || 0]))
+      : { ...emptyMatchStats(), ...st };
+  }
+  return out;
+}
+function runMatchLoop(fakeState, match, opts) {
   const collectActions = !!(opts && opts.actions);
-  const allActions = [];
-  const fakeState = { club: { country: teamA.country }, teams: [teamA, teamB], liveMatch: null, fixtures: [], matchday: 1, nextKickoff: new Date(0).toISOString() };
-  const match = {
-    id: uid(), type: 'instant', homeIdx: 0,
-    sides: [teamA, teamB].map(team => ({ team, lineup: team.tactics.lineup.slice(), libero: team.tactics.libero, rotation: 0, subsUsed: 0, timeoutsUsed: 0, stats: {} })),
-    sets: [], setIndex: 0, score: [0, 0], setsWon: [0, 0], serving: rng() < 0.5 ? 0 : 1,
-    queue: [], journal: [], done: false, settings: teamA.tactics, otherMatches: [],
-  };
-  const pointSeq = [];
-  let guard = 0;
+  const collectCheckpoints = !!(opts && opts.checkpoints);
+  const allActions = [], checkpoints = [];
+  const pointSeq = [], pointTimes = [];
+  let guard = 0, elapsed = 0;
   while (!match.done && guard++ < 400) {
     const actions = genRally(fakeState, match);
     const winner = actions[actions.length - 1].winner;
+    for (const a of actions) {
+      a.atOffset = elapsed; elapsed += a.dur || 800;
+      a.scoreAfter = match.score.slice();
+      a.setsAfter = match.sets.map(x => x.slice());
+      a.setsWonAfter = match.setsWon.slice();
+      a.setIndexAfter = match.setIndex;
+    }
     pointSeq.push(winner);
+    pointTimes.push(actions[actions.length - 1].atOffset);
     if (collectActions) allActions.push(...actions);
     applyPoint(fakeState, match, winner);
+    const point = actions[actions.length - 1];
+    point.scoreAfter = match.score.slice();
+    point.setsAfter = match.sets.map(x => x.slice());
+    point.setsWonAfter = match.setsWon.slice();
+    point.setIndexAfter = match.setIndex;
+    if (collectCheckpoints) checkpoints.push(matchCheckpoint(match));
   }
-  const out = { sets: match.sets, setsWon: match.setsWon, pointSeq, report: matchReport(match), match };
+  const out = { sets: match.sets, setsWon: match.setsWon, pointSeq, pointTimes, durationMs: elapsed,
+    report: matchReport(match), match };
   if (collectActions) out.actions = allActions;
+  if (collectCheckpoints) out.checkpoints = checkpoints;
   return out;
+}
+function simulateInstant(teamA, teamB, opts) {
+  const fakeState = { club: { country: teamA.country }, teams: [teamA, teamB], liveMatch: null, fixtures: [], matchday: 1, nextKickoff: new Date(0).toISOString() };
+  const match = {
+    id: uid(), type: 'instant', homeIdx: 0,
+    sides: [teamA, teamB].map(team => ({ team, lineup: team.tactics.lineup.slice(), libero: team.tactics.libero, rotation: 0, subsUsed: 0, timeoutsUsed: 0, stats: {},
+      settings: JSON.parse(JSON.stringify(team.tactics)) })),
+    sets: [], setIndex: 0, score: [0, 0], setsWon: [0, 0], serving: rng() < 0.5 ? 0 : 1,
+    queue: [], journal: [], done: false, settings: teamA.tactics, otherMatches: [],
+  };
+  return runMatchLoop(fakeState, match, opts);
+}
+/* Re-simule UNIQUEMENT le reste d'un match depuis un checkpoint de point
+   (éventuellement modifié : composition, réglages K1/K2, système, temps
+   morts/changements comptés). Le passé (score, sets, stats, rotations)
+   est repris tel quel ; déterministe à graine égale via setRng. */
+function simulateRemainder(teamA, teamB, checkpoint, opts) {
+  if (!checkpoint || !Array.isArray(checkpoint.sides) || checkpoint.sides.length !== 2) {
+    throw new Error('Checkpoint de match invalide');
+  }
+  const cp = JSON.parse(JSON.stringify(checkpoint));
+  const fakeState = { club: { country: teamA.country }, teams: [teamA, teamB], liveMatch: null, fixtures: [], matchday: 1, nextKickoff: new Date(0).toISOString() };
+  const match = {
+    id: uid(), type: 'instant', homeIdx: 0,
+    sides: [teamA, teamB].map((team, i) => ({
+      team, lineup: cp.sides[i].lineup.slice(), libero: cp.sides[i].libero,
+      rotation: cp.sides[i].rotation % 6,
+      subsUsed: cp.sides[i].subsUsed || 0, timeoutsUsed: cp.sides[i].timeoutsUsed || 0,
+      stats: expandCheckpointStats(cp.sides[i].stats),
+      settings: cp.sides[i].settings || JSON.parse(JSON.stringify(team.tactics)),
+    })),
+    sets: cp.sets, setIndex: cp.setIndex, score: cp.score.slice(), setsWon: cp.setsWon.slice(),
+    serving: cp.serving, queue: [], journal: [], done: !!cp.done,
+    settings: cp.sides[0].settings || teamA.tactics, otherMatches: [],
+  };
+  return runMatchLoop(fakeState, match, opts);
 }
 
 function addReportToSeason(team, report, sideIdx) {
@@ -533,6 +731,42 @@ function finalizeMatch(state, match) {
   match.report = matchReport(match);
   if (match.type === 'instant') return;
   migrate(state);
+  /* Replay officiel consultable après coup, résultat figé : actions
+     horodatées + instantanés terrain (libéro/central), aucun moyen de
+     modifier le résultat. Conservés : les 6 derniers. */
+  if (isOfficialType(match.type)) {
+    if (!Array.isArray(state.replays)) state.replays = [];
+    state.replays = state.replays.filter(r => r.id !== match.id);
+    state.replays.push({
+      id: match.id, type: match.type, compLabel: match.compLabel,
+      kickoffAt: match.kickoffAt,
+      finishedAt: new Date(match.nextActionAt || Date.now()).toISOString(),
+      home: teamView(match.sides[0].team), away: teamView(match.sides[1].team),
+      homeIdx: match.homeIdx, sets: match.sets, setsWon: match.setsWon,
+      report: match.report, journal: match.journal.slice(),
+      /* Actions compactées (score seulement aux points) : ~3x plus léger
+         en localStorage, lecture replay inchangée. */
+      actions: (match.actionsLog || []).map(a => {
+        const out = { t: a.t, team: a.team, text: a.text, textEn: a.textEn, dur: a.dur,
+          actorId: a.actorId, court: a.court };
+        if (a.t === 'point') {
+          out.winner = a.winner; out.scoreAfter = a.scoreAfter; out.setsAfter = a.setsAfter;
+          out.setsWonAfter = a.setsWonAfter; out.setIndexAfter = a.setIndexAfter;
+        }
+        return out;
+      }),
+      sides: match.sides.map(side => ({
+        lineup: side.lineup.slice(), libero: side.libero,
+        players: side.team.squad.map((pl, i) => ({ id: pl.id, name: pl.name, pos: pl.pos, number: i + 1 })),
+      })),
+      otherScores: (match.otherMatches || []).map(om => ({
+        home: om.homeName || (state.teams[om.home] && state.teams[om.home].name),
+        away: om.awayName || (state.teams[om.away] && state.teams[om.away].name),
+        sets: om.sets, setsWon: om.setsWon,
+      })),
+    });
+    state.replays = state.replays.slice(-6);
+  }
   const userSide = match.homeIdx === 0 ? 0 : 1;
   const oppSide = 1 - userSide;
   const userSets = match.setsWon[userSide], oppSets = match.setsWon[oppSide];
@@ -605,7 +839,9 @@ function finalizeMatch(state, match) {
     const cup = state.cup;
     const roundIndex = cup.roundIndex;
     cup.history.push({ round: CUP_ROUNDS[roundIndex].name, opponent: oppName, opponentDivision: match.opponentInfo.division, sets: match.sets, won: userWon, home: userHome });
-    simulateOtherCupResults(state);
+    const cupTies = (match.otherMatches || []).filter(o => o.cupTie);
+    if (cupTies.length) cup.otherResults = cupTies.map(o => ({ home: o.homeName, away: o.awayName, setsWon: o.setsWon, sets: o.sets }));
+    else simulateOtherCupResults(state);
     if (userHome) { const gate = gateIncome(state, oppName); addFinance(state, `Billetterie coupe vs ${oppName} (${gate.attendance} spectateurs)`, gate.income); }
     const winPrize = [2000, 3000, 5000, 8000, 12000, 20000, 40000][roundIndex];
     if (userWon && roundIndex >= CUP_ROUNDS.length - 1) {
@@ -642,12 +878,19 @@ function finalizeMatch(state, match) {
     if (stage.stage === 'group') {
       contPoints(state, userWon ? 2 : (userSets === 2 ? 1 : 0));
       updateGroupTable(cont, state.club.name, oppName, userSets, oppSets);
-      /* L'autre match de poule, simulé en détail (2 clubs bots) */
-      const others = cont.groupTeams.filter(t => t.name !== oppName);
-      if (others.length === 2) {
-        const sim = simulateInstant(others[0], others[1]);
-        updateGroupTable(cont, others[0].name, others[1].name, sim.setsWon[0], sim.setsWon[1]);
-        addJournal(state, 'continental', `Poule continentale : ${others[0].name} ${sim.setsWon[0]}-${sim.setsWon[1]} ${others[1].name}.`);
+      /* L'autre match de poule : pré-simulé au coup d'envoi, joué en
+         simultané à 16h UTC, résultat appliqué ici (jamais avant). */
+      const otherGroup = (match.otherMatches || []).find(o => o.continentalGroup);
+      if (otherGroup) {
+        updateGroupTable(cont, otherGroup.homeName, otherGroup.awayName, otherGroup.setsWon[0], otherGroup.setsWon[1]);
+        addJournal(state, 'continental', `Poule continentale : ${otherGroup.homeName} ${otherGroup.setsWon[0]}-${otherGroup.setsWon[1]} ${otherGroup.awayName}.`);
+      } else {
+        const others = cont.groupTeams.filter(t => t.name !== oppName);
+        if (others.length === 2) {
+          const sim = simulateInstant(others[0], others[1]);
+          updateGroupTable(cont, others[0].name, others[1].name, sim.setsWon[0], sim.setsWon[1]);
+          addJournal(state, 'continental', `Poule continentale : ${others[0].name} ${sim.setsWon[0]}-${sim.setsWon[1]} ${others[1].name}.`);
+        }
       }
       if (userWon) addFinance(state, 'Prime victoire de poule continentale', elite ? 6000 : 3000);
       if (cont.stageIndex < 2) {
@@ -1006,22 +1249,11 @@ function ensureDaily(state, opts) {
     if (state.objectives.weekKey !== wk) { state.objectives.weekKey = wk; state.objectives.weekly = weeklyObjectives(); }
   }
   if (!shared) botBidStep(state); /* enchères partagées résolues par le serveur */
-  /* Matchs non joués depuis plus de 20 h (ligue 19h, coupe 13h, continental
-     16h, barrage 13h) : simulés automatiquement, dans l'ordre chronologique. */
-  let guard = 0;
-  while (!shared && guard++ < 60) {
-    if (state.liveMatch && !state.liveMatch.done) break;
-    const overdue = pendingUserMatches(state)
-      .filter(m => new Date(m.date).getTime() + 20 * 3600 * 1000 < Date.now());
-    if (!overdue.length) break;
-    const next = overdue[0];
-    const match = startMatch(state, next.type);
-    skipMatch(state, match);
-    state.liveMatch = null;
-    addJournal(state, 'absence', `${match.compLabel} simulé automatiquement (absence) : ${match.sets.map(s => s.join('-')).join(' ')}.`);
-    state.news.unshift(`${match.compLabel} simulé automatiquement (absence).`);
-    state.news = state.news.slice(0, 12);
-  }
+  /* Officiels à l'heure de l'horloge : démarrage auto au coup d'envoi,
+     reprise à l'état réel si l'app était fermée, résultat + replay si le
+     match s'est terminé pendant l'absence (plusieurs jours possibles,
+     traités dans l'ordre chronologique). */
+  if (!shared) syncOfficialMatches(state, Date.now());
   if (!shared) advanceBackgroundCup(state);
   checkDeficit(state);
   state.lastSeenAt = now.toISOString();
@@ -1113,61 +1345,192 @@ function applyTactics(state, input) {
   t.k1 = k1; t.k2 = k2;
 }
 function matchTactics(state, match, input) {
+  /* Tactique en direct autorisée pendant un officiel, mais jamais après
+     le coup de sifflet final de l'horloge (replay non modifiable).
+     Effet au prochain échange : le rallye en cours (déjà généré/révélé)
+     n'est jamais modifié. Validation complète avant toute mutation. */
+  if (isOfficialType(match.type)) syncMatchToClock(state, match, Date.now());
+  if (match.done) throw new Error('Match terminé : tactique non modifiable');
+  if (!input || typeof input !== 'object') throw new Error('Tactique invalide');
   const userSideIdx = match.homeIdx === 0 ? 0 : 1;
   const side = match.sides[userSideIdx];
+  const squad = side.team.squad;
+  const settings = side.settings || match.settings;
+  let newK1 = null, newK2 = null, newSystem = null;
   if (input.settings) {
     if (input.settings.system != null && !['5-1', '6-2'].includes(input.settings.system)) throw new Error('Système invalide (5-1 ou 6-2)');
-    match.settings.k1 = sanitizePlan(input.settings.k1, match.settings.k1);
-    match.settings.k2 = sanitizePlan(input.settings.k2, match.settings.k2);
-    if (input.settings.system) match.settings.system = input.settings.system;
+    newK1 = sanitizePlan(input.settings.k1, settings.k1);
+    newK2 = sanitizePlan(input.settings.k2, settings.k2);
+    newSystem = input.settings.system || null;
+  }
+  if (input.timeout && side.timeoutsUsed >= 2) throw new Error('Plus de temps mort dans ce set');
+  let newLineup = null, newLibero = null, subsCost = 0;
+  if (input.lineupFull) {
+    /* Assistant / feuille complète en direct : les entrants dans les 7
+       comptent comme changements du set (libéro entrant excepté, comme
+       un échange de libéro), quota étrangers vérifié. */
+    const lf = input.lineupFull;
+    if (!Array.isArray(lf.lineup) || lf.lineup.length !== 6 || new Set(lf.lineup).size !== 6) throw new Error('Six de départ invalide');
+    if (![...lf.lineup, lf.libero].every(id => squad.some(pl => pl.id === id))) throw new Error('Joueur inconnu');
+    if (lf.lineup.includes(lf.libero)) throw new Error('Libéro invalide');
+    if (foreignersOnCourt(squad, lf, state.club.country) > 3) throw new Error('Changement interdit : quota de 3 étrangers parmi les 7');
+    const current7 = new Set([...side.lineup, side.libero]);
+    subsCost = [...lf.lineup, lf.libero].filter(id => !current7.has(id) && id !== lf.libero).length;
+    if (side.subsUsed + subsCost > 6) throw new Error('6 changements maximum par set');
+    newLineup = lf.lineup.slice(); newLibero = lf.libero;
+  } else if (input.subOut && input.subIn) {
+    const isLiberoSwap = input.subOut === side.libero || input.subIn === side.libero;
+    if (!isLiberoSwap && side.subsUsed >= 6) throw new Error('6 changements maximum par set');
+    newLineup = side.lineup.map(id => id === input.subOut ? input.subIn : id);
+    newLibero = side.libero === input.subOut ? input.subIn : side.libero;
+    if (new Set([...newLineup, newLibero]).size !== 7) throw new Error('Changement invalide');
+    if (![...newLineup, newLibero].every(id => squad.some(pl => pl.id === id))) throw new Error('Joueur inconnu');
+    const trial = { lineup: newLineup, libero: newLibero };
+    if (foreignersOnCourt(squad, trial, state.club.country) > 3) throw new Error('Changement interdit : quota de 3 étrangers parmi les 7');
+    subsCost = isLiberoSwap ? 0 : 1;
+  }
+  if (newK1) { settings.k1 = newK1; settings.k2 = newK2; }
+  if (newSystem) settings.system = newSystem;
+  if (match.settings && settings !== match.settings) {
+    match.settings.k1 = settings.k1; match.settings.k2 = settings.k2;
+    if (newSystem) match.settings.system = newSystem;
   }
   if (input.timeout) {
-    if (side.timeoutsUsed >= 2) throw new Error('Plus de temps mort dans ce set');
     side.timeoutsUsed++;
     match.journal.push(`Temps mort ${side.team.name}`);
   }
-  if (input.subOut && input.subIn) {
-    const squad = side.team.squad;
-    const isLiberoSwap = input.subOut === side.libero || input.subIn === side.libero;
-    if (!isLiberoSwap && side.subsUsed >= 6) throw new Error('6 changements maximum par set');
-    const newLineup = side.lineup.map(id => id === input.subOut ? input.subIn : id);
-    const newLibero = side.libero === input.subOut ? input.subIn : side.libero;
-    if (new Set([...newLineup, newLibero]).size !== 7) throw new Error('Changement invalide');
-    if (![...newLineup, newLibero].every(id => squad.some(p => p.id === id))) throw new Error('Joueur inconnu');
-    const trial = { lineup: newLineup, libero: newLibero };
-    if (foreignersOnCourt(squad, trial, state.club.country) > 3) throw new Error('Changement interdit : quota de 3 étrangers parmi les 7');
+  if (newLineup) {
+    const changed = newLineup.join() !== side.lineup.join() || newLibero !== side.libero;
     side.lineup = newLineup; side.libero = newLibero;
-    if (!isLiberoSwap) side.subsUsed++;
-    const pIn = squad.find(p => p.id === input.subIn), pOut = squad.find(p => p.id === input.subOut);
-    match.journal.push(`Changement : ${pIn.name} remplace ${pOut.name}`);
+    side.subsUsed += subsCost;
+    if (changed && input.lineupFull) match.journal.push(`Composition ajustée (${side.team.name})`);
+    else if (changed) {
+      const pIn = squad.find(pl => pl.id === input.subIn), pOut = squad.find(pl => pl.id === input.subOut);
+      match.journal.push(`Changement : ${pIn.name} remplace ${pOut.name}`);
+    }
   }
+}
+/* Horodate un rallye généré : chaque action démarre à nextActionAt puis
+   dure `dur` ms. C'est cette chronologie que l'horloge réelle révèle. */
+function stampRally(match, actions) {
+  for (const a of actions) {
+    a.at = match.nextActionAt;
+    a.scoreAfter = match.score.slice(); a.setsAfter = match.sets.map(x => x.slice());
+    a.setsWonAfter = match.setsWon.slice(); a.setIndexAfter = match.setIndex;
+    match.nextActionAt += a.dur || 800;
+    if (!match.actionsLog) match.actionsLog = [];
+    match.actionsLog.push(a);
+  }
+  return actions;
+}
+function revealAction(state, match, action) {
+  match.lastCourt = action.court || match.lastCourt;
+  if (action.t === 'point') {
+    applyPoint(state, match, action.winner);
+    action.scoreAfter = match.score.slice(); action.setsAfter = match.sets.map(x => x.slice());
+    action.setsWonAfter = match.setsWon.slice(); action.setIndexAfter = match.setIndex;
+    match.journal.push(`${action.text} (${match.sets.map(x => x.join('-')).join(' ')} ${match.score.join('-')})`);
+  }
+}
+/* Officiel : révèle uniquement les actions dont l'heure réelle est venue.
+   Appeler en boucle rapide ne donne rien de plus ; fermer/rouvrir reprend
+   exactement à l'état de l'horloge. Retourne les actions nouvellement dues. */
+function syncMatchToClock(state, match, nowMs) {
+  const due = [];
+  if (!match || match.done) return { actions: due, done: !!(match && match.done), report: match && match.report };
+  const now = nowMs == null ? Date.now() : nowMs;
+  let guard = 0;
+  while (!match.done && guard++ < 4000) {
+    if (!match.queue.length) match.queue = stampRally(match, genRally(state, match));
+    const next = match.queue[0];
+    if (next.at > now) break;
+    match.queue.shift();
+    revealAction(state, match, next);
+    due.push(next);
+  }
+  return { actions: due, done: match.done, report: match.done ? match.report : undefined,
+    nextActionAt: match.done ? null : (match.queue.length ? match.queue[0].at : match.nextActionAt),
+    serverNow: now };
+}
+/* Démarrage automatique des officiels dus + reprise horloge, dans l'ordre
+   chronologique (coupe 13h puis continental 16h puis ligue 19h le même
+   jour, plusieurs jours d'absence possibles). Un amical en cours est
+   interrompu si un officiel démarre : l'officiel a priorité, simultané. */
+function syncOfficialMatches(state, nowMs) {
+  migrate(state);
+  const now = nowMs == null ? Date.now() : nowMs;
+  const finished = [];
+  let guard = 0;
+  while (guard++ < 120) {
+    const live = state.liveMatch;
+    if (live && !live.done) {
+      if (isOfficialType(live.type)) {
+        syncMatchToClock(state, live, now);
+        if (!live.done) break;
+        finished.push(live.id);
+        state.liveMatch = null;
+        continue;
+      }
+      const dueOfficial = pendingUserMatches(state)
+        .some(m => isOfficialType(m.type) && new Date(m.date).getTime() <= now);
+      if (!dueOfficial) break;
+      addJournal(state, 'match', 'Amical interrompu : coup d\'envoi officiel, toutes les équipes jouent en simultané.');
+      state.liveMatch = null;
+      continue;
+    }
+    if (live && live.done) state.liveMatch = null;
+    const due = pendingUserMatches(state)
+      .filter(m => isOfficialType(m.type) && new Date(m.date).getTime() <= now);
+    if (!due.length) break;
+    const match = startMatch(state, due[0].type); /* sync horloge incluse */
+    if (match.done) {
+      finished.push(match.id);
+      if (state.liveMatch === match) state.liveMatch = null;
+      continue;
+    }
+    break; /* officiel en direct, à l'heure réelle */
+  }
+  return { liveMatch: state.liveMatch || null, finished };
 }
 function advanceMatch(state, match, mode) {
   if (match.done) return { actions: [], done: true, report: match.report };
-  if (!match.queue.length) match.queue = genRally(state, match);
+  /* Officiel : le mode 'point' (avance rapide) n'existe pas, seule
+     l'horloge révèle les actions. */
+  if (isOfficialType(match.type)) return syncMatchToClock(state, match, Date.now());
+  if (!match.queue.length) match.queue = stampRally(match, genRally(state, match));
   if (mode === 'point') {
     const actions = match.queue; match.queue = [];
+    actions.forEach(a => { match.lastCourt = a.court || match.lastCourt; });
     const point = actions[actions.length - 1];
     applyPoint(state, match, point.winner);
-    match.journal.push(`${point.text} (${match.sets.map(s => s.join('-')).join(' ')} ${match.score.join('-')})`);
+    point.scoreAfter = match.score.slice(); point.setsAfter = match.sets.map(x => x.slice());
+    point.setsWonAfter = match.setsWon.slice(); point.setIndexAfter = match.setIndex;
+    match.journal.push(`${point.text} (${match.sets.map(x => x.join('-')).join(' ')} ${match.score.join('-')})`);
     return { actions: [point], done: match.done, report: match.done ? match.report : undefined };
   }
   const action = match.queue.shift();
-  if (action.t === 'point') {
-    applyPoint(state, match, action.winner);
-    match.journal.push(`${action.text} (${match.score.join('-')})`);
-  }
+  revealAction(state, match, action);
   return { actions: [action], done: match.done, report: match.done ? match.report : undefined };
 }
 function skipMatch(state, match) {
+  /* Officiel : passer est impossible tant que l'horloge n'a pas atteint la
+     fin. Si le match est déjà terminé à l'heure réelle (absence), ceci
+     calcule le résultat et le replay, sans rien accélérer. */
+  if (isOfficialType(match.type)) {
+    const r = syncMatchToClock(state, match, Date.now());
+    if (!match.done) throw new Error('Match officiel en direct : impossible de passer ou d\'accélérer, reprise à l\'heure réelle');
+    return { done: true, report: match.report, actions: r.actions };
+  }
   let guard = 0;
   while (!match.done && guard++ < 500) {
     if (match.queue.length) {
       const point = match.queue[match.queue.length - 1];
       match.queue = [];
+      match.lastCourt = point.court || match.lastCourt;
       applyPoint(state, match, point.winner);
     } else {
-      const actions = genRally(state, match);
+      const actions = stampRally(match, genRally(state, match));
+      match.lastCourt = actions[actions.length - 1].court || match.lastCourt;
       applyPoint(state, match, actions[actions.length - 1].winner);
     }
   }
@@ -1414,6 +1777,30 @@ function migrate(state) {
         if (p.benchStreak == null) p.benchStreak = 0;
         if (p.morale == null) p.morale = 65;
       }
+    }
+    if (!Array.isArray(state.replays)) state.replays = [];
+    /* Migration officiel en cours (ancienne version, sans chronologie) :
+       reprise au score actuel, prochaine action maintenant — aucun saut,
+       aucune accélération possible ensuite, partie conservée sans perte. */
+    if (state.liveMatch && isOfficialType(state.liveMatch.type) && state.liveMatch.nextActionAt == null) {
+      const m = state.liveMatch;
+      m.official = true;
+      if (!m.kickoffAt) {
+        const pending = pendingUserMatches(state).find(x => x.type === m.type);
+        m.kickoffAt = pending ? pending.date : new Date().toISOString();
+      }
+      m.startedAt = m.kickoffAt;
+      m.nextActionAt = Date.now();
+      if (!Array.isArray(m.actionsLog)) m.actionsLog = [];
+      let at = m.nextActionAt;
+      for (const a of (m.queue || [])) { a.at = at; at += a.dur || 800; m.actionsLog.push(a); }
+      m.nextActionAt = at;
+      for (const om of (m.otherMatches || [])) {
+        if (!om.pointTimes && om.pointSeq) om.pointTimes = om.pointSeq.map((_, i) => i * 3700);
+        if (!om.homeName && state.teams[om.home]) om.homeName = state.teams[om.home].name;
+        if (!om.awayName && state.teams[om.away]) om.awayName = state.teams[om.away].name;
+      }
+      if (!m.lastCourt && m.sides) m.lastCourt = courtSnapshot(m, 'rally');
     }
     if (!state.coefficients) state.coefficients = initCoefficients(country.continent, state.season);
     if (!state.cup) setupCup(state, true);
@@ -1983,23 +2370,36 @@ function beginIntersaison(state) {
 
 
 /* ---------------- Vue publique de l'état ---------------- */
-function matchView(state, match) {
+function matchView(state, match, nowMs) {
   if (!match) return null;
   const userSideIdx = match.homeIdx === 0 ? 0 : 1;
   const side = match.sides[userSideIdx];
-  const pointsPlayed = match.sets.reduce((a, s) => a + s[0] + s[1], 0) + match.score[0] + match.score[1];
+  const now = nowMs == null ? Date.now() : nowMs;
+  const official = isOfficialType(match.type);
+  /* Autres scores synchronisés sur la même horloge (ms depuis le coup
+     d'envoi), pas sur tes points : toutes les équipes simultanées. */
+  const elapsed = official && match.kickoffAt
+    ? Math.max(0, (match.done ? new Date(match.kickoffAt).getTime() + 24 * 3600 * 1000 : now) - new Date(match.kickoffAt).getTime())
+    : null;
+  const pointsPlayed = match.sets.reduce((a, x) => a + x[0] + x[1], 0) + match.score[0] + match.score[1];
   const otherScores = (match.otherMatches || []).map(om => {
-    const seq = om.pointSeq.slice(0, pointsPlayed);
+    const seq = elapsed != null && om.pointTimes
+      ? om.pointSeq.filter((_, i) => om.pointTimes[i] <= elapsed)
+      : om.pointSeq.slice(0, pointsPlayed);
     let sets = [], cur = [0, 0], sw = [0, 0];
     for (const w of seq) {
       cur[w]++;
       const target = sets.length === 4 ? 15 : 25;
       if ((cur[0] >= target || cur[1] >= target) && Math.abs(cur[0] - cur[1]) >= 2) { sets.push(cur); sw[cur[0] > cur[1] ? 0 : 1]++; cur = [0, 0]; }
     }
-    return { home: state.teams[om.home].name, away: state.teams[om.away].name, score: cur, sets, setsWon: sw };
+    return { home: om.homeName || state.teams[om.home].name, away: om.awayName || state.teams[om.away].name,
+      score: cur, sets, setsWon: sw, done: seq.length >= om.pointSeq.length };
   });
   return {
     id: match.id, type: match.type, compLabel: match.compLabel || match.type,
+    official, kickoffAt: match.kickoffAt || null,
+    nextActionAt: match.done ? null : (match.queue && match.queue.length ? match.queue[0].at : match.nextActionAt || null),
+    serverNow: now,
     opponentInfo: match.opponentInfo || null,
     home: teamView(match.sides[0].team), away: teamView(match.sides[1].team),
     sets: match.sets, setIndex: match.setIndex, score: match.score, setsWon: match.setsWon,
@@ -2008,7 +2408,16 @@ function matchView(state, match) {
     foreigners: foreignersOnCourt(side.team.squad, side, state.club.country),
     onCourt: [...side.lineup, side.libero],
     bench: side.team.squad.filter(p => ![...side.lineup, side.libero].includes(p.id)).map(p => p.id),
+    /* Terrain réel des deux équipes : effectifs (indices des instantanés),
+       six + libéro, rotation, instantané courant (6 + zone remplacement). */
+    sides: match.sides.map(sd => ({
+      name: sd.team.name, color1: sd.team.color1, color2: sd.team.color2, jersey: sd.team.jersey,
+      lineup: sd.lineup.slice(), libero: sd.libero, rotation: sd.rotation % 6,
+      players: sd.team.squad.map((pl, i) => ({ id: pl.id, name: pl.name, pos: pl.pos, number: i + 1 })),
+    })),
+    court: match.lastCourt || courtSnapshot(match, 'rally'),
     journal: match.journal.slice(-80), otherScores, done: match.done,
+    cursor: match.actionsLog ? match.actionsLog.length - (match.queue ? match.queue.length : 0) : null,
     settings: match.settings,
   };
 }
@@ -2074,6 +2483,11 @@ function publicState(state) {
     sponsor: state.sponsor, trainDoneToday: state.trainDoneToday,
     news: state.news,
     liveMatch: state.liveMatch && !state.liveMatch.done ? matchView(state, state.liveMatch) : null,
+    /* Replays officiels terminés (résumés ; détail via /api/replay) */
+    replays: (state.replays || []).map(r => ({
+      id: r.id, type: r.type, compLabel: r.compLabel, kickoffAt: r.kickoffAt,
+      finishedAt: r.finishedAt, home: r.home, away: r.away, sets: r.sets, setsWon: r.setsWon,
+    })).reverse(),
     wages: user.squad.reduce((a, p) => a + p.wage, 0),
     /* --- Nouveautés v2 --- */
     stadium: { ...state.stadium, upgradeCost: stadiumUpgradeCost(state), nextCapacity: state.stadium.level < STADIUM_LEVELS.length ? STADIUM_LEVELS[state.stadium.level] : null, ticketPrice: TICKET_PRICE[state.club.division] },
@@ -2126,7 +2540,8 @@ function publicState(state) {
 window.VPGame = {
   COUNTRIES, ATTRS, CUP_ROUNDS, CONT_ROUNDS, SCHEMA_VERSION, STAT_CAP_PER_SEASON, GROUPS, DIV_BASE,
   createGame, ensureDaily, migrate, publicState, matchView, startMatch, advanceMatch, skipMatch,
-  matchTactics, applyTactics, assistantLineup, train, browseLeague, simulateInstant, setRng,
+  isOfficialType, syncOfficialMatches, syncMatchToClock, OFFICIAL_TYPES,
+  matchTactics, applyTactics, assistantLineup, train, browseLeague, simulateInstant, simulateRemainder, matchCheckpoint, setRng,
   foreignersOnCourt, standingsOf, finalizeMatch, endSeason,
   /* v2 : vie de club, économie, stats achetables, enchères, sponsor */
   renewContract, renewalCost, promoteYouth, generateYouths, upgradeAcademy,
@@ -2141,7 +2556,8 @@ window.VPGame = {
     addFinance, addJournal, addNews, leaguePoints, addReportToSeason, applyMoraleAfterMatch,
     recordRivalry, progressObjective, drawCupOpponent, drawContinentalOpponent,
     setupCup, setupContinental, initCoefficients, rankCoefficients, contPoints,
-    updateGroupTable, sortedGroup, sanitizePlan, countryByCode, valueOf, wageOf, fillSquad, simulateOtherCupResults }, 
+    updateGroupTable, sortedGroup, sanitizePlan, countryByCode, valueOf, wageOf, fillSquad, simulateOtherCupResults,
+    frontRowIndices, backRowIndices, liberoSwapIndex, effectiveCourt, courtSnapshot, stampRally }, 
 };
 
 })();

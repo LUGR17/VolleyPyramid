@@ -81,7 +81,8 @@ function openApp(beforeParse) {
   assert.ok($('#mtBtn'), 'bouton Tactique présent');
   assert.ok($('#fastBtn'), 'bouton Avance rapide présent');
   assert.ok($('#liveCourt'), 'terrain visuel présent');
-  assert.strictEqual($$('.court-player').length, 14, '6 + libéro par équipe sur le terrain');
+  assert.strictEqual($$('.court-player').length, 12, 'exactement 6 par équipe sur le terrain (libéro inclus, central arrière sorti)');
+  assert.strictEqual($$('.court-sub').length, 2, 'un joueur en zone de remplacement par équipe');
   assert.ok($('#courtBall'), 'ballon présent');
   assert.ok(document.body.textContent.includes('Amical guidé'), 'aide de l amical guidé');
   await wait(1900);

@@ -245,3 +245,139 @@ ul.news{list-style:none} ul.news li{padding:var(--s8) 0;border-bottom:var(--s1) 
   #toast{transition:none}
 }
 #liveCourt.reduced .court-player,#liveCourt.reduced #courtBall{transition:none}
+
+/* ================= responsive réel (aucun scroll horizontal) =================
+   Causes racines corrigées : topbar et barre d'onglets en min-content
+   (492px mesurés à 320px), tableaux en scroll interne, enfants flex/grid
+   sans min-width:0. Aucun overflow-x:hidden de masquage : les contenus
+   se replient (wrap/ellipsis), les colonnes secondaires disparaissent
+   sous 560px (col-opt), les unités sont fluides. Audit :
+   test/responsive.audit.js (Chromium headless, 320→1024px, tous écrans). */
+html,body{width:100%;max-width:100%}
+img,svg{max-width:100%}
+#app{width:100%}
+.card,.sheet,.tut-card{min-width:0;overflow-wrap:break-word}
+.card h2,.card h3{overflow-wrap:break-word}
+.row>*,.grid2>*,.kpi>*,.feats>*,.dist>*,.axisgrid>*,.jerseys>*,.matchbtns>*,
+.vs>*,.scoreboard .teams>*,.setgrid>*,.tabs-auth>*{min-width:0}
+.grid2{grid-template-columns:minmax(0,1fr)}
+@media(min-width:640px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:640px){.kpi{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.feats{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:640px){.feats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.dist{grid-template-columns:repeat(4,minmax(0,1fr))}
+.axisgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:640px){.axisgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.jerseys{grid-template-columns:repeat(3,minmax(0,1fr))}
+.jerseys svg{height:auto}
+.btn{white-space:normal;overflow-wrap:break-word;max-width:100%}
+input[type=text],input[type=password],input[type=number],select{min-width:0;max-width:100%;text-overflow:ellipsis}
+label.f{min-width:0}
+.tablewrap{width:100%;min-width:0}
+.scroll-y{overflow-y:auto;min-width:0;width:100%}
+table{width:100%;max-width:100%}
+th,td{overflow-wrap:anywhere}
+th{padding:var(--s8) var(--s3)}
+td{padding:var(--s8) var(--s3)}
+.teamcell{min-width:0}
+.teamcell svg{flex:none}
+.teamcell span{min-width:0;overflow-wrap:anywhere}
+.topbar{flex-wrap:wrap;gap:var(--s8)}
+.logo{min-width:0;white-space:nowrap}
+.clubchip{min-width:0;flex:1 1 auto}
+.clubchip svg{flex:none}
+.clubname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clubname small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iconbtn{flex:none}
+.bottomnav button{min-width:0;flex:1 1 0}
+.navlabel{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player{min-width:0;flex-wrap:wrap}
+.player .face{flex:none}
+.player>span{min-width:0;flex:1 1 auto}
+.player .nm,.player .meta{overflow-wrap:anywhere}
+.player .rating{flex:none}
+.attr{grid-template-columns:minmax(72px,118px) minmax(0,1fr) 36px}
+.attr.withbuy{grid-template-columns:minmax(60px,104px) minmax(0,1fr) 38px auto}
+.attr .bar{min-width:0}
+.attr>span:first-child{overflow-wrap:break-word}
+.slot{width:min(27%,96px);min-width:62px}
+.libero-slot{position:relative;transform:none;width:min(168px,100%);min-width:0;display:inline-block}
+.benchchip{max-width:100%;min-width:0;text-align:left}
+.benchchip span{min-width:0;overflow-wrap:anywhere}
+.benchchip svg{flex:none}
+.foreignbar{flex-wrap:wrap;gap:var(--s8)}
+.scoreboard .teams{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:var(--s8)}
+.scoreboard .tn{overflow-wrap:anywhere}
+.scoreboard svg{width:clamp(34px,13vw,52px);height:auto}
+.vs{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:var(--s8)}
+.vs .tn{overflow-wrap:anywhere}
+.vs svg{height:auto}
+.matchbtns{grid-template-columns:repeat(3,minmax(0,1fr))}
+.matchbtns.official{grid-template-columns:minmax(0,1fr)}
+.journal .jl{overflow-wrap:anywhere}
+.eventrow{min-width:0}
+.eventrow>*{min-width:0}
+.eventcd{flex:none}
+.objhead{flex-wrap:wrap}
+.auction .head{flex-wrap:wrap}
+.auction .head>div{min-width:0}
+.auction .head svg{flex:none}
+.kpi .box{min-width:0}
+.kpi .v{font-size:clamp(17px,5.5vw,24px);overflow-wrap:anywhere}
+.sheet{width:min(640px,100%)}
+.player-head-main{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+#toast{max-width:calc(100vw - var(--s21));box-sizing:border-box;overflow-wrap:anywhere}
+.tut-progress span{flex:1 1 0;max-width:34px;min-width:0}
+.tut-btns{flex-wrap:wrap}
+.tut-btns .btn{min-width:0}
+#liveCourt .court-player,#liveCourt .court-sub{transition:transform .45s ease}
+#liveCourt .court-subzone{fill:rgba(201,162,39,.08);stroke:rgba(201,162,39,.45);stroke-width:1.5;stroke-dasharray:5 4}
+#liveCourt .court-sublabel{fill:var(--muted);font-size:10px;font-weight:800;text-anchor:middle;text-transform:uppercase;letter-spacing:.06em}
+#liveCourt .court-sub .body{opacity:.75}
+#liveCourt .court-bench{display:none}
+@media(prefers-reduced-motion:reduce){#liveCourt .court-sub{transition:none}}
+#liveCourt.reduced .court-sub{transition:none}
+
+@media(max-width:639px){
+  .card{padding:var(--s13)}
+  .sheet{padding:var(--s13)}
+  .tut-card{padding:var(--s13)}
+  #tutorialOverlay{padding:0 var(--s8)}
+  .topbar{gap:var(--s5)}
+  #modeBadge{display:none} /* reste visible dans Club > Réglages */
+  .logo{font-size:18px}
+  .logo svg{width:26px;height:auto}
+  #langBtn{margin-left:auto}
+  .iconbtn{padding:var(--s5) var(--s8);font-size:12px}
+  .clubchip{order:5;flex:1 1 100%}
+  .topbar .spacer{display:none}
+  .bottomnav button{font-size:9px;padding:var(--s8) var(--s1) var(--s13);letter-spacing:0}
+  .bottomnav button svg{width:20px;height:20px}
+  .btn{padding:var(--s13)}
+  .btn.sm{padding:var(--s8);font-size:12px}
+  table{font-size:12.5px}
+  th{font-size:10px;padding:var(--s5) var(--s2)}
+  td{padding:var(--s5) var(--s2)}
+  .col-opt{display:none}
+  .eventcd{font-size:16px}
+  .countdown{font-size:clamp(26px,9vw,46px)}
+  .journal{height:240px}
+  .attr{gap:var(--s5);font-size:12px}
+  .attr .buyattr{padding:var(--s3) var(--s5);font-size:11px}
+  .dist label.f>span{font-size:11px;overflow-wrap:anywhere}
+  .dist input{padding:var(--s8) var(--s5)}
+  .feats{gap:var(--s8)}
+  .feat{padding:var(--s8)}
+  .hero{padding:var(--s21) var(--s5) var(--s13)}
+  .player{gap:var(--s8)}
+  .court{max-height:none}
+  .slot{min-width:56px}
+  .slot .chip{padding:var(--s3)}
+  .slot .chip svg{width:28px;height:28px}
+  .scoreboard{padding:var(--s13) var(--s8)}
+  .scoreboard .big{font-size:clamp(36px,12vw,72px)}
+  .matchbtns{gap:var(--s5)}
+  .tut-btns .btn{flex:1 1 30%}
+  input[type=color]{width:48px;flex:none}
+}

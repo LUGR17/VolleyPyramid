@@ -1,0 +1,402 @@
+'use strict';
+/* Audit responsive automatisé — vrai moteur de layout (Chromium headless via
+   CDP, aucun jsdom : jsdom ne fait pas de layout). Sert www/ en local, sème
+   une partie réaliste "pire cas" (noms longs, stats remplies, historique),
+   puis mesure chaque écran à chaque largeur :
+     - documentElement.scrollWidth vs clientWidth (scroll horizontal page)
+     - tout élément visible dépassant le viewport à gauche/droite
+     - tout conteneur à scroll horizontal interne (overflow-x auto/scroll
+       avec scrollWidth > clientWidth) : interdit aussi, les tableaux
+       doivent tenir par colonnes prioritaires, pas par swipe interne.
+   Largeurs : 320 / 360 / 390 / 430 / 768 (tablette) / 1024.
+   Usage : node test/responsive.audit.js [--widths=320,390] [--json]
+   Chromium cherché dans $CHROME_BIN puis chemins usuels ; absent = SKIP
+   explicite (exit 0) pour ne pas casser une CI sans navigateur, les tests
+   CSS/DOM statiques de test/responsive-css.test.js restent le filet. */
+const assert = require('assert');
+const fs = require('fs');
+const http = require('http');
+const os = require('os');
+const path = require('path');
+const { spawn, execFileSync } = require('child_process');
+const game = require('../src/game');
+
+const ROOT = path.join(__dirname, '..');
+const args = process.argv.slice(2);
+const widthsArg = (args.find(a => a.startsWith('--widths=')) || '').slice(9);
+const WIDTHS = widthsArg ? widthsArg.split(',').map(Number) : [320, 360, 390, 430, 768, 1024];
+const JSON_OUT = args.includes('--json');
+
+function findChrome() {
+  const candidates = [process.env.CHROME_BIN, '/opt/meta-chromium/chrome',
+    '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable'];
+  for (const c of candidates) if (c && fs.existsSync(c)) return c;
+  for (const name of ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable']) {
+    try { return execFileSync('which', [name], { encoding: 'utf8' }).trim(); } catch (e) { /* suivant */ }
+  }
+  return null;
+}
+
+/* Partie "pire cas" : noms de clubs longs, stats et historiques remplis pour
+   que tableaux/cartes soient dans leur état le plus large. */
+function seedSave(mutator) {
+  const s = game.createGame({ name: 'Les Aigles Volants de Lyon', country: 'FR', color1: '#c9a227', color2: '#0d1220', jersey: 2 });
+  const longNames = ['Les Panthères Noires de Montpellier', 'Volley Club Olympique de Tourcoing',
+    'Les Renards Argentés de Strasbourg', 'Union Sportive des Albatros de Nantes',
+    'Les Tigres Bondissants de Bordeaux', 'Club Athlétique des Faucons de Lille',
+    'Les Loups Gris de Clermont-Ferrand', 'Association des Dauphins de Marseille',
+    'Les Ours Polaires de Grenoble Alpes'];
+  s.teams.forEach((t, i) => { if (i > 0) t.name = longNames[i - 1]; });
+  s.teams.forEach((t, ti) => {
+    t.teamStats = { aces: 42, blocks: 87, att: 612, attKill: 301, rec: 540, recPos: 388, ptsFor: 1210, ptsAgainst: 1180 };
+    t.squad.forEach((p, pi) => {
+      p.stats = { pts: 180 - pi * 7, aces: 21, blocks: 34, att: 310, attKill: 152, attErr: 41,
+        rec: 290, recPos: 201, recPerf: 96, recErr: 18, digs: 143, sets: 402, assists: 288, serveErr: 27 };
+      if (ti === 0 && pi === 0) p.name = 'Jean-Baptiste Alexandre Maximilien';
+    });
+  });
+  s.finance.history = Array.from({ length: 8 }, (_, i) => ({
+    at: new Date(Date.now() - i * 86400000).toISOString(),
+    label: 'Billetterie championnat journée ' + (18 - i) + ' contre Les Panthères Noires de Montpellier',
+    amount: i % 2 ? -12450 : 18750, balance: 54321 - i * 1000,
+  }));
+  s.journal = Array.from({ length: 6 }, (_, i) => ({
+    at: new Date(Date.now() - i * 3600000).toISOString(), type: 'result',
+    text: 'Championnat — journée ' + (12 - i) + ' : Les Aigles Volants de Lyon 3-2 Les Panthères Noires de Montpellier (25-23 22-25 25-19 21-25 15-12).',
+  }));
+  s.news = ['Les Aigles Volants de Lyon remportent un match en cinq sets contre Les Panthères Noires de Montpellier devant un public record.'];
+  s.lastDaily = new Date().toISOString().slice(0, 10);
+  s.lastSeenAt = new Date().toISOString();
+  if (mutator) mutator(s);
+  return JSON.stringify(s);
+}
+
+function serveWww() {
+  const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css' };
+  const server = http.createServer((req, res) => {
+    const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const file = path.join(ROOT, 'www', urlPath === '/' ? 'index.html' : urlPath);
+    fs.readFile(file, (err, body) => {
+      if (err) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
+      res.end(body);
+    });
+  });
+  return new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(server)));
+}
+
+/* --- mini client CDP --- */
+class CDP {
+  constructor(ws) {
+    this.ws = ws; this.id = 0; this.pending = new Map(); this.listeners = new Map();
+    ws.addEventListener('message', ev => {
+      const msg = JSON.parse(ev.data);
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) reject(new Error(msg.error.message)); else resolve(msg.result);
+      } else if (msg.method && this.listeners.has(msg.method)) {
+        this.listeners.get(msg.method).forEach(fn => fn(msg.params));
+      }
+    });
+  }
+  send(method, params) {
+    const id = ++this.id;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params: params || {} }));
+    });
+  }
+  on(method, fn) {
+    if (!this.listeners.has(method)) this.listeners.set(method, []);
+    this.listeners.get(method).push(fn);
+  }
+  async eval(expression) {
+    const r = await this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error('eval: ' + (r.exceptionDetails.exception && r.exceptionDetails.exception.description || r.exceptionDetails.text));
+    return r.result.value;
+  }
+  async waitFor(expression, label, timeoutMs) {
+    const deadline = Date.now() + (timeoutMs || 8000);
+    while (Date.now() < deadline) {
+      try { if (await this.eval(expression)) return; } catch (e) { /* page en transition */ }
+      await new Promise(r => setTimeout(r, 60));
+    }
+    throw new Error('timeout audit: ' + label);
+  }
+}
+
+const MEASURE = `(() => {
+  const de = document.documentElement;
+  /* clientWidth = largeur visible réelle ; innerWidth s'élargit quand le
+     contenu déborde (c'est le bug rapporté : swipe gauche-droite). */
+  const iw = de.clientWidth;
+  const offenders = [], innerScroll = [];
+  const desc = el => {
+    let s = el.tagName.toLowerCase();
+    if (el.id) s += '#' + el.id;
+    if (el.className && typeof el.className === 'string' && el.className.trim())
+      s += '.' + el.className.trim().split(/\\s+/).slice(0, 3).join('.');
+    const txt = (el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 40);
+    return s + (txt ? ' "' + txt + '"' : '');
+  };
+  document.querySelectorAll('body *').forEach(el => {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return;
+    if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 1)
+      innerScroll.push(desc(el) + ' scrollW=' + el.scrollWidth + ' clientW=' + el.clientWidth);
+    if (r.left < -0.6 || r.right > iw + 0.6)
+      offenders.push(desc(el) + ' [' + Math.round(r.left) + '..' + Math.round(r.right) + '] vs ' + iw);
+  });
+  return {
+    innerWidth: iw, clientWidth: de.clientWidth, scrollWidth: de.scrollWidth,
+    bodyScrollWidth: document.body ? document.body.scrollWidth : 0,
+    offenders: offenders.slice(0, 8), innerScroll: innerScroll.slice(0, 8),
+  };
+})()`;
+
+async function main() {
+  const chrome = findChrome();
+  if (!chrome) {
+    console.log('AUDIT RESPONSIVE : SKIP (aucun Chromium trouvé, $CHROME_BIN non défini)');
+    return;
+  }
+  const server = await serveWww();
+  const base = 'file://' + path.join(ROOT, 'www', 'index.html'); /* file:// : le Chromium VM bloque 127.0.0.1 (local-network checks) */
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'vp-audit-'));
+  const chromeArgs = ['--headless=new', '--disable-gpu', '--no-sandbox',
+    '--disable-dev-shm-usage',
+    '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+    '--window-size=430,900', 'about:blank'];
+  /* Le Chromium de la VM (/opt/meta-chromium) exige une policy WebGL signée
+     pour démarrer ; l'audit ne charge que du 127.0.0.1 sans WebGL, une
+     policy minimale suffit. Les Chromium standard ignorent ces switches
+     inconnus, on ne les passe donc qu'à celui-ci. */
+  if (chrome.includes('meta-chromium')) {
+    const crypto = require('crypto');
+    const policy = 'hatch-webgl-allowed-domains-v1\nexample.com\n';
+    const policyFile = path.join(profile, 'webgl-policy.txt');
+    fs.writeFileSync(policyFile, policy);
+    const sha = crypto.createHash('sha256').update(policy).digest('hex');
+    chromeArgs.splice(4, 0, `--hatch-webgl-allowed-domains-file=${policyFile}`,
+      `--hatch-webgl-allowed-domains-sha256=${sha}`);
+  }
+  const proc = spawn(chrome, chromeArgs, { stdio: ['ignore', 'pipe', 'pipe'] });
+  const results = [];
+  try {
+    /* Port DevTools écrit dans le profil */
+    let port = null;
+    for (let i = 0; i < 100 && !port; i++) {
+      const f = path.join(profile, 'DevToolsActivePort');
+      if (fs.existsSync(f)) port = Number(fs.readFileSync(f, 'utf8').split('\n')[0]);
+      else await new Promise(r => setTimeout(r, 100));
+    }
+    assert.ok(port, 'port DevTools introuvable');
+    const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+    const page = targets.find(t => t.type === 'page');
+    const ws = new WebSocket(page.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => { ws.addEventListener('open', resolve); ws.addEventListener('error', reject); });
+    const cdp = new CDP(ws);
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    cdp.on('Page.javascriptDialogOpening', () => cdp.send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {}));
+
+    const measure = async (width, screen) => {
+      await new Promise(r => setTimeout(r, 120));
+      const m = await cdp.eval(MEASURE);
+      const bad = m.scrollWidth > m.clientWidth + 1 || m.bodyScrollWidth > m.clientWidth + 1
+        || m.offenders.length > 0 || m.innerScroll.length > 0;
+      results.push({ width, screen, ...m, ok: !bad });
+      return m;
+    };
+    const setWidth = async width => {
+      await cdp.send('Emulation.setDeviceMetricsOverride',
+        { width, height: width >= 768 ? 1024 : 844, deviceScaleFactor: 1, mobile: width < 768 });
+    };
+    const goto = async (seedScript) => {
+      /* URL unique : attendre le commit de CETTE navigation, pas l'ancienne
+         page (dont la boucle de match pourrait réécrire la sauvegarde). */
+      const url = base + '?audit=' + Date.now() + Math.random();
+      await cdp.send('Page.navigate', { url });
+      await cdp.waitFor(`location.href === ${JSON.stringify(url)} && document.readyState === 'complete'`, 'chargement');
+      if (seedScript) {
+        /* Après le seed, geler les écritures de l'ancienne page jusqu'au
+           reload : sa boucle officielle/watcher ne doit pas écraser le seed. */
+        await cdp.eval(seedScript + '; Storage.prototype.setItem = function () {};');
+        await cdp.send('Page.reload', { ignoreCache: true });
+        await cdp.waitFor(`document.readyState === 'complete'`, 'rechargement');
+      }
+    };
+    const click = sel => cdp.eval(`(() => { const el = document.querySelector(${JSON.stringify(sel)});
+      if (!el) return false; el.click(); return true; })()`);
+    const clickTab = tab => cdp.eval(`(() => { const b = [...document.querySelectorAll('.bottomnav button')]
+      .find(x => x.dataset.tab === ${JSON.stringify(tab)}); if (!b) return false; b.click(); return true; })()`);
+
+    const saveNormal = seedSave();
+    const saveAbsence = seedSave(s => {
+      s.lastSeenAt = new Date(Date.now() - 2 * 86400000).toISOString();
+      s.lastDaily = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    });
+    const saveOfficialLive = seedSave(s => {
+      s.nextKickoff = new Date(Date.now() - 90 * 1000).toISOString();
+    });
+    const saveReplay = seedSave(s => {
+      s.nextKickoff = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+      game.syncOfficialMatches(s, Date.now()); /* terminé pendant l'absence */
+    });
+
+    for (const width of WIDTHS) {
+      await setWidth(width);
+      /* 1. Création de club, 3 étapes */
+      await goto(`localStorage.clear(); localStorage.setItem('vp-lang','fr');`);
+      await cdp.waitFor(`!!document.querySelector('#ccCountry')`, 'création étape 1');
+      await measure(width, 'create-1');
+      await click('#ccNext');
+      await cdp.waitFor(`!!document.querySelector('#ccName')`, 'création étape 2');
+      await cdp.eval(`document.querySelector('#ccName').value = 'Les Aigles Volants de Lyon'`);
+      await measure(width, 'create-2');
+      await click('#ccNext');
+      await cdp.waitFor(`!!document.querySelector('#ccCreate')`, 'création étape 3');
+      await measure(width, 'create-3');
+
+      /* 2. Partie + modale absence + 7 onglets + fiche joueur */
+      await goto(`localStorage.clear(); localStorage.setItem('vp-lang','fr');
+        localStorage.setItem('vp-save-v1', ${JSON.stringify(saveAbsence)});
+        localStorage.setItem('vp-onboarding-v1', JSON.stringify({done:true}));`);
+      await cdp.waitFor(`!!document.querySelector('#absenceOverlay') || !!document.querySelector('#upcomingCard')`, 'accueil/absence');
+      if (await cdp.eval(`!!document.querySelector('#absenceOverlay')`)) {
+        await measure(width, 'absence-modal');
+        await click('#absenceClose');
+        await cdp.waitFor(`!document.querySelector('#absenceOverlay')`, 'absence fermée');
+      }
+      for (const tab of ['match', 'squad', 'tactics', 'league', 'comps', 'market', 'club']) {
+        assert.ok(await clickTab(tab), 'onglet ' + tab);
+        await cdp.waitFor(`!!document.querySelector('#view .card')`, 'vue ' + tab);
+        await measure(width, 'tab-' + tab);
+        if (tab === 'squad') {
+          await cdp.eval(`document.querySelector('#view .player').click()`);
+          await cdp.waitFor(`!!document.querySelector('.overlay .sheet')`, 'fiche joueur');
+          await measure(width, 'player-modal');
+          await click('#closeSheet');
+        }
+      }
+
+      /* 3. Tutoriel, chaque étape */
+      await goto(`localStorage.clear(); localStorage.setItem('vp-lang','fr');
+        localStorage.setItem('vp-save-v1', ${JSON.stringify(saveNormal)});
+        localStorage.setItem('vp-onboarding-v1', JSON.stringify({done:false, step:0}));`);
+      await cdp.waitFor(`!!document.querySelector('#tutorialOverlay .tut-card')`, 'tutoriel');
+      for (let step = 0; step < 7; step++) {
+        await measure(width, 'tutorial-' + (step + 1));
+        if (step < 6) {
+          await click('#tutNext');
+          await new Promise(r => setTimeout(r, 150));
+        }
+      }
+      await click('#tutSkip');
+      await cdp.waitFor(`!document.querySelector('#tutorialOverlay')`, 'tutoriel fermé');
+
+      /* 4. Amical en direct + panneau tactique + bilan */
+      await clickTab('match');
+      await cdp.waitFor(`!!document.querySelector('#playFriendly')`, 'bouton amical');
+      await click('#playFriendly');
+      await cdp.waitFor(`!!document.querySelector('#liveCourt')`, 'terrain amical');
+      await new Promise(r => setTimeout(r, 900));
+      await measure(width, 'friendly-live');
+      await click('#mtBtn');
+      await cdp.waitFor(`!!document.querySelector('#matchTacticsPanel')`, 'panneau tactique');
+      await measure(width, 'friendly-tactics');
+      await cdp.eval(`window.confirm = () => true`);
+      await click('#skipBtn');
+      await cdp.waitFor(`!!document.querySelector('#backBtn')`, 'bilan amical');
+      await measure(width, 'friendly-report');
+      await click('#backBtn');
+      await cdp.waitFor(`!!document.querySelector('#playFriendly')`, 'retour accueil');
+
+      /* 5. Officiel en direct (coup d'envoi passé de 90 s) : démarrage auto
+            attendu ; à défaut bouton Jouer. Aucun avance rapide / passer. */
+      await goto(`localStorage.clear(); localStorage.setItem('vp-lang','fr');
+        localStorage.setItem('vp-save-v1', ${JSON.stringify(saveOfficialLive)});
+        localStorage.setItem('vp-onboarding-v1', JSON.stringify({done:true}));`);
+      await cdp.waitFor(`!!document.querySelector('#liveCourt') || !!document.querySelector('#playLeague')
+        || !!document.querySelector('[data-play-type="league"]')`, 'officiel prêt');
+      if (!await cdp.eval(`!!document.querySelector('#liveCourt')`)) {
+        await cdp.eval(`(document.querySelector('#playLeague') ||
+          document.querySelector('[data-play-type="league"]')).click()`);
+        await cdp.waitFor(`!!document.querySelector('#liveCourt')`, 'terrain officiel');
+      }
+      await new Promise(r => setTimeout(r, 600));
+      const officialControls = await cdp.eval(`({ fast: !!document.querySelector('#fastBtn'),
+        skip: !!document.querySelector('#skipBtn'), tactics: !!document.querySelector('#mtBtn'),
+        courtPlayers: document.querySelectorAll('.court-player').length,
+        courtSubs: document.querySelectorAll('.court-sub').length })`);
+      const m = await measure(width, 'official-live');
+      m.officialControls = officialControls;
+      results[results.length - 1].officialControls = officialControls;
+      assert.strictEqual(officialControls.fast, false, 'officiel : pas d\'avance rapide');
+      assert.strictEqual(officialControls.skip, false, 'officiel : pas de passage');
+      assert.strictEqual(officialControls.courtPlayers, 12, 'officiel : 6+6 sur le terrain');
+      assert.strictEqual(officialControls.courtSubs, 2, 'officiel : 1 remplaçant par équipe');
+
+      /* 6. Replay officiel terminé : consultable, bilan, aucune tactique */
+      await goto(`localStorage.clear(); localStorage.setItem('vp-lang','fr');
+        localStorage.setItem('vp-save-v1', ${JSON.stringify(saveReplay)});
+        localStorage.setItem('vp-onboarding-v1', JSON.stringify({done:true}));`);
+      await cdp.waitFor(`!!document.querySelector('[data-local-replay]')`, 'carte replays');
+      await cdp.eval(`document.querySelector('[data-local-replay]').click()`);
+      await cdp.waitFor(`!!document.querySelector('#liveCourt') && !!document.querySelector('#replayEndBtn')`, 'replay en lecture');
+      await new Promise(r => setTimeout(r, 500));
+      const replayControls = await cdp.eval(`({ tactics: !!document.querySelector('#mtBtn'),
+        courtPlayers: document.querySelectorAll('.court-player').length })`);
+      assert.strictEqual(replayControls.tactics, false, 'replay : aucune tactique modifiable');
+      assert.strictEqual(replayControls.courtPlayers, 12, 'replay : 6+6 sur le terrain');
+      await measure(width, 'replay-live');
+      await click('#replayEndBtn');
+      await cdp.waitFor(`!!document.querySelector('#backBtn')`, 'bilan replay');
+      await measure(width, 'replay-report');
+    }
+
+    /* 6. EN à 320 : libellés parfois plus longs */
+    await setWidth(320);
+    await goto(`localStorage.clear(); localStorage.setItem('vp-lang','en');
+      localStorage.setItem('vp-save-v1', ${JSON.stringify(saveNormal)});
+      localStorage.setItem('vp-onboarding-v1', JSON.stringify({done:true}));`);
+    await cdp.waitFor(`!!document.querySelector('#upcomingCard')`, 'accueil EN');
+    for (const tab of ['match', 'tactics', 'market', 'club']) {
+      await clickTab(tab);
+      await cdp.waitFor(`!!document.querySelector('#view .card')`, 'vue EN ' + tab);
+      await measure(320, 'en-tab-' + tab);
+    }
+    ws.close();
+  } finally {
+    proc.kill('SIGKILL');
+    server.close();
+    fs.rmSync(profile, { recursive: true, force: true });
+  }
+
+  const failures = results.filter(r => !r.ok);
+  if (JSON_OUT) console.log(JSON.stringify(results, null, 1));
+  const byWidth = {};
+  for (const r of results) {
+    byWidth[r.width] = byWidth[r.width] || { n: 0, ok: 0, maxScroll: 0 };
+    byWidth[r.width].n++; if (r.ok) byWidth[r.width].ok++;
+    byWidth[r.width].maxScroll = Math.max(byWidth[r.width].maxScroll, r.scrollWidth - r.clientWidth);
+  }
+  for (const w of Object.keys(byWidth).sort((a, b) => a - b))
+    console.log(`responsive ${w}px : ${byWidth[w].ok}/${byWidth[w].n} écrans sans scroll horizontal (dépassement page max ${byWidth[w].maxScroll}px)`);
+  for (const f of failures) {
+    console.log(`  ÉCHEC ${f.width}px ${f.screen} : scrollW=${f.scrollWidth} clientW=${f.clientWidth} bodyScrollW=${f.bodyScrollWidth}`);
+    f.offenders.forEach(o => console.log('    dépasse: ' + o));
+    f.innerScroll.forEach(o => console.log('    scroll interne: ' + o));
+  }
+  const official = results.filter(r => r.screen === 'official-live');
+  for (const o of official)
+    console.log(`officiel ${o.width}px : contrôles ${JSON.stringify(o.officialControls)}`);
+  assert.strictEqual(failures.length, 0, failures.length + ' écran(s) avec scroll horizontal');
+  console.log(`AUDIT RESPONSIVE : OK (${results.length} mesures, largeurs ${WIDTHS.join('/')})`);
+}
+
+main().catch(e => { console.error(e); process.exit(1); });

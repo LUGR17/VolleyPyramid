@@ -20,7 +20,7 @@ fr:{
   tabMatch:"Match", tabSquad:"Effectif", tabTactics:"Tactique", tabLeague:"Ligue", tabMarket:"Marché", tabClub:"Club",
   season:"Saison", matchday:"Journée", division:"Division", group:"Poule",
   nextMatch:"Prochain match de ligue", kickoffIn:"Coup d'envoi dans", kickoffAt:"Coup d'envoi à 19h UTC (20h en France)",
-  leagueReady:"Ton match de ligue est prêt !", playLeague:"Jouer le match de ligue",
+  leagueReady:"Match de ligue en direct, en simultané avec toute la poule !", playLeague:"Rejoindre le direct",
   friendly:"Match amical", friendlyD:"Un amical instantané contre un club bot, à tout moment, sans enjeu de classement.",
   playFriendly:"Jouer un amical", standings:"Classement", news:"Actualités", noNews:"Aucune actualité pour le moment.",
   calendar:"Calendrier", pos:"Pos", team:"Équipe", pts:"Pts", w:"V", l:"D", sets:"Sets",
@@ -32,7 +32,7 @@ fr:{
   a_blockRead:"Lecture bloc", a_blockTime:"Timing bloc", a_endurance:"Endurance", a_composure:"Sang-froid",
   st_pts:"Points", st_aces:"Aces", st_blocks:"Blocs", st_attPct:"% attaque", st_recPct:"% réception",
   st_assists:"Passes déc.", st_digs:"Défenses", st_kills:"Attaques gagnantes",
-  tacticsTitle:"Feuille de match", tacticsHelp:"Glisse-dépose les joueurs sur le terrain, ou touche un joueur puis une position. Le libéro se place à part.",
+  tacticsTitle:"Feuille de match", tacticsHelp:"Glisse-dépose les joueurs sur le terrain, ou touche un joueur puis une position. Le libéro se place à part : en match, il remplace le central arrière selon la rotation.",
   libero:"Libéro", bench:"Banc", system:"Système", assistant:"Assistant auto", saveTactics:"Enregistrer la tactique",
   saved:"Tactique enregistrée", foreigners:"Étrangers sur le terrain", foreignersMax:"maximum 3 (libéro inclus)",
   foreignersOver:"Trop d'étrangers : 3 maximum sur le terrain, libéro inclus.",
@@ -64,7 +64,7 @@ fr:{
   applySettings:"Appliquer les réglages", settings:"Réglages en direct",
   errGeneric:"Une erreur est survenue. Réessaie.", errNet:"Erreur locale.",
   you:"(toi)", free:"Libre", vs:"contre", home:"Domicile", away:"Extérieur",
-  tabComps:"Coupes", upcoming:"Prochains rendez-vous", playNow2:"Jouer maintenant", dueNow:"C'est l'heure !",
+  tabComps:"Coupes", upcoming:"Prochains rendez-vous", playNow2:"Rejoindre le direct", dueNow:"C'est l'heure !",
   evLeague:"Championnat", evCup:"Coupe nationale", evCont1:"Ligue continentale (élite)", evCont2:"Coupe continentale", evPlayoff:"Barrage", evFriendly:"Amical",
   objectives:"Objectifs", objDaily:"Quotidiens", objWeekly:"Hebdomadaires", loginStreak:"Série de connexion", days:"jour(s)",
   dailyReward:"Récompense quotidienne", creditsWord:"crédits", objDone:"Réussi",
@@ -73,13 +73,13 @@ fr:{
   absenceTitle:"Pendant ton absence", absenceSince:"Depuis le", absenceClose:"Compris",
   cupTitle:"Coupe nationale", cupRound:"Tour actuel", cupAlive:"Toujours en lice", cupOut:"Éliminé en", cupChampion:"Vainqueur",
   opponent:"Adversaire", level:"Niveau", kickoff:"Coup d'envoi", schedule:"Calendrier des tours", myResults:"Ton parcours",
-  otherResults:"Autres résultats du tour", playCup:"Jouer le match de coupe", notQualified:"Non qualifié cette saison",
+  otherResults:"Autres résultats du tour", playCup:"Rejoindre le direct", notQualified:"Non qualifié cette saison",
   contTitle:"Compétitions continentales", contGroup:"Poule", contStage:"Étape", pointsEarned:"Points coefficient gagnés",
-  playCont:"Jouer le match continental", contQualifyHow:"Qualification : places de ton pays au coefficient continental (D1, vainqueur/finaliste de coupe…). Matchs à 16h UTC.",
+  playCont:"Rejoindre le direct", contQualifyHow:"Qualification : places de ton pays au coefficient continental (D1, vainqueur/finaliste de coupe…). Matchs à 16h UTC.",
   coefTitle:"Coefficient des pays", coefContinent:"Continent", rank:"Rang", coefficient:"Coefficient",
   placesElite:"Places élite", placesCup2:"Places coupe 2", coefHistory:"Historique de ton pays", contChampions:"Champions continentaux",
   seasonWord:"Saison", playoffTitle:"Barrages", playoffPromotion:"Barrage de montée", playoffMaintien:"Barrage de maintien",
-  playPlayoff:"Jouer le barrage", noPlayoff:"Aucun barrage cette saison (2e = montée, 7e = maintien, selon la division).",
+  playPlayoff:"Rejoindre le direct", noPlayoff:"Aucun barrage cette saison (2e = montée, 7e = maintien, selon la division).",
   intersaison:"Intersaison", seasonOutcome:"Bilan de la saison de ligue", finishedPos:"Place finale",
   trophies:"Trophées", noTrophy:"Aucun trophée pour l'instant. À toi de remplir l'armoire !",
   records:"Records", managerCareer:"Carrière du manager", bestPos:"Meilleure place en ligue", mostWins:"Victoires max / saison",
@@ -132,8 +132,8 @@ fr:{
   createOnlineClub:"Créer un nouveau club en ligne", stayLocal:"Continuer en local (partie séparée)",
   offlineTitle:"Serveur injoignable", offlineD:"Ton compte en ligne existe, mais le serveur ne répond pas. Pour éviter toute divergence, le jeu ne bascule pas tout seul sur la partie locale.",
   retry:"Réessayer", serverOffline:"Serveur injoignable : partie en ligne en pause",
-  replayTitle:"Résultats officiels", replayBtn:"Revoir le match",
-  replayNote:"Match simulé par le serveur à l'heure dite avec ta tactique en place : le replay ne change pas le résultat.",
+  replayTitle:"Résultats officiels", replayBtn:"Revoir le match", replayLocalTitle:"Replays officiels", replayLocalNote:"Matchs officiels terminés : résultat figé, replay consultable, aucune modification possible.", officialLiveNote:"Temps réel : toutes les équipes jouent en simultané, aucune avance rapide ni passage possible. Bouton Tactique : réglages et changements appliqués au prochain point. Ferme et rouvre l'app, tu reprends à l'heure réelle.", officialJoin:"Rejoindre le direct officiel", replayPause:"Pause", replayPlay:"Lecture", replayEnd:"Aller au bilan", subZone:"Rempl.", liberoNote:"Le libéro remplace le central en ligne arrière selon la rotation (jamais 7 sur le terrain) : le central sort en zone de remplacement et revient quand il repasse devant.",
+  replayNote:"Résultat officiel figé : le replay ne change pas le résultat.",
   humansInGroup:"Managers humains dans ta poule", accountNoClub:"Ton compte n'a pas encore de club en ligne.",
   loginFirst:"Connecte-toi ou crée un compte pour rejoindre le monde partagé, ou continue en local.",
   step:"Étape", next:"Suivant", back:"Retour", skipTutorial:"Passer le tutoriel", finishTutorial:"Terminer",
@@ -168,7 +168,7 @@ en:{
   tabMatch:"Match", tabSquad:"Squad", tabTactics:"Tactics", tabLeague:"League", tabMarket:"Market", tabClub:"Club",
   season:"Season", matchday:"Matchday", division:"Division", group:"Group",
   nextMatch:"Next league match", kickoffIn:"Kick-off in", kickoffAt:"Kick-off at 19:00 UTC",
-  leagueReady:"Your league match is ready!", playLeague:"Play the league match",
+  leagueReady:"League match live, simultaneous with the whole group!", playLeague:"Join live",
   friendly:"Friendly match", friendlyD:"An instant friendly against a bot club, any time, with nothing at stake.",
   playFriendly:"Play a friendly", standings:"Standings", news:"News", noNews:"No news yet.",
   calendar:"Fixtures", pos:"Pos", team:"Team", pts:"Pts", w:"W", l:"L", sets:"Sets",
@@ -180,7 +180,7 @@ en:{
   a_blockRead:"Block reading", a_blockTime:"Block timing", a_endurance:"Endurance", a_composure:"Composure",
   st_pts:"Points", st_aces:"Aces", st_blocks:"Blocks", st_attPct:"Attack %", st_recPct:"Reception %",
   st_assists:"Assists", st_digs:"Digs", st_kills:"Kills",
-  tacticsTitle:"Team sheet", tacticsHelp:"Drag and drop players onto the court, or tap a player then a position. The libero sits apart.",
+  tacticsTitle:"Team sheet", tacticsHelp:"Drag and drop players onto the court, or tap a player then a position. The libero sits apart: in matches he replaces the back-row middle by rotation.",
   libero:"Libero", bench:"Bench", system:"System", assistant:"Auto assistant", saveTactics:"Save tactics",
   saved:"Tactics saved", foreigners:"Foreigners on court", foreignersMax:"maximum 3 (libero included)",
   foreignersOver:"Too many foreigners: maximum 3 on court, libero included.",
@@ -212,7 +212,7 @@ en:{
   applySettings:"Apply settings", settings:"Live settings",
   errGeneric:"Something went wrong. Try again.", errNet:"Local error.",
   you:"(you)", free:"Free agent", vs:"vs", home:"Home", away:"Away",
-  tabComps:"Cups", upcoming:"Upcoming fixtures", playNow2:"Play now", dueNow:"It's time!",
+  tabComps:"Cups", upcoming:"Upcoming fixtures", playNow2:"Join live", dueNow:"It's time!",
   evLeague:"League", evCup:"National cup", evCont1:"Continental League (elite)", evCont2:"Continental Cup", evPlayoff:"Play-off", evFriendly:"Friendly",
   objectives:"Objectives", objDaily:"Daily", objWeekly:"Weekly", loginStreak:"Login streak", days:"day(s)",
   dailyReward:"Daily reward", creditsWord:"credits", objDone:"Done",
@@ -221,13 +221,13 @@ en:{
   absenceTitle:"While you were away", absenceSince:"Since", absenceClose:"Got it",
   cupTitle:"National cup", cupRound:"Current round", cupAlive:"Still in the cup", cupOut:"Knocked out in", cupChampion:"Winners",
   opponent:"Opponent", level:"Level", kickoff:"Kick-off", schedule:"Round schedule", myResults:"Your run",
-  otherResults:"Other results this round", playCup:"Play the cup match", notQualified:"Not qualified this season",
+  otherResults:"Other results this round", playCup:"Join live", notQualified:"Not qualified this season",
   contTitle:"Continental competitions", contGroup:"Group", contStage:"Stage", pointsEarned:"Coefficient points earned",
-  playCont:"Play the continental match", contQualifyHow:"Qualification: your country's continental coefficient places (D1, cup winners/finalists…). Matches at 16:00 UTC.",
+  playCont:"Join live", contQualifyHow:"Qualification: your country's continental coefficient places (D1, cup winners/finalists…). Matches at 16:00 UTC.",
   coefTitle:"Country coefficients", coefContinent:"Continent", rank:"Rank", coefficient:"Coefficient",
   placesElite:"Elite places", placesCup2:"Cup 2 places", coefHistory:"Your country's history", contChampions:"Continental champions",
   seasonWord:"Season", playoffTitle:"Play-offs", playoffPromotion:"Promotion play-off", playoffMaintien:"Relegation play-off",
-  playPlayoff:"Play the play-off", noPlayoff:"No play-off this season (2nd = promotion, 7th = relegation play-off, division permitting).",
+  playPlayoff:"Join live", noPlayoff:"No play-off this season (2nd = promotion, 7th = relegation play-off, division permitting).",
   intersaison:"Off-season", seasonOutcome:"League season summary", finishedPos:"Final position",
   trophies:"Trophies", noTrophy:"No trophies yet. Time to fill the cabinet!",
   records:"Records", managerCareer:"Manager career", bestPos:"Best league finish", mostWins:"Most wins in a season",
@@ -280,8 +280,8 @@ en:{
   createOnlineClub:"Create a new online club", stayLocal:"Continue locally (separate game)",
   offlineTitle:"Server unreachable", offlineD:"Your online account exists, but the server is not responding. To avoid any divergence, the game does not silently switch to the local game.",
   retry:"Retry", serverOffline:"Server unreachable: online game paused",
-  replayTitle:"Official results", replayBtn:"Watch the match",
-  replayNote:"Match simulated by the server at kick-off time with your tactics in place: the replay does not change the result.",
+  replayTitle:"Official results", replayBtn:"Watch the match", replayLocalTitle:"Official replays", replayLocalNote:"Finished official matches: result locked, replay viewable, no changes possible.", officialLiveNote:"Real time: every team plays simultaneously, no fast-forward or skipping. Tactics button: settings and subs apply from the next point. Close and reopen the app and you resume at the real clock.", officialJoin:"Join the official live match", replayPause:"Pause", replayPlay:"Play", replayEnd:"Go to report", subZone:"Sub", liberoNote:"The libero replaces the back-row middle blocker by rotation (never 7 on court): the middle waits in the substitution zone and returns when he rotates to the front.",
+  replayNote:"Official result locked: the replay does not change the result.",
   humansInGroup:"Human managers in your group", accountNoClub:"Your account has no online club yet.",
   loginFirst:"Log in or create an account to join the shared world, or continue locally.",
   step:"Step", next:"Next", back:"Back", skipTutorial:"Skip tutorial", finishTutorial:"Finish",
@@ -545,7 +545,9 @@ const EVENT_UTC_HOUR = {league:'19h00 UTC', cup:'13h00 UTC', continental1:'16h00
    moment (fin de l'onboarding ou bouton dans les réglages), jamais au boot.
    Programmation : 30 min avant chaque coup d'envoi de upcomingEvents
    (coupe 13h, continental 16h, ligue 19h, barrage 13h UTC) ; les anciens
-   rappels à nous sont annulés avant reprogrammation (plage d'ids réservée). */
+   rappels à nous sont annulés avant reprogrammation (plage d'ids réservée).
+   Alarmes NON exactes (isExactNotification:false, allowWhileIdle:false) :
+   aucune permission d'alarme exacte demandée, rappel approximatif assumé. */
 const NOTIF_ID_BASE = 770000000, NOTIF_ID_RANGE = 1000000;
 let notifState = {supported: false, permission: 'unknown', scheduled: 0};
 let notifLastSchedule = 0;
@@ -601,7 +603,9 @@ async function scheduleNotifications(opts){
     if (plan.length){
       await plugin.schedule({notifications: plan.map(n => ({
         id: n.id, title: n.title, body: n.body,
-        schedule: {at: new Date(n.at)}, extra: {type: n.type, kickoff: n.kickoff},
+        isExactNotification: false, isExactMandatory: false,
+        schedule: {at: new Date(n.at), allowWhileIdle: false},
+        extra: {type: n.type, kickoff: n.kickoff},
       }))});
     }
     notifState.scheduled = plan.length;
@@ -746,7 +750,7 @@ function topbarHTML(){
     <div class="logo">${logoSVG}<span>Volley <em>Pyramid</em></span></div>
     ${modeBadgeHTML()}
     <div class="spacer"></div>
-    ${club ? `<div class="clubchip">${jerseySVG(club.color1, club.color2, club.jersey, 34)}<span>${esc(club.name)}<small>${esc(countryName(club.country))} · D${club.division} · ${t('group')} ${club.group}</small></span></div>` : ''}
+    ${club ? `<div class="clubchip">${jerseySVG(club.color1, club.color2, club.jersey, 34)}<span class="clubname">${esc(club.name)}<small>${esc(countryName(club.country))} · D${club.division} · ${t('group')} ${club.group}</small></span></div>` : ''}
     <button class="iconbtn" id="langBtn" aria-label="Language">${lang === 'fr' ? 'EN' : 'FR'}</button>
     ${user ? `<button class="iconbtn" id="logoutBtn">${appMode === 'online' || accountUser ? t('accountLogout') : t('logout')}</button>` : ''}
   </div>`;
@@ -1044,11 +1048,29 @@ const TABS = [
   ['market','tabMarket','<path d="M4 7h16l-1.5 9h-13zM8 7a4 4 0 0 1 8 0"/>'],
   ['club','tabClub','<path d="M12 3l8 4v5c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7z"/>']
 ];
+const OFFICIAL_TYPES_UI = ['league','cup','continental1','continental2','playoff'];
+const isOfficialMatch = m => !!m && (m.official || OFFICIAL_TYPES_UI.includes(m.type));
+/* Direct officiel courant, local (state.liveMatch) ou en ligne
+   (state.online.liveOfficial.match, aussi exposé en state.liveMatch). */
+function liveOfficialMatch(){
+  if (!state) return null;
+  const online = state.online && state.online.liveOfficial && state.online.liveOfficial.match;
+  const m = online || (isOfficialMatch(state.liveMatch) ? state.liveMatch : null);
+  return m && !m.done ? m : null;
+}
+function maybeEnterOfficial(){
+  if (match || tut.active || !state) return false;
+  const m = liveOfficialMatch();
+  if (!m) return false;
+  enterMatch(m, true);
+  return true;
+}
 function renderGame(){
+  if (maybeEnterOfficial()) return;
   $('#app').className = '';
   $('#app').innerHTML = `${topbarHTML()}<main id="view"></main>
   <nav class="bottomnav">${TABS.map(([id, key, icon]) =>
-    `<button data-tab="${id}" class="${tab === id ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${icon}</svg>${t(key)}</button>`).join('')}
+    `<button data-tab="${id}" class="${tab === id ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${icon}</svg><span class="navlabel">${t(key)}</span></button>`).join('')}
   </nav>`;
   bindTopbar();
   $$('.bottomnav button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
@@ -1058,14 +1080,14 @@ function renderGame(){
 }
 function standingsTable(rows, highlightMe){
   if (!rows || !rows.length) return `<div class="empty">${t('noNews')}</div>`;
-  return `<div style="overflow-x:auto"><table>
-    <tr><th>${t('pos')}</th><th>${t('team')}</th><th>${t('pts')}</th><th>${t('w')}</th><th>${t('l')}</th><th>${t('sets')}</th></tr>
+  return `<div class="tablewrap"><table>
+    <tr><th>${t('pos')}</th><th>${t('team')}</th><th>${t('pts')}</th><th class="col-opt">${t('w')}</th><th class="col-opt">${t('l')}</th><th>${t('sets')}</th></tr>
     ${rows.map((r, i) => {
       const pos = r.pos || i + 1;
       const cls = [highlightMe && r.me ? 'me' : '', pos >= 9 ? 'releg' : '', pos <= 2 ? 'promo' : ''].join(' ');
       return `<tr class="${cls}"><td>${pos}</td>
         <td><span class="teamcell">${jerseySVG(r.color1, r.color2, r.jersey, 24)}<span>${esc(r.name)}${r.me ? ' <span class="gold">' + t('you') + '</span>' : ''}</span></span></td>
-        <td><strong>${r.pts}</strong></td><td>${r.w}</td><td>${r.l}</td><td>${r.setsW}–${r.setsL}</td></tr>`;
+        <td><strong>${r.pts}</strong></td><td class="col-opt">${r.w}</td><td class="col-opt">${r.l}</td><td>${r.setsW}–${r.setsL}</td></tr>`;
     }).join('')}
   </table></div>`;
 }
@@ -1177,22 +1199,31 @@ function viewMatch(){
     </div>`;
   }
   const online = state.online || null;
-  const pendingReplays = online ? (online.replays || []).filter(r => !r.watched) : [];
+  /* Replays unifiés local/en ligne : state.replays, détail /api/replay. */
+  const localReplays = (state.replays && state.replays.length) ? state.replays
+    : (online ? (online.replays || []).map(r => ({
+        ...r, home: {name: r.home}, away: {name: r.away}, kickoffAt: r.kickoffAt || r.at,
+      })) : []);
+  const liveOfficial = liveOfficialMatch();
   $('#view').innerHTML = `
   ${online ? `<div class="card" id="onlineCard"><h2>${t('modeOnline')} · ${t('season')} ${online.world.season}</h2>
     <p class="muted small">${t('sourceOnline')}</p>
     <p class="small" style="margin-top:var(--s8)">${t('humansInGroup')} : ${online.groupHumans.map(h => esc(h.club) + ' (' + esc(h.manager || '') + ')').join(' · ') || '—'}</p>
-    ${pendingReplays.length ? `<h3>${t('replayTitle')}</h3>
-      <p class="muted small" style="margin-bottom:var(--s8)">${t('replayNote')}</p>
-      ${pendingReplays.map(r => `<div class="eventrow"><div style="flex:1;min-width:0">
-        <strong>${esc(r.compLabel)}</strong>
-        <div class="muted small">${esc(r.home)} – ${esc(r.away)} · ${esc((r.sets || []).map(x => x.join('-')).join(' '))}</div></div>
-        <button class="btn primary sm" data-replay-type="${esc(r.type)}">${t('replayBtn')}</button></div>`).join('')}` : ''}
   </div>` : ''}
   ${state.phase === 'intersaison' ? `<div class="card"><h2>${t('intersaison')}</h2>
     ${state.seasonOutcome ? `<p>${t('finishedPos')} : <strong class="gold">${state.seasonOutcome.pos}</strong> · ${t('division')} ${state.seasonOutcome.division}</p>` : ''}
     <p class="muted small">${t('cupTitle')} 13h00 UTC · ${t('contTitle')} 16h00 UTC · ${t('playoffTitle')} 13h00 UTC</p></div>` : ''}
+  ${liveOfficial ? `<div class="card" id="officialLiveCard"><h2>${t('live')} · ${esc(liveOfficial.compLabel || '')}</h2>
+    <p class="muted small" style="margin-bottom:var(--s13)">${t('officialLiveNote')}</p>
+    <button class="btn primary block" id="joinOfficial">${t('officialJoin')}</button></div>` : ''}
   ${upcomingHTML()}
+  ${localReplays.length ? `<div class="card" id="replaysCard"><h2>${t('replayLocalTitle')}</h2>
+    <p class="muted small" style="margin-bottom:var(--s8)">${t('replayLocalNote')}</p>
+    ${localReplays.map(r => `<div class="eventrow"><div style="flex:1;min-width:0">
+      <strong>${esc(r.compLabel)}</strong>
+      <div class="muted small">${esc(r.home.name)} – ${esc(r.away.name)} · ${esc((r.sets || []).map(x => x.join('-')).join(' '))} · ${fmtDateTime(r.kickoffAt)}</div></div>
+      <button class="btn sm" data-local-replay="${esc(r.id)}">${t('replayBtn')}</button></div>`).join('')}
+  </div>` : ''}
   ${objectivesHTML()}
   <div class="card">
     <h2>${t('nextMatch')} · ${t('season')} ${state.season} · ${t('matchday')} ${state.matchday}/18</h2>
@@ -1222,10 +1253,16 @@ function viewMatch(){
     </table></div>`;
   const pl = $('#playLeague'); if (pl) pl.onclick = () => startMatch('league');
   $('#playFriendly').onclick = () => startMatch('friendly');
-  $$('[data-replay-type]').forEach(b => b.onclick = () => startMatch(b.dataset.replayType));
   bindPlayButtons();
   bindCountdowns();
-  const rb = $('#resumeBtn'); if (rb) rb.onclick = () => enterMatch(state.liveMatch, false);
+  const rb = $('#resumeBtn'); if (rb) rb.onclick = () => enterMatch(state.liveMatch, true);
+  const jo = $('#joinOfficial'); if (jo) jo.onclick = () => { const m = liveOfficialMatch(); if (m) enterMatch(m, true); };
+  $$('[data-local-replay]').forEach(b => b.onclick = async () => {
+    try {
+      const d = await api('/api/replay?id=' + encodeURIComponent(b.dataset.localReplay));
+      if (d.replay) enterReplay(d.replay);
+    } catch(e){}
+  });
   const cd = $('#cd');
   if (cd && state.nextKickoff){
     const tick = () => {
@@ -1292,9 +1329,9 @@ function openPlayer(p, compareId){
   const ov = document.createElement('div');
   ov.className = 'overlay';
   ov.innerHTML = `<div class="sheet">
-    <div class="row">
+    <div class="row player-head">
       ${faceSVG(p.faceSeed, 72)}
-      <div><div style="font-size:22px;font-weight:800">${esc(p.name)} <span class="pos ${esc(p.pos)}">${esc(p.pos)}</span></div>
+      <div class="player-head-main"><div style="font-size:22px;font-weight:800">${esc(p.name)} <span class="pos ${esc(p.pos)}">${esc(p.pos)}</span></div>
       <div class="muted small">${esc(countryName(p.nat) || p.nat)} · ${p.age} ${t('age')} · ${p.height ? p.height + ' cm' : ''}</div>
       <div class="small">${t('rating')} <strong class="gold">${p.rating}</strong> · ${t('potential')} <strong>${p.potential}</strong></div></div>
       <div style="flex:1"></div>
@@ -1320,8 +1357,8 @@ function openPlayer(p, compareId){
       ${p.boughtPoints ? ' · +' + p.boughtPoints + ' (' + esc(p.name.split(' ').slice(-1)[0]) + ')' : ''}</p>
     ${attrBars(p, other, !other)}
     <h3 class="cond" style="margin-top:var(--s21)">${t('statsPlayers')}</h3>
-    <table><tr><th>${t('st_pts')}</th><th>${t('st_aces')}</th><th>${t('st_blocks')}</th><th>${t('st_kills')}</th><th>${t('st_attPct')}</th><th>${t('st_recPct')}</th><th>${t('st_digs')}</th><th>${t('st_assists')}</th></tr>
-    <tr><td>${st.pts || 0}</td><td>${st.aces || 0}</td><td>${st.blocks || 0}</td><td>${st.attKill || 0}</td><td>${attPct}%</td><td>${recPct}%</td><td>${st.digs || 0}</td><td>${st.assists || 0}</td></tr></table>
+    <div class="tablewrap"><table><tr><th>${t('st_pts')}</th><th>${t('st_aces')}</th><th>${t('st_blocks')}</th><th class="col-opt">${t('st_kills')}</th><th>${t('st_attPct')}</th><th>${t('st_recPct')}</th><th class="col-opt">${t('st_digs')}</th><th class="col-opt">${t('st_assists')}</th></tr>
+    <tr><td>${st.pts || 0}</td><td>${st.aces || 0}</td><td>${st.blocks || 0}</td><td class="col-opt">${st.attKill || 0}</td><td>${attPct}%</td><td>${recPct}%</td><td class="col-opt">${st.digs || 0}</td><td class="col-opt">${st.assists || 0}</td></tr></table></div>
     <h3 class="cond" style="margin-top:var(--s21)">${t('compare')}</h3>
     <select id="cmpSel"><option value="">${t('compareWith')}</option>
       ${(state.squad || []).filter(x => String(x.id) !== String(p.id))
@@ -1433,7 +1470,7 @@ function viewTactics(){
     <h2>${t('tacticsTitle')}</h2>
     <p class="muted small" style="margin-bottom:var(--s13)">${t('tacticsHelp')}</p>
     <div class="row" style="margin-bottom:var(--s13)">
-      <label class="f" style="flex:1;min-width:140px;margin:0"><span>${t('system')}</span>
+      <label class="f" style="flex:1;min-width:0;margin:0"><span>${t('system')}</span>
         <select id="tacSystem"><option value="5-1" ${tac.system === '5-1' ? 'selected' : ''}>5-1</option>
         <option value="6-2" ${tac.system === '6-2' ? 'selected' : ''}>6-2</option></select></label>
       <button class="btn sm" id="assistantBtn" style="align-self:flex-end">${t('assistant')}</button>
@@ -1451,9 +1488,10 @@ function viewTactics(){
       <span class="muted small">${fc > 3 ? t('foreignersOver') : t('foreignersMax')}</span>
     </div>
     <h3 class="cond">${t('libero')}</h3>
-    <div class="slot" data-slot="libero" style="position:relative;transform:none;width:auto;min-width:110px;display:inline-block">
+    <div class="slot libero-slot" data-slot="libero">
       ${lib ? chipHTML(lib, String(tacSel) === String(lib.id)) : `<div class="empty-slot">${t('libero')}</div>`}
     </div>
+    <p class="muted small" style="margin-top:var(--s8)">${t('liberoNote')}</p>
     <h3 class="cond" style="margin-top:var(--s21)">${t('bench')}</h3>
     <div class="bench" id="bench">
       ${bench.map(p => `<button class="benchchip ${String(tacSel) === String(p.id) ? 'sel' : ''} ${isForeign(p) ? 'foreign' : ''}" draggable="true" data-pid="${esc(p.id)}">
@@ -1578,20 +1616,20 @@ async function viewLeague(){
     <div id="lgTable">${leagueData ? standingsTable(leagueData.standings, true) : `<div class="loading">${t('loading')}</div>`}</div>
   </div>
   <div class="card"><h2>${t('statsPlayers')}</h2>
-    ${(stats.players && stats.players.length) ? `<div style="overflow-x:auto"><table>
-      <tr><th>${t('player')}</th><th>${t('club')}</th><th>${t('st_pts')}</th><th>${t('st_aces')}</th><th>${t('st_blocks')}</th><th>${t('st_attPct')}</th><th>${t('st_recPct')}</th><th>${t('st_assists')}</th></tr>
+    ${(stats.players && stats.players.length) ? `<div class="tablewrap"><table>
+      <tr><th>${t('player')}</th><th class="col-opt">${t('club')}</th><th>${t('st_pts')}</th><th class="col-opt">${t('st_aces')}</th><th class="col-opt">${t('st_blocks')}</th><th>${t('st_attPct')}</th><th>${t('st_recPct')}</th><th>${t('st_assists')}</th></tr>
       ${[...stats.players].sort((a, b) => (b.pts || 0) - (a.pts || 0)).slice(0, 30).map(p =>
-        `<tr><td style="text-align:left">${esc(p.name)}</td><td style="text-align:left" class="muted">${esc(p.club)}</td>
-         <td><strong>${p.pts || 0}</strong></td><td>${p.aces || 0}</td><td>${p.blocks || 0}</td>
+        `<tr><td style="text-align:left">${esc(p.name)}</td><td style="text-align:left" class="muted col-opt">${esc(p.club)}</td>
+         <td><strong>${p.pts || 0}</strong></td><td class="col-opt">${p.aces || 0}</td><td class="col-opt">${p.blocks || 0}</td>
          <td>${p.attPct != null ? p.attPct + '%' : '—'}</td><td>${p.recPct != null ? p.recPct + '%' : '—'}</td><td>${p.assists || 0}</td></tr>`).join('')}
     </table></div>` : `<div class="empty">—</div>`}
   </div>
   <div class="card"><h2>${t('statsTeams')}</h2>
-    ${(stats.teams && stats.teams.length) ? `<div style="overflow-x:auto"><table>
-      <tr><th>${t('team')}</th><th>${t('st_aces')}</th><th>${t('st_blocks')}</th><th>${t('st_attPct')}</th><th>${t('st_recPct')}</th></tr>
+    ${(stats.teams && stats.teams.length) ? `<div class="tablewrap"><table>
+      <tr><th>${t('team')}</th><th class="col-opt">${t('st_aces')}</th><th class="col-opt">${t('st_blocks')}</th><th>${t('st_attPct')}</th><th>${t('st_recPct')}</th></tr>
       ${stats.teams.map(r => `<tr class="${r.name === state.club.name ? 'me' : ''}">
         <td><span class="teamcell">${r.color1 ? jerseySVG(r.color1, r.color2, r.jersey, 22) : ''}<span>${esc(r.name)}</span></span></td>
-        <td>${r.aces != null ? r.aces : '—'}</td><td>${r.blocks != null ? r.blocks : '—'}</td>
+        <td class="col-opt">${r.aces != null ? r.aces : '—'}</td><td class="col-opt">${r.blocks != null ? r.blocks : '—'}</td>
         <td>${r.attPct != null ? r.attPct + '%' : '—'}</td><td>${r.recPct != null ? r.recPct + '%' : '—'}</td></tr>`).join('')}
     </table></div>` : `<div class="empty">—</div>`}
   </div>`;
@@ -1664,11 +1702,11 @@ function viewComps(){
                    : `<div class="eventcd" data-countdown="${esc(cont.nextKickoff || '')}">--:--:--</div>`}`
       : (!cont.champion && cont.eliminatedStage ? `<p class="muted">${t('cupOut')} ${esc(cont.eliminatedStage)}</p>` : '')}
       ${cont.group && cont.group.length ? `<h3>${t('contGroup')}</h3>
-        <div style="overflow-x:auto"><table>
-        <tr><th>${t('pos')}</th><th>${t('team')}</th><th>${t('pts')}</th><th>${t('w')}</th><th>${t('l')}</th><th>${t('sets')}</th></tr>
+        <div class="tablewrap"><table>
+        <tr><th>${t('pos')}</th><th>${t('team')}</th><th>${t('pts')}</th><th class="col-opt">${t('w')}</th><th class="col-opt">${t('l')}</th><th>${t('sets')}</th></tr>
         ${cont.group.map((g, i) => `<tr class="${g.me ? 'me' : ''}"><td>${i + 1}</td>
           <td style="text-align:left">${esc(g.name)} <span class="muted small">${esc(countryName(g.country) || g.country || '')}</span>${g.me ? ' <span class="gold">' + t('you') + '</span>' : ''}</td>
-          <td><strong>${g.pts}</strong></td><td>${g.w}</td><td>${g.l}</td><td>${g.setsW}–${g.setsL}</td></tr>`).join('')}
+          <td><strong>${g.pts}</strong></td><td class="col-opt">${g.w}</td><td class="col-opt">${g.l}</td><td>${g.setsW}–${g.setsL}</td></tr>`).join('')}
         </table></div>` : ''}
       ${cont.history && cont.history.length ? `<h3>${t('myResults')}</h3>
         <table>${cont.history.map(h => `<tr><td style="text-align:left">${esc(h.stage)} ${t('vs')} ${esc(h.opponent)}${h.opponentCountry ? ' (' + esc(h.opponentCountry) + ')' : ''}</td>
@@ -1699,11 +1737,11 @@ function viewComps(){
     ${myCoef ? `<p class="small">${esc(countryName(myCoef.code))} : <strong class="gold">${t('rank')} ${myCoef.rank}</strong>
       · ${t('coefficient')} ${myCoef.coefficient}
       · ${t('placesElite')} ${myCoef.placesElite} · ${t('placesCup2')} ${myCoef.placesCup2}</p>` : ''}
-    <div style="overflow:auto;max-height:420px"><table>
-      <tr><th>${t('rank')}</th><th>${t('country')}</th><th>${t('coefficient')}</th><th>${t('placesElite')}</th><th>${t('placesCup2')}</th></tr>
+    <div class="scroll-y" style="max-height:420px"><table>
+      <tr><th>${t('rank')}</th><th>${t('country')}</th><th>${t('coefficient')}</th><th>${t('placesElite')}</th><th class="col-opt">${t('placesCup2')}</th></tr>
       ${(coef.table || []).map(r => `<tr class="${r.code === state.club.country ? 'me' : ''}">
         <td>${r.rank}</td><td style="text-align:left">${esc(lang === 'fr' ? r.fr : r.en)}</td>
-        <td><strong>${r.coefficient}</strong></td><td>${r.placesElite}</td><td>${r.placesCup2}</td></tr>`).join('')}
+        <td><strong>${r.coefficient}</strong></td><td>${r.placesElite}</td><td class="col-opt">${r.placesCup2}</td></tr>`).join('')}
     </table></div>
     ${myCoef && myCoef.history && myCoef.history.length ? `<h3>${t('coefHistory')}</h3>
       <table><tr><th>${t('seasonWord')}</th><th>${t('pts')}</th><th>${t('coefficient')}</th><th>${t('rank')}</th></tr>
@@ -1723,7 +1761,7 @@ function viewMarket(){
   const auctions = state.auctions || [];
   $('#view').innerHTML = `
   <div class="card"><h2>${t('marketTitle')}</h2>
-    <div class="kpi" style="grid-template-columns:1fr 1fr">
+    <div class="kpi" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       <div class="box"><div class="v">${fmtMoney(state.budget)}</div><div class="l">${t('budget')}</div></div>
       <div class="box"><div class="v">${fmtNum(state.credits)}</div><div class="l">${t('credits')}</div></div>
     </div></div>
@@ -1734,7 +1772,7 @@ function viewMarket(){
     return `<div class="card auction">
       <div class="head">
         ${faceSVG(p.faceSeed, 52)}
-        <div style="flex:1"><strong>${esc(p.name || '')}</strong> <span class="pos ${esc(p.pos || '')}">${esc(p.pos || '')}</span>
+        <div style="flex:1;min-width:0"><strong>${esc(p.name || '')}</strong> <span class="pos ${esc(p.pos || '')}">${esc(p.pos || '')}</span>
           <div class="muted small">${esc(countryName(p.nat) || p.nat || '')} · ${p.age || ''} ${t('age')} · ${t('rating')} ${p.rating || ''} · ${t('potential')} ${p.potential || ''}</div>
           <div class="muted small">${t('seller')} : ${esc(a.seller || t('free'))}</div></div>
         <div style="text-align:right"><div class="price">${fmtMoney(price)}</div>
@@ -1811,7 +1849,7 @@ function viewClub(){
     ${fin.pointsPenalty ? `<p class="red small">${t('pointsPenalty')} : -${fin.pointsPenalty}</p>` : ''}
     ${fin.bankruptcyPending ? `<p class="red small">${t('bankruptcy')}</p>` : ''}
     <h3>${t('financeHistory')}</h3>
-    ${fin.history && fin.history.length ? `<div style="overflow:auto;max-height:320px"><table>
+    ${fin.history && fin.history.length ? `<div class="scroll-y" style="max-height:320px"><table>
       ${[...fin.history].reverse().map(h => `<tr>
         <td style="text-align:left">${esc(h.label)}<span class="muted small" style="display:block">${fmtDateTime(h.at)}</span></td>
         <td class="${h.amount >= 0 ? 'green' : 'red'}"><strong>${h.amount >= 0 ? '+' : ''}${fmtMoney(h.amount)}</strong></td>
@@ -2021,6 +2059,8 @@ let matchFast = false;     // avance rapide (mode point ~1/sec)
 let matchReport = null;
 let matchTacticsOpen = false;
 let matchJournal = [];     // lignes affichées localement (survit aux re-rendus)
+let replayState = null;    // lecture d'un replay officiel terminé (figé)
+let matchEpoch = 0;        // invalide les réponses advance en vol après tactique
 
 async function startMatch(type){
   try {
@@ -2029,20 +2069,38 @@ async function startMatch(type){
   } catch(e){}
 }
 function enterMatch(m, autoRun){
-  match = m; matchReport = null; matchFast = false; matchTacticsOpen = false;
+  match = m; matchReport = null; matchFast = false; matchTacticsOpen = false; replayState = null;
   initCourtState(m);
   matchJournal = (m.journal || []).map(line => ({text: line, cls: 'info'}));
   renderMatch();
   if (autoRun) runMatchLoop();
 }
-function stopMatchLoop(){ matchRunning = false; }
+function stopMatchLoop(){ matchRunning = false; if (replayState) replayState.playing = false; }
+function enterReplay(replay){
+  const first = (replay.actions || [])[0];
+  match = {
+    id: replay.id, type: replay.type, compLabel: replay.compLabel, replay: true,
+    official: true, home: replay.home, away: replay.away, homeIdx: replay.homeIdx,
+    sides: replay.sides, score: [0, 0], sets: [], setIndex: 0, setsWon: [0, 0],
+    serving: first && first.court && first.court.serving === 1 ? 'away' : 'home',
+    court: first ? first.court : null,
+    otherScores: (replay.otherScores || []).map(o => ({...o, score: [], done: true})),
+    replayReport: replay.report, journal: [],
+  };
+  matchReport = null; matchFast = false; matchTacticsOpen = false;
+  replayState = { actions: replay.actions || [], idx: 0, playing: true, fast: false, running: false };
+  initCourtState(match);
+  matchJournal = [];
+  renderMatch();
+  runReplayLoop();
+}
 
 function scoreboardHTML(){
   const m = match;
   const sets = (m.sets || []).map((s, i) =>
     `<span class="st ${i === m.setIndex ? 'cur' : ''}">${s[0]}–${s[1]}</span>`).join('');
   return `<div class="card scoreboard">
-    <div class="badge gold">${t('live')} · ${esc(m.compLabel || t('friendly'))} · ${t('set')} ${(m.setIndex || 0) + 1}</div>
+    <div class="badge gold">${m.replay ? t('replayLocalTitle') : t('live')} · ${esc(m.compLabel || t('friendly'))} · ${t('set')} ${(m.setIndex || 0) + 1}</div>
     <div class="teams" style="margin-top:var(--s13)">
       <div>${jerseySVG(m.home.color1, m.home.color2, m.home.jersey, 52)}
         <div class="tn">${m.serving === 'home' ? '<span class="serve-dot"></span>' : ''}${esc(m.home.name)}</div></div>
@@ -2059,7 +2117,7 @@ function otherScoresHTML(){
   if (!os.length) return '';
   return `<div class="card"><h2>${t('otherScores')}</h2>
     <table>${os.map(o => `<tr><td style="text-align:left">${esc(o.home)} – ${esc(o.away)}</td>
-      <td>${o.sets ? esc(Array.isArray(o.sets) ? o.sets.join('–') : o.sets) : ''}</td>
+      <td>${o.sets && o.sets.length ? esc(o.sets.map(x => Array.isArray(x) ? x.join('-') : x).join(' ')) : ''}</td>
       <td><strong>${o.score ? esc(Array.isArray(o.score) ? o.score.join('–') : o.score) : ''}</strong></td></tr>`).join('')}
     </table></div>`;
 }
@@ -2108,41 +2166,37 @@ function reportHTML(){
   const players = r.players || [];
   return `<div class="card"><h2>${t('matchOver')}</h2>
     <h3>${t('reportTeams')}</h3>
-    ${teams.length ? `<div style="overflow-x:auto"><table>
-      <tr><th>${t('team')}</th><th>${t('st_pts')}</th><th>${t('st_aces')}</th><th>${t('st_blocks')}</th><th>${t('st_attPct')}</th><th>${t('st_recPct')}</th></tr>
+    ${teams.length ? `<div class="tablewrap"><table>
+      <tr><th>${t('team')}</th><th>${t('st_pts')}</th><th class="col-opt">${t('st_aces')}</th><th class="col-opt">${t('st_blocks')}</th><th>${t('st_attPct')}</th><th>${t('st_recPct')}</th></tr>
       ${teams.map(x => `<tr><td style="text-align:left">${esc(x.name || x.team || '')}</td>
-        <td>${x.pts != null ? x.pts : '—'}</td><td>${x.aces != null ? x.aces : '—'}</td><td>${x.blocks != null ? x.blocks : '—'}</td>
+        <td>${x.pts != null ? x.pts : '—'}</td><td class="col-opt">${x.aces != null ? x.aces : '—'}</td><td class="col-opt">${x.blocks != null ? x.blocks : '—'}</td>
         <td>${x.attPct != null ? x.attPct + '%' : '—'}</td><td>${x.recPct != null ? x.recPct + '%' : '—'}</td></tr>`).join('')}
     </table></div>` : '<div class="empty">—</div>'}
     <h3>${t('reportPlayers')}</h3>
-    ${players.length ? `<div style="overflow-x:auto"><table>
-      <tr><th>${t('player')}</th><th>${t('team')}</th><th>${t('st_pts')}</th><th>${t('st_aces')}</th><th>${t('st_blocks')}</th><th>${t('st_kills')}</th><th>${t('st_digs')}</th><th>${t('st_assists')}</th></tr>
+    ${players.length ? `<div class="tablewrap"><table>
+      <tr><th>${t('player')}</th><th class="col-opt">${t('team')}</th><th>${t('st_pts')}</th><th class="col-opt">${t('st_aces')}</th><th class="col-opt">${t('st_blocks')}</th><th>${t('st_kills')}</th><th class="col-opt">${t('st_digs')}</th><th>${t('st_assists')}</th></tr>
       ${[...players].sort((a, b) => (b.pts || 0) - (a.pts || 0)).map(x =>
-        `<tr><td style="text-align:left">${esc(x.name)}</td><td style="text-align:left" class="muted">${esc(x.team || '')}</td>
-         <td><strong>${x.pts || 0}</strong></td><td>${x.aces || 0}</td><td>${x.blocks || 0}</td>
-         <td>${x.attKill != null ? x.attKill : (x.kills || 0)}</td><td>${x.digs || 0}</td><td>${x.assists || 0}</td></tr>`).join('')}
+        `<tr><td style="text-align:left">${esc(x.name)}</td><td style="text-align:left" class="muted col-opt">${esc(x.team || '')}</td>
+         <td><strong>${x.pts || 0}</strong></td><td class="col-opt">${x.aces || 0}</td><td class="col-opt">${x.blocks || 0}</td>
+         <td>${x.attKill != null ? x.attKill : (x.kills || 0)}</td><td class="col-opt">${x.digs || 0}</td><td>${x.assists || 0}</td></tr>`).join('')}
     </table></div>` : '<div class="empty">—</div>'}
     <button class="btn primary block" id="backBtn" style="margin-top:var(--s21)">${t('backToClub')}</button>
   </div>`;
 }
 
 /* ================= terrain visuel en direct =================
-   Vue de dessus SVG : les deux moitiés du filet, 6 + libéro par équipe,
-   maillots aux couleurs des clubs, ballon animé action par action en
-   synchronisation avec le journal. Le moteur ne fournit ni les positions ni
-   l'effectif adverse : déduction côté client, cohérente avec le volley —
-   ordre de rotation = ordre du six (P1 service arrière-droit … P6), rotation
-   suivie localement à chaque side-out (point gagné par l'équipe en
-   réception), acteur retrouvé par son nom dans le texte de l'action pour
-   ton équipe, et par type d'action + poste pour l'adversaire (numéros et
-   postes affichés). Ton équipe est toujours en bas du terrain.
-   Perf : 14 marqueurs persistants, transitions CSS transform uniquement,
-   respect de prefers-reduced-motion, mode avance rapide simplifié. */
+   Vue de dessus SVG : exactement 6 marqueurs par équipe sur le terrain.
+   Le libéro remplace le central en ligne arrière selon la rotation ; le
+   central sorti attend en zone de remplacement (marqueur .court-sub, hors
+   terrain) et revient quand il repasse devant — inverse pour le libéro.
+   L'instantané terrain de chaque action vient du moteur (action.court :
+   indices d'effectif des 6 + remplaçant, rotations, service), donc
+   l'animation, le journal et les stats racontent la même chose, pour les
+   deux équipes. Marqueurs persistants par joueur, transitions transform. */
 let courtState = null;
-const COURT_W = 360, COURT_H = 540, NET_Y = 270;
+const COURT_W = 400, COURT_H = 540, NET_Y = 270;
 /* zones P1..P6 de l'équipe du bas (filet en haut de sa moitié) */
-const ZONE_XY = [[285,455],[285,332],[180,324],[75,332],[75,455],[180,468]];
-const LIBERO_XY = [126,482];
+const ZONE_XY = [[305,455],[305,332],[200,324],[95,332],[95,455],[200,468]];
 function contrastText(hex){
   const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
   if (!m) return '#fff';
@@ -2150,12 +2204,12 @@ function contrastText(hex){
   const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
   return lum > 0.62 ? '#171106' : '#ffffff';
 }
+function sideIndex(side){ return side === 'away' ? 1 : 0; }
 function initCourtState(m){
   const userSide = (state && m.home && m.home.name === state.club.name) ? 'home' : 'away';
   courtState = {
     userSide, serving: m.serving || 'home',
-    rot: {home: 0, away: 0}, setsSeen: (m.sets || []).length,
-    ball: null, actorKey: null,
+    court: m.court || null, ball: null, actorKey: null,
   };
   courtState.ball = serveBallPos(courtState.serving);
 }
@@ -2164,43 +2218,43 @@ function zonePos(side, zone){
   const [x, y] = ZONE_XY[zone];
   return isBottom(side) ? {x, y} : {x: COURT_W - x, y: COURT_H - y};
 }
-function liberoPos(side){
-  const [x, y] = LIBERO_XY;
-  return isBottom(side) ? {x, y} : {x: COURT_W - x, y: COURT_H - y};
+function subPos(side){
+  /* Zone de remplacement : hors du terrain, côté banc de chaque équipe. */
+  return isBottom(side) ? {x: 379, y: 468} : {x: 21, y: 72};
 }
 function serveBallPos(side){
-  return isBottom(side) ? {x: 308, y: 516} : {x: 52, y: 24};
+  return isBottom(side) ? {x: 330, y: 516} : {x: 70, y: 24};
 }
-function courtPlayers(side){
-  /* [{name, pos, number, libero}] dans l'ordre de rotation + libéro en 7e */
-  if (side === courtState.userSide){
-    return (match.onCourt || []).map((id, i) => {
-      const pl = playerById(id);
-      const num = pl ? (state.squad || []).findIndex(x => String(x.id) === String(id)) + 1 : i + 1;
-      return pl
-        ? {name: pl.name.split(' ').slice(-1)[0], fullName: pl.name, pos: pl.pos, number: num, libero: i === 6}
-        : {name: '', fullName: '', pos: i === 6 ? 'L' : '', number: i + 1, libero: i === 6};
-    });
-  }
-  const pattern = ['S','OH','MB','OPP','OH','MB'];
-  return pattern.map((pos, i) => ({name: pos, fullName: '', pos, number: i + 1, libero: false}))
-    .concat([{name: 'L', fullName: '', pos: 'L', number: 7, libero: true}]);
+function sidePlayersUI(side){
+  const sd = match.sides && match.sides[sideIndex(side)];
+  return sd ? sd.players : [];
 }
-function markerPos(side, idx){
-  if (idx === 6) return liberoPos(side);
-  const zone = (idx - courtState.rot[side] + 6) % 6;
+function markerPos(side, pidx){
+  const snap = courtState.court;
+  if (!snap) return zonePos(side, 5);
+  const slot = (snap[side] || []).indexOf(pidx);
+  if (slot < 0) return subPos(side);
+  const zone = (slot - snap.rotations[sideIndex(side)] + 6) % 6;
   return zonePos(side, zone);
 }
 function courtSVGHTML(){
+  const snap = courtState.court;
   const sideHTML = side => {
     const team = match[side] || {};
     const c1 = esc(team.color1 || '#c9a227'), c2 = esc(team.color2 || '#0d1220');
-    return courtPlayers(side).map((pl, i) => {
-      const pos = markerPos(side, i);
-      const fill = pl.libero ? c2 : c1, stroke = pl.libero ? c1 : c2;
-      const label = pl.libero ? pl.name + ' · L' : pl.name;
-      return `<g class="court-player" data-side="${side}" data-idx="${i}"
-          transform="translate(${pos.x} ${pos.y})">
+    const onCourt = snap ? (snap[side] || []) : [];
+    const sub = snap ? snap[side + 'Sub'] : -1;
+    /* Marqueurs persistants pour tout l'effectif (changements en cours de
+       match inclus) : 6 court-player + 1 court-sub visibles, banc masqué. */
+    return sidePlayersUI(side).map((pl0, pidx) => {
+      const pl = sidePlayersUI(side)[pidx] || {name: '', pos: '', number: pidx + 1};
+      const isLibero = pl.pos === 'L';
+      const pos = markerPos(side, pidx);
+      const fill = isLibero ? c2 : c1, stroke = isLibero ? c1 : c2;
+      const last = (pl.name || '').split(' ').slice(-1)[0];
+      const label = isLibero ? last + ' · L' : last;
+      return `<g class="${pidx === sub ? 'court-sub' : onCourt.includes(pidx) ? 'court-player' : 'court-bench'}" data-side="${side}" data-pidx="${pidx}"
+          style="transform:translate(${pos.x}px,${pos.y}px)">
         <circle class="halo" r="28"></circle>
         <circle class="body" r="21" fill="${fill}" stroke="${stroke}" stroke-width="4"></circle>
         <text class="pnum" y="6" fill="${contrastText(fill)}">${pl.number}</text>
@@ -2209,17 +2263,23 @@ function courtSVGHTML(){
       </g>`;
     }).join('');
   };
-  const ball = courtState.ball || {x: 180, y: NET_Y};
+  const ball = courtState.ball || {x: 200, y: NET_Y};
   const bottomTeam = match[courtState.userSide] || {};
   const topTeam = match[courtState.userSide === 'home' ? 'away' : 'home'] || {};
-  return `<svg id="liveCourt" class="${matchFast ? 'fast' : ''} ${reducedMotion() ? 'reduced' : ''}"
+  const subBottom = subPos(courtState.userSide);
+  const subTop = subPos(courtState.userSide === 'home' ? 'away' : 'home');
+  return `<svg id="liveCourt" class="${matchFast || (replayState && replayState.fast) ? 'fast' : ''} ${reducedMotion() ? 'reduced' : ''}"
       viewBox="0 0 ${COURT_W} ${COURT_H}" role="img" aria-label="${esc(bottomTeam.name || '')} / ${esc(topTeam.name || '')}">
-    <rect x="18" y="18" width="324" height="504" rx="10" class="court-floor"></rect>
-    <line x1="18" y1="${NET_Y - 90}" x2="342" y2="${NET_Y - 90}" class="court-line"></line>
-    <line x1="18" y1="${NET_Y + 90}" x2="342" y2="${NET_Y + 90}" class="court-line"></line>
-    <rect x="10" y="${NET_Y - 5}" width="340" height="10" class="court-net"></rect>
-    <text class="court-team" x="180" y="42">${esc(topTeam.name || '')}</text>
-    <text class="court-team" x="180" y="512">${esc(bottomTeam.name || '')}</text>
+    <rect x="38" y="18" width="324" height="504" rx="10" class="court-floor"></rect>
+    <line x1="38" y1="${NET_Y - 90}" x2="362" y2="${NET_Y - 90}" class="court-line"></line>
+    <line x1="38" y1="${NET_Y + 90}" x2="362" y2="${NET_Y + 90}" class="court-line"></line>
+    <rect x="30" y="${NET_Y - 5}" width="340" height="10" class="court-net"></rect>
+    <rect x="${subTop.x - 19}" y="${subTop.y - 34}" width="38" height="72" rx="8" class="court-subzone"></rect>
+    <rect x="${subBottom.x - 19}" y="${subBottom.y - 34}" width="38" height="72" rx="8" class="court-subzone"></rect>
+    <text class="court-sublabel" x="${subTop.x}" y="${subTop.y + 52}">${t('subZone')}</text>
+    <text class="court-sublabel" x="${subBottom.x}" y="${subBottom.y + 52}">${t('subZone')}</text>
+    <text class="court-team" x="200" y="42">${esc(topTeam.name || '')}</text>
+    <text class="court-team" x="200" y="512">${esc(bottomTeam.name || '')}</text>
     ${sideHTML('away')}${sideHTML('home')}
     <g id="courtBall" style="transform:translate(${ball.x}px,${ball.y}px)">
       <circle r="11" class="ball-body"></circle>
@@ -2229,26 +2289,28 @@ function courtSVGHTML(){
   <p class="muted small" style="text-align:center">${t('courtYou')} · ${esc(match.compLabel || '')}</p>`;
 }
 function deduceActor(action){
-  /* -> {side, idx} | null */
+  /* -> {side, pidx} | null : acteur exact du moteur (actorId) */
   const side = action.team === 'away' ? 'away' : 'home';
-  const text = action.text || '';
-  const players = courtPlayers(side);
-  if (side === courtState.userSide){
-    const idx = players.findIndex(pl => pl.fullName && text.includes(pl.fullName));
-    if (idx >= 0) return {side, idx};
+  if (action.actorId != null){
+    const pidx = sidePlayersUI(side).findIndex(pl => String(pl.id) === String(action.actorId));
+    if (pidx >= 0) return {side, pidx};
   }
-  const rot = courtState.rot[side];
-  const byZone = z => (rot + z) % 6;
+  const snap = action.court || courtState.court;
+  if (!snap) return null;
+  const rot = snap.rotations[sideIndex(side)];
+  const byZone = z => (snap[side] || [])[(rot + z) % 6];
   switch (action.t){
-    case 'info': case 'serve': return {side, idx: rot};              // serveur en P1
-    case 'reception': return {side, idx: 6};                          // libéro en réception
-    case 'defense': return {side, idx: byZone(5)};                    // arrière-centre P6
-    case 'set': {
-      const i = players.findIndex(pl => pl.pos === 'S');
-      return {side, idx: i >= 0 ? i : byZone(1)};
+    case 'info': case 'serve': return {side, pidx: byZone(0)};
+    case 'reception': case 'defense': {
+      const lib = (snap[side] || []).find(i => (sidePlayersUI(side)[i] || {}).pos === 'L');
+      return {side, pidx: lib != null ? lib : byZone(5)};
     }
-    case 'attack': return {side, idx: byZone(3)};                     // ailier avant-gauche P4
-    case 'block': return {side, idx: byZone(2)};                      // central avant P3
+    case 'set': {
+      const st = (snap[side] || []).find(i => (sidePlayersUI(side)[i] || {}).pos === 'S');
+      return {side, pidx: st != null ? st : byZone(1)};
+    }
+    case 'attack': return {side, pidx: byZone(3)};
+    case 'block': return {side, pidx: byZone(2)};
     default: return null;
   }
 }
@@ -2256,79 +2318,103 @@ function ballTargetFor(action, actor){
   const side = action.team === 'away' ? 'away' : 'home';
   const other = side === 'home' ? 'away' : 'home';
   const text = (action.text || '').toLowerCase();
-  const actorPos = actor ? markerPos(actor.side, actor.idx) : {x: 180, y: NET_Y};
+  const actorPos = actor ? markerPos(actor.side, actor.pidx) : {x: 200, y: NET_Y};
   switch (action.t){
     case 'info': return serveBallPos(side);
     case 'serve':
-      if (/faute|error/.test(text)) return isBottom(side) ? {x: 180, y: 24} : {x: 180, y: 516};
-      return zonePos(other, 4);                                       // fond du camp receveur (ace ou réception)
+      if (/faute|error/.test(text)) return isBottom(side) ? {x: 200, y: 24} : {x: 200, y: 516};
+      return zonePos(other, 4);
     case 'reception': return actorPos;
     case 'set': return {x: actorPos.x, y: actorPos.y + (isBottom(side) ? -52 : 52)};
     case 'attack':
       if (/gagnante|kill/.test(text)) return zonePos(other, 5);
-      if (/faute|error/.test(text)) return {x: actorPos.x < 180 ? 8 : 352, y: NET_Y + (isBottom(side) ? -70 : 70)};
+      if (/faute|error/.test(text)) return {x: actorPos.x < 200 ? 28 : 372, y: NET_Y + (isBottom(side) ? -70 : 70)};
       return {x: actorPos.x, y: NET_Y + (isBottom(side) ? 10 : -10)};
     case 'block': return {x: actorPos.x, y: NET_Y + (isBottom(side) ? -8 : 8)};
     case 'defense': return actorPos;
     case 'point': {
       const winner = action.winner != null ? (action.winner === 0 ? 'home' : 'away') : side;
       const loser = winner === 'home' ? 'away' : 'home';
-      return {x: 180, y: isBottom(loser) ? 432 : 108};                // ballon au sol chez le perdant
+      return {x: 200, y: isBottom(loser) ? 432 : 108};
     }
     default: return actorPos;
   }
 }
 function updateCourt(action){
   if (!courtState || !match) return;
+  if (action.court) courtState.court = action.court;
+  const snap = courtState.court;
+  if (snap) courtState.serving = snap.serving === 1 ? 'away' : 'home';
   const actor = deduceActor(action);
   const target = ballTargetFor(action, actor);
-  if (action.t === 'point'){
-    const winner = action.winner != null ? (action.winner === 0 ? 'home' : 'away')
-      : (action.team === 'away' ? 'away' : 'home');
-    if (winner !== courtState.serving) courtState.rot[winner] = (courtState.rot[winner] + 1) % 6;
-    courtState.serving = winner;
-    if ((match.sets || []).length > courtState.setsSeen){
-      courtState.setsSeen = match.sets.length;
-      courtState.rot = {home: 0, away: 0};                            // nouveau set : rotations à zéro
-    }
-  }
   courtState.ball = target;
-  courtState.actorKey = actor ? actor.side + ':' + actor.idx : null;
+  courtState.actorKey = actor ? actor.side + ':' + actor.pidx : null;
   const svg = $('#liveCourt');
   if (!svg) return;
-  svg.classList.toggle('fast', !!matchFast);
-  $$('.court-player', svg).forEach(el => {
-    const pos = markerPos(el.dataset.side, Number(el.dataset.idx));
-    el.setAttribute('transform', `translate(${pos.x} ${pos.y})`);
-    el.classList.toggle('actor', courtState.actorKey === el.dataset.side + ':' + el.dataset.idx);
-    const isServer = el.dataset.side === courtState.serving
-      && Number(el.dataset.idx) === courtState.rot[courtState.serving];
-    el.classList.toggle('serving', isServer);
+  svg.classList.toggle('fast', !!(matchFast || (replayState && replayState.fast)));
+  $$('.court-player, .court-sub, .court-bench', svg).forEach(el => {
+    const side = el.dataset.side, pidx = Number(el.dataset.pidx);
+    const onCourt = snap && (snap[side] || []).includes(pidx);
+    const isSub = snap && snap[side + 'Sub'] === pidx;
+    el.classList.toggle('court-player', !!onCourt);
+    el.classList.toggle('court-sub', !!isSub);
+    el.classList.toggle('court-bench', !onCourt && !isSub);
+    const pos = markerPos(side, pidx);
+    el.style.transform = `translate(${pos.x}px,${pos.y}px)`;
+    el.classList.toggle('actor', courtState.actorKey === side + ':' + pidx);
+    const isServer = snap && side === courtState.serving
+      && (snap[side] || [])[snap.rotations[sideIndex(side)]] === pidx;
+    el.classList.toggle('serving', !!isServer);
   });
   const ball = $('#courtBall', svg);
   if (ball){
-    const dur = reducedMotion() ? 0 : matchFast ? 140
+    const dur = reducedMotion() ? 0 : (matchFast || (replayState && replayState.fast)) ? 110
       : Math.min(650, Math.max(220, (action.dur || 700) * 0.75));
     ball.style.transitionDuration = dur + 'ms';
     ball.style.transform = `translate(${target.x}px,${target.y}px)`;
   }
+}
+function applyActionScore(action){
+  if (action.scoreAfter){
+    match.score = action.scoreAfter;
+    if (action.setsAfter) match.sets = action.setsAfter;
+    if (action.setsWonAfter) match.setsWon = action.setsWonAfter;
+    if (action.setIndexAfter != null) match.setIndex = action.setIndexAfter;
+  }
+  if (action.court) match.serving = action.court.serving === 1 ? 'away' : 'home';
+  const sb = $('#scoreboard'); if (sb) sb.innerHTML = scoreboardHTML();
+  const os = $('#otherScores'); if (os) os.innerHTML = otherScoresHTML();
 }
 
 function renderMatch(){
   clearTimers();
   $('#app').className = 'no-nav';
   const done = !!matchReport;
+  const official = isOfficialMatch(match);
+  const replay = !!match.replay;
+  const controls = done ? '' : replay
+    ? `<div class="matchbtns">
+        <button class="btn sm" id="replayPauseBtn">${replayState && replayState.playing ? t('replayPause') : t('replayPlay')}</button>
+        <button class="btn sm ${replayState && replayState.fast ? 'on' : ''}" id="replayFastBtn">${t('btnFast')}</button>
+        <button class="btn sm" id="replayEndBtn">${t('replayEnd')}</button>
+      </div>
+      <div class="card"><p class="muted small">${t('replayLocalNote')}</p></div>`
+    : official
+    ? `<div class="matchbtns official">
+        <button class="btn sm ${matchTacticsOpen ? 'on' : ''}" id="mtBtn">${t('btnTactics')}</button>
+      </div>
+      <div class="card"><p class="muted small">${t('officialLiveNote')}</p></div>`
+    : `<div class="matchbtns">
+        <button class="btn sm ${matchTacticsOpen ? 'on' : ''}" id="mtBtn">${t('btnTactics')}</button>
+        <button class="btn sm ${matchFast ? 'on' : ''}" id="fastBtn">${t('btnFast')}</button>
+        <button class="btn sm danger" id="skipBtn">${t('btnSkip')}</button>
+      </div>`;
   $('#app').innerHTML = `${topbarHTML()}
     <div id="scoreboard">${scoreboardHTML()}</div>
     ${done ? reportHTML() : `
-    ${match.replay ? `<div class="card"><p class="muted small">${t('replayNote')}</p></div>` : ''}
-    <div class="matchbtns">
-      ${match.replay ? '' : `<button class="btn sm ${matchTacticsOpen ? 'on' : ''}" id="mtBtn">${t('btnTactics')}</button>`}
-      <button class="btn sm ${matchFast ? 'on' : ''}" id="fastBtn">${t('btnFast')}</button>
-      <button class="btn sm danger" id="skipBtn">${t('btnSkip')}</button>
-    </div>
-    ${matchRunning ? '' : `<button class="btn primary block" id="resumeMatch" style="margin-bottom:var(--s13)">${t('resume')}</button>`}
-    <div id="mtPanel">${matchTacticsOpen ? matchTacticsHTML() : ''}</div>
+    ${controls}
+    ${matchRunning || replay ? '' : `<button class="btn primary block" id="resumeMatch" style="margin-bottom:var(--s13)">${t('resume')}</button>`}
+    <div id="mtPanel">${matchTacticsOpen && !replay ? matchTacticsHTML() : ''}</div>
     ${tut.active && tut.guided ? `<div class="card tut-hint"><p class="small">${t('tutHint')}</p>
       <button class="btn sm" id="tutSkipMatch" style="margin-top:var(--s8)">${t('skipTutorial')}</button></div>` : ''}
     <div class="card court-card" id="courtWrap">${courtSVGHTML()}</div>
@@ -2341,7 +2427,8 @@ function renderMatch(){
   if (done){
     $('#backBtn').onclick = async () => {
       const wasGuided = tut.active && tut.guided;
-      match = null; matchReport = null; tac = null; leagueData = null;
+      stopMatchLoop();
+      match = null; matchReport = null; tac = null; leagueData = null; replayState = null;
       try { await refreshState(); } catch(e){}
       tab = 'match'; render();
       scheduleNotifications({request: false}).catch(() => {});
@@ -2352,16 +2439,30 @@ function renderMatch(){
   const tsm = $('#tutSkipMatch');
   if (tsm) tsm.onclick = () => { endTutorial(); renderMatch(); };
   const mtBtn = $('#mtBtn'); if (mtBtn) mtBtn.onclick = () => { matchTacticsOpen = !matchTacticsOpen; renderMatch(); };
-  $('#fastBtn').onclick = () => { matchFast = !matchFast; renderMatch(); if (!matchRunning) runMatchLoop(); };
-  $('#skipBtn').onclick = async () => {
+  const fastBtn = $('#fastBtn');
+  if (fastBtn) fastBtn.onclick = () => { matchFast = !matchFast; renderMatch(); if (!matchRunning) runMatchLoop(); };
+  const skipBtn = $('#skipBtn');
+  if (skipBtn) skipBtn.onclick = async () => {
     if (!confirm(t('skipConfirm'))) return;
     stopMatchLoop();
     try {
       const d = await post('/api/match/skip', {matchId: match.id});
-      match = d.match; matchReport = d.report || {};
+      if (d.match) match = d.match;
+      matchReport = d.report || {};
       renderMatch();
     } catch(e){ runMatchLoop(); }
   };
+  const rp = $('#replayPauseBtn');
+  if (rp) rp.onclick = () => {
+    if (!replayState) return;
+    replayState.playing = !replayState.playing;
+    renderMatch();
+    if (replayState.playing) runReplayLoop();
+  };
+  const rf = $('#replayFastBtn');
+  if (rf) rf.onclick = () => { if (replayState){ replayState.fast = !replayState.fast; renderMatch(); } };
+  const re = $('#replayEndBtn');
+  if (re) re.onclick = () => { if (replayState) replayState.idx = replayState.actions.length; finishReplay(); };
   const rm = $('#resumeMatch');
   if (rm) rm.onclick = () => runMatchLoop();
   bindMatchTactics();
@@ -2371,17 +2472,21 @@ function bindMatchTactics(){
   if (risk) risk.oninput = e => { $('#mt-riskV').textContent = e.target.value; };
   const apply = async payload => {
     try {
-      const d = await post('/api/match/tactics', Object.assign({matchId: match.id}, payload));
+      const d = await post('/api/match/tactics',
+        Object.assign({matchId: match.id, since: match.cursor || 0}, payload));
+      matchEpoch++;
+      (d.actions || []).forEach(a => { appendJournal([a]); updateCourt(a); applyActionScore(a); });
+      if (d.journalNote) appendJournal([{t: 'info', text: d.journalNote}]);
       if (d.match) match = d.match;
+      if (d.done){ matchReport = d.report || {}; stopMatchLoop(); }
       renderMatch();
+      if (!d.done && !matchRunning) runMatchLoop();
     } catch(e){}
   };
   const sub = $('#makeSub');
   if (sub) sub.onclick = () => apply({subOut: $('#subOut').value, subIn: $('#subIn').value});
   const as = $('#applySettings');
   if (as) as.onclick = () => {
-    /* Le panneau règle les deux plans K1 et K2 d'un coup (ajustement rapide
-       en direct) ; le réglage fin séparé reste dans l'onglet Tactique. */
     const plan = {
       serveRisk: Number($('#mt-risk').value), serveTarget: $('#mt-target').value,
       tempo: Number($('#mt-tempo').value), block: $('#mt-block').value,
@@ -2394,39 +2499,80 @@ function bindMatchTactics(){
 }
 function appendJournal(actions){
   const j = $('#journal');
-  if (!j) return;
   actions.forEach(a => {
-    if (matchFast && a.t !== 'point' && a.t !== 'info') return;
+    if (matchFast && !match.replay && a.t !== 'point' && a.t !== 'info') return;
     const cls = (a.t === 'point' ? 'point ' : a.t === 'info' ? 'info ' : '') + (a.team || '');
-    matchJournal.push({text: a.text || '', cls});
-    const div = document.createElement('div');
-    div.className = 'jl ' + cls;
-    div.textContent = a.text || '';
-    j.appendChild(div);
+    matchJournal.push({text: lang === 'en' && a.textEn ? a.textEn : (a.text || ''), cls});
+    if (j){
+      const div = document.createElement('div');
+      div.className = 'jl ' + cls;
+      div.textContent = lang === 'en' && a.textEn ? a.textEn : (a.text || '');
+      j.appendChild(div);
+    }
   });
-  while (j.children.length > 220) j.removeChild(j.firstChild);
-  j.scrollTop = j.scrollHeight;
+  if (j){
+    while (j.children.length > 220) j.removeChild(j.firstChild);
+    j.scrollTop = j.scrollHeight;
+  }
+}
+async function recoverFinishedOfficial(){
+  try {
+    const finishedId = match && match.id;
+    await refreshState();
+    const live = liveOfficialMatch();
+    if (live && live.id === finishedId) return false;
+    const summary = (state.replays || []).find(r => r.matchId === finishedId)
+      || (state.replays || [])[0];
+    if (!summary) return false;
+    const d = await api('/api/replay?id=' + encodeURIComponent(summary.id));
+    if (!d.replay) return false;
+    matchReport = d.replay.report || {};
+    matchRunning = false;
+    renderMatch();
+    return true;
+  } catch(e){ return false; }
 }
 async function runMatchLoop(){
-  if (matchRunning || !match || matchReport) return;
+  if (matchRunning || !match || matchReport || match.replay) return;
   matchRunning = true;
   const rb = $('#resumeMatch'); if (rb) rb.remove();
+  const official = isOfficialMatch(match);
   while (matchRunning && match && !matchReport){
     let d;
+    const epoch = matchEpoch;
     try {
-      d = await post('/api/match/advance', {matchId: match.id, mode: matchFast ? 'point' : 'action'});
-    } catch(e){ break; }
-    if (!matchRunning) break;
+      d = await post('/api/match/advance', {matchId: match.id, since: match.cursor || 0,
+        mode: (!official && matchFast) ? 'point' : 'action'});
+    } catch(e){
+      /* Direct terminé et appliqué côté serveur entre deux polls :
+         récupérer le bilan via le replay figé plutôt que rester bloqué. */
+      if (official && match && await recoverFinishedOfficial()) return;
+      break;
+    }
+    if (!matchRunning || epoch !== matchEpoch) continue;
+    if (!match) break;
+    if (d.interrupted && d.match){
+      matchRunning = false;
+      enterMatch(d.match, true); /* officiel simultané : priorité au direct */
+      return;
+    }
     const actions = d.actions || [];
     if (d.match) match = d.match;
-    // rythme temps réel : chaque action s'affiche puis on attend sa durée, sans pause entre services
+    const offset = d.serverNow ? d.serverNow - Date.now() : 0;
     for (const a of actions){
       if (!matchRunning) break;
       appendJournal([a]);
       updateCourt(a);
-      const sb = $('#scoreboard'); if (sb) sb.innerHTML = scoreboardHTML();
-      const os = $('#otherScores'); if (os) os.innerHTML = otherScoresHTML();
-      await sleep(matchFast ? 1000 : (a.dur != null ? a.dur : 800));
+      applyActionScore(a);
+      if (official){
+        /* Temps réel horloge : attendre la fin réelle de l'action ; les
+           actions déjà passées (reprise après fermeture) s'affichent
+           instantanément, sans jamais dépasser l'horloge. */
+        const waitMs = (a.at || 0) + (a.dur || 800) - (Date.now() + offset);
+        if (waitMs > 0) await sleep(Math.min(waitMs, 2000));
+      } else {
+        await sleep(matchFast ? 1000 : (a.dur != null ? a.dur : 800));
+      }
     }
     if (d.done){
       matchReport = d.report || {};
@@ -2434,10 +2580,34 @@ async function runMatchLoop(){
       renderMatch();
       return;
     }
-    if (!actions.length) await sleep(600);
+    if (!actions.length){
+      if (official){
+        const waitMs = d.nextActionAt ? d.nextActionAt - (Date.now() + offset) : 400;
+        await sleep(Math.max(120, Math.min(waitMs, 1000)));
+      } else await sleep(600);
+    }
   }
   matchRunning = false;
   if (match && !matchReport && $('#journal')) renderMatch();
+}
+function finishReplay(){
+  if (!match || !match.replay) return;
+  if (replayState) replayState.playing = false;
+  matchReport = match.replayReport || {};
+  renderMatch();
+}
+async function runReplayLoop(){
+  if (!replayState || replayState.running) return;
+  replayState.running = true;
+  while (replayState && replayState.playing && match && match.replay && !matchReport){
+    if (replayState.idx >= replayState.actions.length){ finishReplay(); break; }
+    const a = replayState.actions[replayState.idx++];
+    appendJournal([a]);
+    updateCourt(a);
+    applyActionScore(a);
+    await sleep(replayState.fast ? 110 : (a.dur != null ? a.dur : 800));
+  }
+  if (replayState) replayState.running = false;
 }
 
 /* ================= routage / démarrage ================= */
@@ -2493,10 +2663,26 @@ async function boot(){
 }
 boot();
 
+/* Veilleur officiel : à l'heure du coup d'envoi (13h/16h/19h UTC), le match
+   démarre tout seul côté moteur ; l'UI rejoint le direct sans attendre un
+   clic, même depuis un autre onglet. Hors match et hors tutoriel seulement,
+   et sans re-rendu si rien ne démarre (ne casse pas une saisie en cours). */
+setInterval(async () => {
+  if (!state || match || tut.active || bootScreen) return;
+  const due = (state.upcomingEvents || []).some(ev => new Date(ev.date).getTime() <= Date.now());
+  if (!due && !liveOfficialMatch()) return;
+  try {
+    const d = await api('/api/state');
+    if (d.state) state = d.state;
+    if (!maybeEnterOfficial() && due) render();
+  } catch(e){}
+}, 4000);
+
 /* Hooks de test / débogage (aucun effet de bord). */
 window.VPApp = {
   api, notificationPlan, scheduleNotifications, notifPlugin,
   startTutorial, endTutorial, serverUrl, boot,
-  getState: () => state, getMatch: () => match, getCourtState: () => courtState,
+  getState: () => state, getMatch: () => match, getCourtState: () => courtState, liveOfficialMatch,
+  enterReplay, isOfficialMatch,
   getMode: () => appMode, getAccountUser: () => accountUser, getBootScreen: () => bootScreen,
 };

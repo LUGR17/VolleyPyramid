@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -35,8 +36,21 @@
         </provider>
     </application>
 
-    <!-- Mode local 100 % hors ligne ; Internet uniquement pour le mode en
-         ligne optionnel (compte + monde partagé). Notifications locales :
-         permissions déclarées par le plugin @capacitor/local-notifications. -->
+    <!-- Permissions finales (manifest merger inclus) :
+         - INTERNET : mode en ligne optionnel (compte + monde partagé) ;
+           le mode local reste 100 % hors ligne.
+         - POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, WAKE_LOCK : déclarées
+           par @capacitor/local-notifications, nécessaires aux rappels
+           approximatifs (affichage, reprogrammation après redémarrage,
+           réveil pour délivrer le rappel).
+         - Alarmes exactes REFUSÉES : le plugin déclare SCHEDULE_EXACT_ALARM
+           et programme en exact par défaut, ce qui déclenchait la demande
+           d'autorisation "Alarmes et rappels". Retirées ici via le manifest
+           merger (tools:node="remove") et côté JS isExactNotification:false
+           + allowWhileIdle:false : rappels approximatifs, aucune demande. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"
+        tools:node="remove" />
 </manifest>

@@ -63,17 +63,27 @@ const I = game._internals;
     };
   });
 
-  /* Jour 3, 16h05 : continental poule match 1 (alice vs bob), ligue J1-J2 et
-     coupe 64es rattrapées au passage. */
+  /* Jour 3, 16h05 : continental poule match 1 (alice vs bob) EN DIRECT
+     temps réel depuis 16h00, ligue J1-J2 et coupe 64es déjà appliquées.
+     Ni accélérer ni passer pendant le direct. */
   worldMod.tick(world, Date.parse('2027-01-06T16:05:00.000Z'));
   assert.strictEqual(world.mdPlayed, 2, 'ligue J1+J2 rattrapées');
   assert.strictEqual(alice.priv.cup.history.length, 1, 'coupe jouée à 13h jour 2');
   assert.strictEqual(alice.priv.cup.history[0].opponent, 'Bob VC', 'coupe humain contre humain');
-  assert.strictEqual(alice.priv.continental.history.length, 1, 'continental joué à 16h jour 3');
+  const liveCont = worldMod.liveOfficialFor(world, alice, Date.parse('2027-01-06T16:05:00.000Z'));
+  assert.ok(liveCont, 'continental en direct à 16h05');
+  assert.strictEqual(alice.priv.continental.history.length, 0, 'résultat non appliqué pendant le direct');
+  assert.throws(
+    () => worldMod.skipReplay(world, alice, liveCont.match.id, Date.parse('2027-01-06T16:05:00.000Z')),
+    /ni accélérer ni passer/, 'passer un officiel en direct rejeté');
+  const liveView = worldMod.startReplay(world, alice, 'continental2', Date.parse('2027-01-06T16:05:00.000Z'));
+  assert.strictEqual(liveView.live, true, 'reprise du direct à l\'état réel');
+  worldMod.tick(world, Date.parse('2027-01-06T16:30:00.000Z')); /* fin du direct */
+  assert.strictEqual(alice.priv.continental.history.length, 1, 'continental appliqué après le direct');
   assert.strictEqual(alice.priv.continental.history[0].opponent, 'Bob VC', 'continental humain contre humain');
   assert.ok(cg.table.reduce((a, r) => a + r.pts, 0) > 0, 'tableau de poule continentale partagé');
   assert.ok(alice.replays.some(r => r.type === 'continental2'), 'replay continental stocké');
-  const pubA = worldMod.publicStateFor(world, alice, Date.parse('2027-01-06T16:05:00.000Z'));
+  const pubA = worldMod.publicStateFor(world, alice, Date.parse('2027-01-06T16:30:00.000Z'));
   assert.strictEqual(pubA.online.mode, 'online');
   assert.strictEqual(pubA.online.groupHumans.length, 2);
   assert.strictEqual(pubA.continental.group.length, 4, 'poule continentale exposée');
