@@ -1,4 +1,7 @@
-name: Volley Pyramid mobile
+name: Net Ascent mobile
+
+permissions:
+  contents: write
 
 on:
   push:
@@ -38,8 +41,15 @@ jobs:
       - name: Publier l'APK
         uses: actions/upload-artifact@v4
         with:
-          name: volley-pyramid-android-debug
+          name: net-ascent-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publier l'APK en release publique
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk net-ascent-debug.apk
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest net-ascent-debug.apk --title "Net Ascent APK debug" --notes "Dernier APK debug compile automatiquement depuis main."
 
   ios-build:
     name: Build iOS (simulateur, sans signature)
