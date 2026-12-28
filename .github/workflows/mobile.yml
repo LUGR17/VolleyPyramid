@@ -1,0 +1,66 @@
+name: Volley Pyramid mobile
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  android-debug:
+    name: APK Android debug
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Installer les dépendances et tester
+        run: |
+          npm ci
+          npm test
+      - name: Régénérer icônes et splash (dépôt 100 % texte)
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 scripts/make-icons.py
+      - name: Synchroniser Capacitor
+        run: npx cap sync android
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.2'
+      - name: Compiler l'APK debug
+        working-directory: android
+        run: gradle assembleDebug
+      - name: Publier l'APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: volley-pyramid-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+  ios-build:
+    name: Build iOS (simulateur, sans signature)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Installer les dépendances
+        run: npm ci
+      - name: Régénérer icônes et splash (dépôt 100 % texte)
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 scripts/make-icons.py
+      - name: Synchroniser Capacitor
+        run: npx cap sync ios
+      - name: Compiler pour le simulateur
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug CODE_SIGNING_ALLOWED=NO build
