@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Volley Pyramid</string>
-    <string name="title_activity_main">Volley Pyramid</string>
+    <string name="app_name">Net Ascent</string>
+    <string name="title_activity_main">Net Ascent</string>
     <string name="package_name">fr.volleypyramid.app</string>
     <string name="custom_url_scheme">fr.volleypyramid.app</string>
 </resources>

@@ -3,7 +3,7 @@
 		"backgroundColor": "#0d1220"
 	},
 	"appId": "fr.volleypyramid.app",
-	"appName": "Volley Pyramid",
+	"appName": "Net Ascent",
 	"backgroundColor": "#0d1220",
 	"ios": {
 		"backgroundColor": "#0d1220",
@@ -11,6 +11,7 @@
 	},
 	"webDir": "www",
 	"packageClassList": [
+		"AppPlugin",
 		"LocalNotificationsPlugin"
 	]
 }

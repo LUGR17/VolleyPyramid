@@ -1,16 +1,17 @@
 {
   "dependencies": {
     "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
     "@capacitor/ios": "^9.2.1",
     "@capacitor/local-notifications": "^9.0.1"
   },
-  "description": "Volley Pyramid — application mobile de management de volley (solo contre bots, hors ligne)",
+  "description": "Net Ascent — application mobile de management de volley (solo contre bots, hors ligne)",
   "devDependencies": {
     "@capacitor/cli": "^9.2.1",
     "jsdom": "^31.3.0"
   },
-  "name": "volley-pyramid-app",
+  "name": "net-ascent-app",
   "private": true,
   "scripts": {
     "android:debug": "node scripts/build-www.js && cap sync android && cd android && ./gradlew assembleDebug",

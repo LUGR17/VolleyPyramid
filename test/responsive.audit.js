@@ -9,9 +9,11 @@
        avec scrollWidth > clientWidth) : interdit aussi, les tableaux
        doivent tenir par colonnes prioritaires, pas par swipe interne.
    Paysage verrouillé : 640x360 / 740x360 / 844x390 / 915x412 /
-   1024x768 / 1180x820. Barres haute/basse persistantes vérifiées
-   géométriquement sur chaque écran de jeu (jamais recouvertes,
-   contenu central entre les deux).
+   1024x768 / 1180x820. Aucune bannière permanente : absence des
+   barres vérifiée sur chaque écran, fond de menu + voile sombre
+   (alpha) + bouton retour discret vérifiés aussi, navigation
+   accueil -> menu du pôle -> page et sortie/reprise du direct
+   exercées par le bouton retour.
    Usage : node test/responsive.audit.js [--sizes=640x360,844x390] [--json]
    Chromium cherché dans $CHROME_BIN puis chemins usuels ; absent = SKIP
    explicite (exit 0) pour ne pas casser une CI sans navigateur, les tests
@@ -147,6 +149,7 @@ const MEASURE = `(() => {
     return s + (txt ? ' "' + txt + '"' : '');
   };
   document.querySelectorAll('body *').forEach(el => {
+    if (el.closest('.menu-bg')) return; /* décor clippé par le fond plein écran */
     const cs = getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') return;
     const r = el.getBoundingClientRect();
@@ -156,26 +159,28 @@ const MEASURE = `(() => {
     if (r.left < -0.6 || r.right > iw + 0.6)
       offenders.push(desc(el) + ' [' + Math.round(r.left) + '..' + Math.round(r.right) + '] vs ' + iw);
   });
-  let bars = null;
-  const top = document.querySelector('#topbar');
-  const bottom = document.querySelector('#bottomnav');
-  if (bottom) {
-    const view = document.querySelector('#view');
-    const tr = top ? top.getBoundingClientRect() : null;
-    const br = bottom.getBoundingClientRect();
-    const vr = view ? view.getBoundingClientRect() : null;
-    bars = {
-      poles: document.querySelectorAll('#bottomnav [data-tab]').length,
-      topOk: !!tr && tr.top <= 1 && tr.height > 0,
-      bottomOk: br.bottom >= window.innerHeight - 1 && br.height > 0,
-      viewOk: !!vr && !!tr && vr.top >= tr.bottom - 1 && vr.bottom <= br.top + 1,
-    };
-    bars.ok = bars.poles === 5 && bars.topOk && bars.bottomOk && bars.viewOk;
+  const bgEl = document.querySelector('.menu-bg');
+  let veilAlpha = null;
+  if (bgEl) {
+    const bi = getComputedStyle(bgEl, '::after').backgroundImage || '';
+    const m = /rgba\\(13, 18, 32, ([\\d.]+)\\)/.exec(bi);
+    veilAlpha = m ? Number(m[1]) : null;
+  }
+  const tileEl = document.querySelector('.hometile, .polebtn');
+  let tileAlpha = null;
+  if (tileEl) {
+    const m = /rgba\\(\\d+, \\d+, \\d+, ([\\d.]+)\\)/.exec(getComputedStyle(tileEl).backgroundImage || '');
+    tileAlpha = m ? Number(m[1]) : null;
   }
   return {
     innerWidth: iw, clientWidth: de.clientWidth, scrollWidth: de.scrollWidth,
     bodyScrollWidth: document.body ? document.body.scrollWidth : 0,
-    offenders: offenders.slice(0, 8), innerScroll: innerScroll.slice(0, 8), bars,
+    offenders: offenders.slice(0, 8), innerScroll: innerScroll.slice(0, 8),
+    barsPresent: !!document.querySelector('#topbar, #bottomnav, .subnav'),
+    bg: bgEl ? { kind: bgEl.dataset.bg, dim: bgEl.classList.contains('bg-dim'),
+                 veilAlpha, svg: !!bgEl.querySelector('svg') } : null,
+    back: !!document.querySelector('#navBack'),
+    tileAlpha,
   };
 })()`;
 
@@ -225,13 +230,35 @@ async function main() {
     await cdp.send('Runtime.enable');
     cdp.on('Page.javascriptDialogOpening', () => cdp.send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {}));
 
+    const expectedBg = screen => {
+      const pole = ['club', 'team', 'tournaments', 'transfers']
+        .find(x => screen === x + '-menu' || screen.startsWith(x + '-') || screen.startsWith('en-' + x + '-'));
+      if (screen.endsWith('-menu')) return { kind: pole, dim: false };
+      if (pole) return { kind: pole, dim: true };
+      if (screen.startsWith('tutorial-')) {
+        const kinds = ['home', 'team', 'team', 'tournaments', 'transfers', 'tournaments', 'club'];
+        const kind = kinds[Number(screen.split('-')[1]) - 1];
+        return { kind, dim: kind !== 'home' };
+      }
+      if (/^(friendly|official|replay)-/.test(screen) || screen === 'analysis-modal')
+        return { kind: 'tournaments', dim: true };
+      if (screen === 'player-modal') return { kind: 'team', dim: true };
+      return { kind: 'home', dim: false };
+    };
+    const NO_BACK = new Set(['home', 'en-home', 'absence-modal', 'tutorial-1',
+      'create-1', 'create-2', 'create-3']);
     const measure = async (width, screen) => {
       await new Promise(r => setTimeout(r, 120));
       const m = await cdp.eval(MEASURE);
+      const exp = expectedBg(screen);
+      const bgOk = !!m.bg && m.bg.svg && m.bg.kind === exp.kind && m.bg.dim === exp.dim
+        && m.bg.veilAlpha != null && m.bg.veilAlpha >= 0.5;
+      const backOk = m.back === !NO_BACK.has(screen);
+      const tileOk = m.tileAlpha == null || m.tileAlpha >= 0.8;
       const bad = m.scrollWidth > m.clientWidth + 1 || m.bodyScrollWidth > m.clientWidth + 1
         || m.offenders.length > 0 || m.innerScroll.length > 0
-        || (m.bars && !m.bars.ok);
-      results.push({ width, screen, ...m, ok: !bad });
+        || m.barsPresent || !bgOk || !backOk || !tileOk;
+      results.push({ width, screen, ...m, expectedBg: exp, bgOk, backOk, tileOk, ok: !bad });
       return m;
     };
     const setSize = async (width, height) => {
@@ -254,10 +281,35 @@ async function main() {
     };
     const click = sel => cdp.eval(`(() => { const el = document.querySelector(${JSON.stringify(sel)});
       if (!el) return false; el.click(); return true; })()`);
-    const clickTab = tab => cdp.eval(`(() => { const b = [...document.querySelectorAll('.bottomnav button')]
-      .find(x => x.dataset.tab === ${JSON.stringify(tab)}); if (!b) return false; b.click(); return true; })()`);
-    const clickSub = sub => cdp.eval(`(() => { const b = [...document.querySelectorAll('.subnav button')]
-      .find(x => x.dataset.sub === ${JSON.stringify(sub)}); if (!b) return false; b.click(); return true; })()`);
+    const clickBack = async () => {
+      assert.ok(await click('#navBack'), 'bouton retour visible');
+      await new Promise(r => setTimeout(r, 140));
+    };
+    const goHome = async () => {
+      for (let i = 0; i < 6; i++) {
+        if (await cdp.eval(`!!document.querySelector('#homeTiles')`)) return;
+        await clickBack();
+      }
+      await cdp.waitFor(`!!document.querySelector('#homeTiles')`, 'retour accueil');
+    };
+    const clickPole = async pole => {
+      await goHome();
+      const ok = await cdp.eval(`(() => { const b = document.querySelector('[data-go="${pole}"]');
+        if (!b) return false; b.click(); return true; })()`);
+      assert.ok(ok, 'tuile pôle ' + pole);
+      await cdp.waitFor(`!!document.querySelector('#poleMenu[data-pole="${pole}"]')`, 'menu ' + pole);
+      return true;
+    };
+    const clickSub = async sub => {
+      if (!await cdp.eval(`!!document.querySelector('#poleMenu')`)) {
+        await clickBack();
+        await cdp.waitFor(`!!document.querySelector('#poleMenu')`, 'retour menu du pôle');
+      }
+      const ok = await cdp.eval(`(() => { const b = document.querySelector('#poleMenu [data-sub="${sub}"]');
+        if (!b) return false; b.click(); return true; })()`);
+      assert.ok(ok, 'entrée menu ' + sub);
+      return true;
+    };
 
     const saveNormal = seedSave(s => {
       const m = game.startMatch(s, 'friendly');
@@ -307,8 +359,13 @@ async function main() {
         tournaments: ['matches','league','cups','stats','palmares'],
         transfers: ['auctions','watch','loans'],
       };
+      const homeInfo = await cdp.eval(`(() => { const el = document.querySelector('#homeClubInfo');
+        return el ? { crest: !!el.querySelector('.crest'), text: el.textContent } : null; })()`);
+      assert.ok(homeInfo && homeInfo.crest && /Budget/.test(homeInfo.text)
+        && /Crédits/.test(homeInfo.text), 'infos club (blason/budget/crédits) sur l accueil');
       for (const [pole, subs] of Object.entries(POLE_SCREENS)) {
-        assert.ok(await clickTab(pole), 'pôle ' + pole);
+        assert.ok(await clickPole(pole), 'pôle ' + pole);
+        await measure(width, pole + '-menu');
         for (const sub of subs) {
           assert.ok(await clickSub(sub), 'sous-page ' + pole + '/' + sub);
           await cdp.waitFor(`!!document.querySelector('#subview .card')`, 'vue ' + pole + '/' + sub);
@@ -345,13 +402,18 @@ async function main() {
       await cdp.waitFor(`!document.querySelector('#tutorialOverlay')`, 'tutoriel fermé');
 
       /* 4. Amical en direct + panneau tactique + bilan + analyse */
-      await clickTab('tournaments');
+      await clickPole('tournaments');
       await clickSub('matches');
       await cdp.waitFor(`!!document.querySelector('#playFriendly')`, 'bouton amical');
       await click('#playFriendly');
       await cdp.waitFor(`!!document.querySelector('#liveCourt')`, 'terrain amical');
       await new Promise(r => setTimeout(r, 900));
       await measure(width, 'friendly-live');
+      await clickBack();
+      await cdp.waitFor(`!!document.querySelector('#tournamentsLiveBtn')`, 'Direct Tournois après sortie');
+      await measure(width, 'tournaments-matches');
+      await click('#tournamentsLiveBtn');
+      await cdp.waitFor(`!!document.querySelector('#liveCourt')`, 'reprise du direct');
       await click('#mtBtn');
       await cdp.waitFor(`!!document.querySelector('#matchTacticsPanel')`, 'panneau tactique');
       await measure(width, 'friendly-tactics');
@@ -376,7 +438,7 @@ async function main() {
       await cdp.waitFor(`!!document.querySelector('#liveCourt') || !!document.querySelector('#playLeague')
         || !!document.querySelector('[data-play-type="league"]')`, 'officiel prêt');
       if (!await cdp.eval(`!!document.querySelector('#liveCourt')`)) {
-        await clickTab('tournaments'); await clickSub('matches');
+        await clickPole('tournaments'); await clickSub('matches');
         await cdp.waitFor(`!!document.querySelector('#playLeague') || !!document.querySelector('[data-play-type="league"]')`, 'bouton officiel');
         await cdp.eval(`(document.querySelector('#playLeague') ||
           document.querySelector('[data-play-type="league"]')).click()`);
@@ -394,6 +456,13 @@ async function main() {
       assert.strictEqual(officialControls.skip, false, 'officiel : pas de passage');
       assert.strictEqual(officialControls.courtPlayers, 12, 'officiel : 6+6 sur le terrain');
       assert.strictEqual(officialControls.courtSubs, 2, 'officiel : 1 remplaçant par équipe');
+      await clickBack();
+      await cdp.waitFor(`!!document.querySelector('#homeLiveBtn, #tournamentsLiveBtn, #joinOfficial')`,
+        'bouton Direct après sortie du direct officiel');
+      const leftScreen = await cdp.eval(`document.querySelector('#homeTiles') ? 'home' : 'tournaments-matches'`);
+      await measure(width, leftScreen);
+      await cdp.eval(`document.querySelector('#homeLiveBtn, #tournamentsLiveBtn, #joinOfficial').click()`);
+      await cdp.waitFor(`!!document.querySelector('#liveCourt')`, 'reprise du direct officiel');
 
       /* 6. Replay officiel terminé : consultable, bilan, aucune tactique */
       await goto(`localStorage.clear(); localStorage.setItem('vp-lang','fr');
@@ -401,7 +470,7 @@ async function main() {
         localStorage.setItem('vp-onboarding-v1', JSON.stringify({done:true}));`);
       await cdp.waitFor(`!!document.querySelector('#homeTiles') || !!document.querySelector('[data-local-replay]')`, 'accueil replay');
       if (!await cdp.eval(`!!document.querySelector('[data-local-replay]')`)) {
-        await clickTab('tournaments'); await clickSub('matches');
+        await clickPole('tournaments'); await clickSub('matches');
       }
       await cdp.waitFor(`!!document.querySelector('[data-local-replay]')`, 'carte replays');
       await cdp.eval(`document.querySelector('[data-local-replay]').click()`);
@@ -426,7 +495,7 @@ async function main() {
     await measure(640, 'en-home');
     for (const [pole, sub] of [['club','identity'],['club','staff'],['team','tactics'],
                                ['transfers','auctions'],['transfers','loans'],['tournaments','cups']]) {
-      assert.ok(await clickTab(pole), 'pôle EN ' + pole);
+      assert.ok(await clickPole(pole), 'pôle EN ' + pole);
       assert.ok(await clickSub(sub), 'sous-page EN ' + sub);
       await cdp.waitFor(`!!document.querySelector('#subview .card')`, 'vue EN ' + pole + '/' + sub);
       await measure(640, 'en-' + pole + '-' + sub);
@@ -447,12 +516,15 @@ async function main() {
     byWidth[r.width].maxScroll = Math.max(byWidth[r.width].maxScroll, r.scrollWidth - r.clientWidth);
   }
   for (const w of Object.keys(byWidth).sort((a, b) => a - b))
-    console.log(`paysage ${w}px : ${byWidth[w].ok}/${byWidth[w].n} écrans sans scroll horizontal, barres OK (dépassement page max ${byWidth[w].maxScroll}px)`);
+    console.log(`paysage ${w}px : ${byWidth[w].ok}/${byWidth[w].n} écrans sans scroll horizontal ni bannières, fonds/retour OK (dépassement page max ${byWidth[w].maxScroll}px)`);
   for (const f of failures) {
     console.log(`  ÉCHEC ${f.width}px ${f.screen} : scrollW=${f.scrollWidth} clientW=${f.clientWidth} bodyScrollW=${f.bodyScrollWidth}`);
     f.offenders.forEach(o => console.log('    dépasse: ' + o));
     f.innerScroll.forEach(o => console.log('    scroll interne: ' + o));
-    if (f.bars && !f.bars.ok) console.log('    barres: ' + JSON.stringify(f.bars));
+    if (f.barsPresent) console.log('    bannière présente !');
+    if (!f.bgOk) console.log('    fond: ' + JSON.stringify(f.bg) + ' attendu ' + JSON.stringify(f.expectedBg));
+    if (!f.backOk) console.log('    retour visible=' + f.back);
+    if (!f.tileOk) console.log('    tuile alpha=' + f.tileAlpha);
   }
   const official = results.filter(r => r.screen === 'official-live');
   for (const o of official)

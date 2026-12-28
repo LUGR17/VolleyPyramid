@@ -1,6 +1,6 @@
 'use strict';
 /* Parcours complet du bundle www/ dans un DOM simulé (jsdom), interface
-   paysage à 5 pôles (Accueil/Club/Équipe/Tournois/Transferts) :
+   paysage sans bannières (accueil -> menu du pôle -> page, retour) :
    création de club -> tutoriel (équipe, tactique + assistant, amical
    guidé terrain horizontal) -> bilan + analyse + carte de résultat ->
    accueil 4 pôles -> tournois (matchs, coupes) -> club (finances,
@@ -47,12 +47,34 @@ function openApp(beforeParse) {
   dom.window.addEventListener('error', e => errors.push(e.message));
   const $ = sel => document.querySelector(sel);
   const $$ = sel => [...document.querySelectorAll(sel)];
-  const goPole = pole => $$('.bottomnav button').find(b => b.dataset.tab === pole).click();
-  const goSub = sub => $$('.subnav button').find(b => b.dataset.sub === sub).click();
-  const barsOk = label => {
-    assert.ok($('#topbar'), 'barre haute persistante: ' + label);
-    assert.ok($('#bottomnav'), 'barre basse persistante: ' + label);
-    assert.strictEqual($$('.bottomnav [data-tab]').length, 5, '5 pôles: ' + label);
+  const goHome = async () => {
+    for (let i = 0; i < 6 && !$('#homeTiles'); i++) {
+      const b = $('#navBack');
+      assert.ok(b, 'bouton retour visible hors accueil');
+      b.click(); await wait(80);
+    }
+    assert.ok($('#homeTiles'), 'retour jusqu à l accueil');
+  };
+  const goPole = async pole => {
+    await goHome();
+    const tile = $$('[data-go]').find(b => b.dataset.go === pole);
+    assert.ok(tile, 'tuile du pôle ' + pole);
+    tile.click();
+    await until(() => $('#poleMenu') && $('#poleMenu').dataset.pole === pole, 'menu du pôle ' + pole);
+  };
+  const goSub = async sub => {
+    if (!$('#poleMenu')) {
+      $('#navBack').click();
+      await until(() => $('#poleMenu'), 'retour au menu du pôle');
+    }
+    const b = $$('#poleMenu [data-sub]').find(x => x.dataset.sub === sub);
+    assert.ok(b, 'entrée de menu ' + sub);
+    b.click();
+  };
+  const noBarsOk = label => {
+    assert.ok(!$('#topbar'), 'aucune bannière haute: ' + label);
+    assert.ok(!$('#bottomnav'), 'aucune bannière basse: ' + label);
+    assert.ok($('.menu-bg svg'), 'fond de menu présent: ' + label);
   };
 
   /* --- Onboarding : création de club en 3 étapes --- */
@@ -70,8 +92,10 @@ function openApp(beforeParse) {
   await until(() => $('#tutorialOverlay'), 'tutoriel après création');
   assert.ok(document.body.textContent.includes('E2E Club'), 'club affiché');
   assert.ok(dom.window.localStorage.getItem('vp-save-v1'), 'partie sauvegardée localement');
-  barsOk('accueil tutoriel');
-  assert.ok($('#topbar .crest'), 'blason dans la barre haute');
+  noBarsOk('accueil tutoriel');
+  assert.ok($('#homeClubInfo .crest'), 'blason sur l accueil');
+  assert.ok($('#homeClubInfo').textContent.includes('Budget'), 'budget sur l accueil');
+  assert.ok(!$('#navBack'), 'pas de bouton retour sur l accueil');
   assert.ok($('#homeTiles'), 'accueil 4 pôles pendant le tutoriel');
   $('#tutNext').click(); // -> équipe / effectif
   await until(() => $$('#view .player').length >= 14, 'tutoriel effectif');
@@ -85,13 +109,20 @@ function openApp(beforeParse) {
 
   /* --- Amical guidé : terrain horizontal + journal à côté --- */
   await until(() => $('#skipBtn'), 'match en direct');
-  barsOk('match en direct');
+  noBarsOk('match en direct');
+  assert.ok($('#navBack'), 'retour visible pendant le direct');
   assert.ok($('#mtBtn') && $('#fastBtn') && $('#liveCourt'), 'contrôles + terrain présents');
   assert.strictEqual($$('.court-player').length, 12, 'exactement 6 par équipe sur le terrain');
   assert.strictEqual($$('.court-sub').length, 2, 'un joueur en zone de remplacement par équipe');
   assert.ok($('#courtBall'), 'ballon présent');
   assert.ok(document.body.textContent.includes('Amical guidé'), 'aide de l amical guidé');
   const vb = $('#liveCourt').getAttribute('viewBox').split(' ').map(Number);
+  /* Retour quitte le direct sans l'interrompre, Direct y ramène. */
+  $('#navBack').click();
+  await until(() => $('#tournamentsLiveBtn'), 'Tournois + bouton Direct après sortie du direct');
+  noBarsOk('tournois après sortie du direct');
+  $('#tournamentsLiveBtn').click();
+  await until(() => $('#skipBtn') && $('#liveCourt'), 'reprise du direct via le bouton Direct');
   assert.ok(vb[2] > vb[3], 'terrain horizontal (viewBox paysage)');
   await wait(1900);
   const journal = $('#journal');
@@ -121,34 +152,43 @@ function openApp(beforeParse) {
   assert.strictEqual(JSON.parse(dom.window.localStorage.getItem('vp-onboarding-v1')).done, true,
     'tutoriel terminé, ne se relancera pas');
   assert.strictEqual($$('.hometile').length, 4, '4 gros boutons Club/Équipe/Tournois/Transferts');
-  barsOk('accueil');
+  noBarsOk('accueil');
+  assert.strictEqual($$('.menu-bg')[0].dataset.bg, 'home', 'fond accueil');
+  /* Menu d'un pôle : fond propre, retour vers l'accueil. */
+  await goPole('club');
+  assert.strictEqual($('.menu-bg').dataset.bg, 'club', 'fond du menu Club');
+  assert.ok($('#navBack'), 'retour visible dans le menu Club');
+  await goHome();
 
   /* --- Tournois : matchs, coupes, ligue, stats, palmarès --- */
-  goPole('tournaments');
+  await goPole('tournaments');
+  assert.strictEqual($('.menu-bg').dataset.bg, 'tournaments', 'fond du menu Tournois');
+  await goSub('matches');
   await until(() => $('#upcomingCard'), 'tournois/matchs');
   assert.ok($('#objectivesCard'), 'objectifs affichés');
   assert.ok($('#upcomingCard').textContent.includes('UTC'), 'rendez-vous avec horaires UTC');
   assert.ok($('#playFriendly'), 'amical libre toujours disponible');
   assert.ok($('#lastAnalysisCard'), 'dernière analyse accessible');
-  goSub('cups');
+  await goSub('cups');
   await until(() => $('#cupCard'), 'tournois/coupes');
   assert.ok($('#contCard') && $('#coefCard') && $('#playoffCard'), 'continental + coefficients + barrages');
   assert.ok($('#cupCard').textContent.includes('13h00 UTC'), 'coupe à 13h UTC affichée');
-  goSub('league');
+  await goSub('league');
   await until(() => $('#lgTable'), 'tournois/ligue');
-  goSub('stats');
+  await goSub('stats');
   await until(() => $('#statsPlayersCard'), 'tournois/statistiques');
-  goSub('palmares');
+  await goSub('palmares');
   await until(() => $('#trophiesCard'), 'tournois/palmarès');
-  barsOk('tournois');
+  noBarsOk('tournois');
 
   /* --- Club : finances, stade, staff (5), identité (7), social (8), réglages --- */
-  goPole('club');
+  await goPole('club');
+  await goSub('finances');
   await until(() => $('#financeCard'), 'club/finances');
   assert.ok($('#sponsorCard'), 'sponsors dans Club > Finances');
-  goSub('stadium');
+  await goSub('stadium');
   await until(() => $('#stadiumCard .stadiumviz'), 'club/stade visualisé');
-  goSub('staff');
+  await goSub('staff');
   await until(() => $('#staffCard'), 'club/staff');
   assert.ok($('#staffMarketCard'), 'marché du staff');
   assert.ok($('[data-hire]'), 'recrutement staff proposé');
@@ -157,37 +197,38 @@ function openApp(beforeParse) {
   sectorSel.value = 'block';
   sectorSel.dispatchEvent(new dom.window.Event('change'));
   await until(() => dom.window.VPApp.getState().staffEffects.preparer.sector === 'block', 'secteur préparateur appliqué');
-  goSub('identity');
+  await goSub('identity');
   await until(() => $('#identityCard'), 'club/identité');
   assert.ok($('#crestPreview .crest'), 'aperçu blason');
   $('#crestShape').value = 'hexagon';
   $('#crestShape').dispatchEvent(new dom.window.Event('change'));
   $('#saveIdentity').click();
   await until(() => dom.window.VPApp.getState().identity.crest.shape === 'hexagon', 'identité enregistrée');
-  assert.ok($('#topbar .crest'), 'blason toujours dans la barre haute après édition');
-  goSub('social');
+  assert.ok($('#crestPreview .crest'), 'blason édité dans l aperçu identité');
+  await goSub('social');
   await until(() => $('#socialCard'), 'club/social');
   assert.ok($('#managerRankingCard'), 'classement des managers du pays');
   const addBtn = $('[data-friend-add]');
   assert.ok(addBtn, 'ajout d ami proposé depuis le classement');
-  goSub('journal');
+  await goSub('journal');
   await until(() => $('#journalCard'), 'club/journal');
-  goSub('settings');
+  await goSub('settings');
   await until(() => $('#settingsCard'), 'club/réglages');
   assert.ok($('#notifEnable').disabled, 'notifications gardées hors app mobile');
   assert.ok($('#replayTutorial'), 'tutoriel relançable depuis les réglages');
-  barsOk('club');
+  noBarsOk('club');
 
   /* --- Équipe : académie (promotion), entraînement, fiche joueur (4) --- */
-  goPole('team');
-  goSub('academy');
+  await goPole('team');
+  assert.strictEqual($('.menu-bg').dataset.bg, 'team', 'fond du menu Équipe');
+  await goSub('academy');
   await until(() => $('#academyCard'), 'équipe/académie');
   const squadBefore = dom.window.VPApp.getState().squad.length;
   $('[data-promote]').click();
   await until(() => dom.window.VPApp.getState().squad.length === squadBefore + 1, 'jeune promu via UI');
-  goSub('training');
+  await goSub('training');
   await until(() => $('#trainingCard'), 'équipe/entraînement');
-  goSub('squad');
+  await goSub('squad');
   await until(() => $$('#view .player').length >= 14, 'équipe/effectif');
   assert.ok($$('#view .trait').length >= 14, 'traits visibles dans l effectif');
   $$('#view .player')[0].click();
@@ -208,7 +249,9 @@ function openApp(beforeParse) {
   const closeBtn = $('#closeSheet'); if (closeBtn) closeBtn.click();
 
   /* --- Transferts : filtres, surveillance, comparaison, prêts (6) --- */
-  goPole('transfers');
+  await goPole('transfers');
+  assert.strictEqual($('.menu-bg').dataset.bg, 'transfers', 'fond du menu Transferts');
+  await goSub('auctions');
   await until(() => $('#marketFilters'), 'transferts/enchères + filtres');
   assert.ok($$('.auction').length >= 1, 'enchères listées');
   assert.ok($$('.auction .trait').length >= 1, 'traits visibles au marché');
@@ -233,10 +276,10 @@ function openApp(beforeParse) {
   $('#compareNow').click();
   await until(() => $('#closeCompare'), 'comparaison ouverte');
   $('#closeCompare').click();
-  goSub('watch');
+  await goSub('watch');
   await until(() => $('#watchlistCard'), 'transferts/surveillance');
   assert.ok(document.body.textContent.includes('Liste de surveillance'), 'surveillance listée');
-  goSub('loans');
+  await goSub('loans');
   await until(() => $('#loanOffersCard'), 'transferts/prêts');
   assert.ok($('#loanProposeCard'), 'proposition de prêt sortant');
   const offerBtn = $('[data-loan-refuse]');
@@ -245,7 +288,7 @@ function openApp(beforeParse) {
     offerBtn.click();
     await until(() => dom.window.VPApp.getState().loanOffers.length < offersBefore, 'offre de prêt refusée via UI');
   }
-  barsOk('transferts');
+  noBarsOk('transferts');
 
   assert.deepStrictEqual(errors, [], 'aucune erreur JS: ' + errors.join('; '));
   const savedGame = dom.window.localStorage.getItem('vp-save-v1');
@@ -281,5 +324,5 @@ function openApp(beforeParse) {
   assert.strictEqual(st.state.club.name, 'E2E Club', 'repli local si serveur injoignable');
   assert.deepStrictEqual(errors2, [], 'aucune erreur JS (réouverture): ' + errors2.join('; '));
   dom2.window.close();
-  console.log('E2E BUNDLE WWW : OK (paysage 5 pôles, tutoriel, terrain horizontal, analyse, staff, identité, social, marché filtrable, surveillance, prêts, absence)');
+  console.log('E2E BUNDLE WWW : OK (paysage sans bannières, menus de pôles + retour, tutoriel, terrain horizontal, analyse, staff, identité, social, marché filtrable, surveillance, prêts, absence)');
 })().catch(e => { console.error(e); process.exit(1); });

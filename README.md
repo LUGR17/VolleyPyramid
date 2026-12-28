@@ -1,7 +1,7 @@
-# Volley Pyramid — application mobile
+# Net Ascent — application mobile
 
 Jeu de management de volley, **deux modes clairement séparés** (badge de mode
-affiché en permanence, source de vérité indiquée dans Club > Compte) :
+sur l'accueil, source de vérité indiquée dans Club > Compte) :
 
 - **Local** : solo contre bots, 100 % hors ligne, aucun compte, partie
   sauvegardée sur l'appareil (localStorage de la WebView).
@@ -19,6 +19,36 @@ affiché en permanence, source de vérité indiquée dans Club > Compte) :
 
 Capacitor 9, Android (min API 26, cible 37) et iOS (min 16).
 App ID **provisoire** : `fr.volleypyramid.app` — à valider avant toute publication store.
+
+## Nom et identifiants
+
+Nom du jeu : **Net Ascent**, sous-titre stores « Volleyball Manager »
+(choisi par Lucas le 28 décembre 2026 ; remplace « Volley Pyramid »,
+nom porté le même jour). Emblème : filet en marches ascendantes
+(bandeau blanc, mailles or sur graphite), ballon doré au sommet.
+Dans l'interface, l'emblème est un SVG inline (`netAscentSVG` dans
+`www/js/app.js` et `public/app.js` du serveur, repris sur la carte de
+résultat partageable) ; le favicon web/app est le même emblème en SVG
+inline data URI dans les `index.html` (aucun fichier binaire ajouté).
+
+Identifiants techniques **conservés tels quels** pour préserver
+l'installation et la sauvegarde existantes (invisibles pour le joueur) :
+
+- App ID / package actuel : `fr.volleypyramid.app` (Capacitor, Android,
+  iOS). App ID définitif envisagé : `fr.netascent.app`, à décider avant
+  les stores — le changement casserait l'installation/sauvegarde
+  existantes, il faudra une migration.
+- Clés localStorage `vp-*` (`vp-save-v1`, `vp-lang`, `vp-token`…),
+  cookie `vp_session`, variables `VP_*` : inchangées.
+- Dépôt GitHub : encore **VolleyPyramid**. Renommage par Lucas
+  uniquement : Settings > General > Repository name.
+- Artefact CI : encore `volley-pyramid-android-debug`, workflow
+  « Volley Pyramid mobile » (`.github/workflows/mobile.yml`,
+  modifiable seulement par Lucas).
+- App Fly.io du serveur : encore `volley-pyramid`
+  (`https://volley-pyramid.fly.dev`), nom historique conservé.
+- Dossiers de travail : `volley-pyramid-app/` et `volley-pyramid-web/`
+  (chemins référencés par les scripts de synchro et les tests).
 
 ## Contenu du jeu
 
@@ -41,7 +71,12 @@ UTC avec rattrapage, amical à toute heure, enchères de transferts (bots en
 local, marché partagé entre managers en ligne), entraînement quotidien,
 finances/stade/académie/contrats, objectifs et récompenses de connexion,
 résumé d'absence, rappels de match par notifications locales, FR/EN.
-Identité premium graphite/or, espacements Fibonacci, onglets en bas.
+Identité premium graphite/or, espacements Fibonacci, interface paysage
+sans bannières permanentes : accueil (infos du club, 4 pôles, prochain
+match, Direct) -> menu du pôle -> page, retour partout (bouton en coin,
+historique navigateur, bouton retour Android via `@capacitor/app`),
+fonds de menus SVG procéduraux graphite/or différents par pôle sous
+voile sombre (voir `LANDSCAPE-UI.md`).
 
 ## Structure
 
@@ -55,11 +90,13 @@ Identité premium graphite/or, espacements Fibonacci, onglets en bas.
   (local / en ligne Bearer / hors ligne sans divergence), l'écran compte,
   la migration, la confidentialité et l'interface. `www/style.css` : styles.
 - `android/`, `ios/` — projets natifs Capacitor, synchronisés
-  (`npm run sync`) avec le plugin `@capacitor/local-notifications`
+  (`npm run sync`) avec les plugins `@capacitor/local-notifications`
+  et `@capacitor/app` (bouton retour Android)
   (Android : module Gradle + `capacitor.plugins.json` ; iOS : Package.swift
   SPM + `packageClassList`). Permission Android `INTERNET` déclarée pour le
   mode en ligne ; permissions notifications déclarées par le plugin.
-- `resources/` — icône et splash sources (pyramide dorée sur graphite),
+- `resources/` — icône et splash sources (emblème Net Ascent : marches de
+  filet blanc/or et ballon doré sur graphite),
   régénérés dans les projets natifs par `scripts/make-icons.py` (Pillow).
 - `test/` — tests moteur, couche locale et parcours complet du bundle
   (jsdom). Le test app contre vrai serveur vit dans
@@ -83,10 +120,10 @@ inconnues).
 
 `.github/workflows/mobile.yml` build l'APK debug Android et vérifie le projet
 iOS (build simulateur sans signature) à chaque push : `npm ci`, `npm test`,
-icônes, `npx cap sync android|ios`, puis Gradle/Xcode. Le plugin
-local-notifications est dans `package.json`/`package-lock.json` et les
-projets natifs synchronisés : **aucune modification du workflow n'est
-requise** pour cette phase. Si le projet est poussé sur GitHub, ce fichier
+icônes, `npx cap sync android|ios`, puis Gradle/Xcode. Les plugins
+sont dans `package.json`/`package-lock.json` et les
+projets natifs synchronisés (local-notifications et app) : **aucune
+modification du workflow n'est requise** pour cette phase. Si le projet est poussé sur GitHub, ce fichier
 doit être créé par le propriétaire du compte si l'app GitHub utilisée n'a
 pas la permission `workflows`.
 
@@ -110,7 +147,8 @@ pas la permission `workflows`.
 
 1. Déployer le serveur dès déblocage Fly.io, embarquer son URL
    (`window.VP_SERVER_URL`), tester le mode en ligne sur téléphone réel.
-2. Valider l'App ID définitif et vérifier marque/domaine « Volley Pyramid ».
+2. Valider l'App ID définitif (`fr.netascent.app` envisagé, voir
+   « Nom et identifiants ») et vérifier marque/domaine « Net Ascent ».
 3. Comptes Google Play / Apple, fiche store FR/EN, captures, politique de
    confidentialité hébergée (`/privacy.html` du serveur, texte aussi dans
    l'app Club > Compte ; contact à compléter avant publication).

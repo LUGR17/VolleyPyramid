@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   Volley Pyramid — monde en ligne permanent partagé (serveur autoritaire)
+   Net Ascent — monde en ligne permanent partagé (serveur autoritaire)
 
    Principes :
    - Le moteur v2 de l'app (engine/game.js, synchronisé par

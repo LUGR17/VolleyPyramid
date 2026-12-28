@@ -1,5 +1,5 @@
 'use strict';
-/* Volley Pyramid (app) — couche locale : remplace le serveur du site.
+/* Net Ascent (app) — couche locale : remplace le serveur du site.
    Aucun compte, aucun réseau : la partie est sauvegardée sur l'appareil
    (localStorage, persistant dans la WebView Capacitor). Le jeu est hors ligne.
    Les endpoints /api/* ci-dessous forment le contrat que le futur serveur

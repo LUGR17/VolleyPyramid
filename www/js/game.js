@@ -1,7 +1,7 @@
 /* Généré par scripts/build-www.js depuis src/game.js — ne pas éditer. */
 (function () {
 'use strict';
-/* Volley Pyramid — moteur de jeu (solo contre bots).
+/* Net Ascent — moteur de jeu (solo contre bots).
    Aucun plafond sur les attributs : les formules utilisent une transformation
    logarithmique (rendements décroissants) qui accepte des valeurs > 100. */
 const { COUNTRIES, NAME_POOLS, CLUB_WORDS } = window.VPCountries;
@@ -1079,9 +1079,9 @@ function resultCardData(source, opts) {
       attPct: t.attPct, recPct: t.recPct, pts: t.pts })),
     manager: opts.manager || null,
   };
-  card.shareTextFr = card.competition + ' : ' + card.home.name + ' ' + card.scoreLabel + ' ' + card.away.name
+  card.shareTextFr = 'Net Ascent — ' + card.competition + ' : ' + card.home.name + ' ' + card.scoreLabel + ' ' + card.away.name
     + (topScorers[0] ? ' — meilleur marqueur : ' + topScorers[0].name + ' (' + topScorers[0].pts + ' pts)' : '');
-  card.shareTextEn = card.competition + ': ' + card.home.name + ' ' + card.scoreLabel + ' ' + card.away.name
+  card.shareTextEn = 'Net Ascent — ' + card.competition + ': ' + card.home.name + ' ' + card.scoreLabel + ' ' + card.away.name
     + (topScorers[0] ? ' — top scorer: ' + topScorers[0].name + ' (' + topScorers[0].pts + ' pts)' : '');
   return card;
 }

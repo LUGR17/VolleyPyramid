@@ -1,5 +1,5 @@
 'use strict';
-/* Volley Pyramid — client app mobile (vanilla JS, aucun framework, hors ligne) */
+/* Net Ascent — client app mobile (vanilla JS, aucun framework, hors ligne) */
 
 /* ================= i18n ================= */
 const I18N = {
@@ -120,7 +120,7 @@ fr:{
   accountDeleteD:"Suppression définitive du compte et des données du manager sur le serveur (le club repasse bot anonymisé). Ta partie locale éventuelle n'est pas touchée.",
   accountDeleteConfirm:"Supprimer définitivement ton compte en ligne ?",
   passwordHint:"8 caractères minimum. Aucun e-mail demandé, aucune récupération de mot de passe : note-le bien.",
-  privacyBtn:"Politique de confidentialité", privacyTitle:"Confidentialité",
+  privacyBtn:"Politique de confidentialité", privacyTitle:"Confidentialité — Net Ascent",
   privacyLocal:"Mode local : aucune donnée ne quitte ton appareil.",
   privacyOnline:"Mode en ligne : le serveur stocke ton pseudo, un mot de passe haché, ton club et les données de jeu du monde partagé. Aucun e-mail, aucun traceur, aucune publicité.",
   privacyVisibility:"Ton pseudo et le nom de ton club sont visibles par les autres managers (classements, enchères, résultats).",
@@ -138,13 +138,13 @@ fr:{
   loginFirst:"Connecte-toi ou crée un compte pour rejoindre le monde partagé, ou continue en local.",
   step:"Étape", next:"Suivant", back:"Retour", skipTutorial:"Passer le tutoriel", finishTutorial:"Terminer",
   ccStep1:"Ton pays", ccStep2:"Ton club", ccStep3:"Récapitulatif", ccRecapD:"Tu démarres au bas de la pyramide, effectif et tactique choisis par l'assistant. Coupe à 13h UTC, ligue à 19h UTC chaque jour.",
-  tutWelcomeT:"Bienvenue, manager !", tutWelcomeD:"Interface paysage : 4 grands pôles au centre (Club, Équipe, Tournois, Transferts), ton club et ton prochain match toujours en haut, navigation toujours en bas. Coupe 13h, continental 16h, ligue 19h UTC.",
+  tutWelcomeT:"Bienvenue sur Net Ascent, manager !", tutWelcomeD:"Interface paysage : 4 grands pôles au centre (Club, Équipe, Tournois, Transferts). Ton club, ton budget, tes crédits et ton prochain match sont sur cet accueil. Pour revenir en arrière, appuie sur Retour : bouton en haut à gauche ou retour de ton appareil. Coupe 13h, continental 16h, ligue 19h UTC.",
   tutSquadT:"Ton effectif", tutSquadD:"14 joueurs, 12 attributs chacun, moral, forme et contrats. Touche un joueur pour sa fiche : renouvellement et boutique de stats y vivent.",
   tutTacticsT:"Ta tactique", tutTacticsD:"Feuille de match en glisser-déposer, systèmes 5-1 et 6-2, plans K1/K2, quota de 3 étrangers parmi les 7. L'assistant peut tout choisir pour toi.",
   tutAssistant:"Laisser l'assistant choisir",
   tutMatchT:"Ton premier match", tutMatchD:"Lance un amical guidé : terrain en direct, action par action, bouton Tactique pour ajuster en cours de match. Aucun enjeu, juste pour apprendre.",
   tutFriendly:"Jouer l'amical guidé",
-  tutMarketT:"Les transferts", tutMarketD:"Enchères filtrables, surveillance avec alertes de fin d'enchère, comparaison en un geste et prêts de jeunes. Ton budget et tes crédits sont toujours en haut.",
+  tutMarketT:"Les transferts", tutMarketD:"Enchères filtrables, surveillance avec alertes de fin d'enchère, comparaison en un geste et prêts de jeunes. Ton budget et tes crédits sont sur l'accueil et dans le menu Transferts. Retour te ramène au menu, puis à l'accueil.",
   tutLeagueT:"Les tournois", tutLeagueD:"Ligue et toutes les poules du monde, coupe nationale, continentales, classement des pays, statistiques et palmarès : tout est dans Tournois.",
   tutClubT:"Ton club", tutClubD:"Finances, stade, sponsors, staff, blason et maillots, amis et réglages : tout se gère dans Club. Bonne saison, manager !",
   tutHint:"Amical guidé : suis le ballon sur le terrain, le journal raconte chaque action. Bouton Tactique = changements et réglages en direct.",
@@ -159,7 +159,7 @@ fr:{
   subSquad:"Effectif", subTactics:"Feuille de match", subTraining:"Entraînement", subAcademy:"Centre de formation",
   subMatches:"Matchs & résultats", subLeague:"Ligue", subCups:"Coupe & continentales", subStats:"Statistiques",
   subPalmares:"Palmarès", subAuctions:"Enchères", subWatch:"Surveillance", subLoans:"Prêts",
-  liveNow:"Direct", resumeLive:"Reprendre le direct", topNext:"Prochain",
+  liveNow:"Direct", resumeLive:"Reprendre le direct", topNext:"Prochain", language:"Langue",
   traits:"Traits", potentialEst:"Potentiel estimé", formCurve:"Courbe de forme", formCurveEmpty:"Pas encore de match joué : la courbe apparaîtra après les premiers matchs.",
   analysis:"Analyse", analysisTitle:"Analyse d'après-match", rotations:"Efficacité par rotation", rotation:"Rotation",
   efficiency:"Efficacité", sideOut:"Side-out (K1)", breakPct:"Break (K2)", zonesTitle:"Carte des zones d'attaque",
@@ -327,7 +327,7 @@ en:{
   accountDeleteD:"Permanently deletes the account and manager data on the server (the club becomes an anonymised bot). Any local game is untouched.",
   accountDeleteConfirm:"Permanently delete your online account?",
   passwordHint:"8 characters minimum. No e-mail required, no password recovery: write it down.",
-  privacyBtn:"Privacy policy", privacyTitle:"Privacy",
+  privacyBtn:"Privacy policy", privacyTitle:"Privacy — Net Ascent",
   privacyLocal:"Local mode: no data leaves your device.",
   privacyOnline:"Online mode: the server stores your username, a hashed password, your club and the shared-world game data. No e-mail, no trackers, no ads.",
   privacyVisibility:"Your username and club name are visible to other managers (standings, auctions, results).",
@@ -345,13 +345,13 @@ en:{
   loginFirst:"Log in or create an account to join the shared world, or continue locally.",
   step:"Step", next:"Next", back:"Back", skipTutorial:"Skip tutorial", finishTutorial:"Finish",
   ccStep1:"Your country", ccStep2:"Your club", ccStep3:"Summary", ccRecapD:"You start at the bottom of the pyramid, squad and tactics picked by the assistant. Cup at 13:00 UTC, league at 19:00 UTC every day.",
-  tutWelcomeT:"Welcome, manager!", tutWelcomeD:"Landscape interface: 4 big hubs in the middle (Club, Team, Tournaments, Transfers), your club and next match always at the top, navigation always at the bottom. Cup 13:00, continental 16:00, league 19:00 UTC.",
+  tutWelcomeT:"Welcome to Net Ascent, manager!", tutWelcomeD:"Landscape interface: 4 big hubs in the middle (Club, Team, Tournaments, Transfers). Your club, budget, credits and next match are on this home screen. To go back, press Back: the button at the top left or your device's back action. Cup 13:00, continental 16:00, league 19:00 UTC.",
   tutSquadT:"Your squad", tutSquadD:"14 players, 12 attributes each, morale, form and contracts. Tap a player for his profile: renewals and the stat shop live there.",
   tutTacticsT:"Your tactics", tutTacticsD:"Drag-and-drop team sheet, 5-1 and 6-2 systems, K1/K2 plans, max 3 foreigners among the 7. The assistant can pick everything for you.",
   tutAssistant:"Let the assistant pick",
   tutMatchT:"Your first match", tutMatchD:"Play a guided friendly: live court, action by action, Tactics button to adjust mid-match. Nothing at stake, just learn the ropes.",
   tutFriendly:"Play the guided friendly",
-  tutMarketT:"Transfers", tutMarketD:"Filterable auctions, watchlist alerts before auctions end, one-tap comparison and youth loans. Your budget and credits are always at the top.",
+  tutMarketT:"Transfers", tutMarketD:"Filterable auctions, watchlist alerts before auctions end, one-tap comparison and youth loans. Your budget and credits are on the home screen and in the Transfers menu. Back returns to the menu, then home.",
   tutLeagueT:"Tournaments", tutLeagueD:"League and every group in the world, national cup, continental competitions, country ranking, statistics and honours: all under Tournaments.",
   tutClubT:"Your club", tutClubD:"Finances, stadium, sponsors, staff, crest and kits, friends and settings: manage it all under Club. Have a great season, manager!",
   tutHint:"Guided friendly: follow the ball on the court, the journal narrates every action. Tactics button = subs and live settings.",
@@ -366,7 +366,7 @@ en:{
   subSquad:"Squad", subTactics:"Team sheet", subTraining:"Training", subAcademy:"Academy",
   subMatches:"Matches & results", subLeague:"League", subCups:"Cup & continental", subStats:"Statistics",
   subPalmares:"Honours", subAuctions:"Auctions", subWatch:"Watchlist", subLoans:"Loans",
-  liveNow:"Live", resumeLive:"Resume live", topNext:"Next",
+  liveNow:"Live", resumeLive:"Resume live", topNext:"Next", language:"Language",
   traits:"Traits", potentialEst:"Estimated potential", formCurve:"Form curve", formCurveEmpty:"No matches yet: the curve will appear after the first matches.",
   analysis:"Analysis", analysisTitle:"Post-match analysis", rotations:"Efficiency by rotation", rotation:"Rotation",
   efficiency:"Efficiency", sideOut:"Side-out (K1)", breakPct:"Break (K2)", zonesTitle:"Attack zone map",
@@ -469,7 +469,7 @@ const reducedMotion = () => {
    (éviter les divergences) ; sans compte, repli local signalé. Choix
    explicite « continuer en local » mémorisé (vp-prefer-local). */
 let serverFallbackWarned = false;
-/* Mode courant, affiché partout (topbar, réglages) pour éviter toute
+/* Mode courant, affiché sur l'accueil et dans les réglages pour éviter toute
    divergence : 'local' (source de vérité = appareil), 'online' (serveur),
    'offline' (compte en ligne mais serveur injoignable : on ne joue pas
    en local à la place de la partie en ligne). */
@@ -710,17 +710,26 @@ function faceSVG(seed, size){
     ${hairPath}
   </svg>`;
 }
-function pyramidSVG(size){
+/* Emblème Net Ascent : filet en marches ascendantes (bandeau blanc, mailles
+   or sur graphite), ballon doré au sommet de la dernière marche. */
+function netAscentSVG(size){
   const w = size || 180;
-  const rows = [[50,6,26],[38,26,50],[26,46,74],[14,66,98]];
+  const steps = [[10,64],[32,50],[54,36],[76,22]]; /* [x, y du bandeau], marche de 22, base y=82 */
   let g = '';
-  rows.forEach((r, i) => {
-    const y = r[1], x1 = r[0], x2 = r[2];
-    g += `<polygon points="${x1},${y + 16} ${x2},${y + 16} ${x2 - 6},${y} ${x1 + 6},${y}" fill="${i === 0 ? '#e6c65a' : 'rgba(201,162,39,' + (0.75 - i * 0.16) + ')'}" stroke="#0d1220" stroke-width="1.5"/>`;
+  steps.forEach((s, i) => {
+    const x = s[0], y = s[1];
+    g += `<rect x="${x}" y="${y}" width="22" height="${82 - y}" fill="rgba(201,162,39,${(0.14 + i * 0.1).toFixed(2)})" stroke="rgba(230,198,90,.55)" stroke-width="1.5"/>`;
+    g += `<rect x="${x}" y="${y}" width="22" height="4" fill="${i === steps.length - 1 ? '#e6c65a' : '#f5f7ff'}"/>`;
+    for (let mx = x + 7; mx < x + 22; mx += 7)
+      g += `<path d="M${mx} ${y + 4}V82" stroke="rgba(230,198,90,.45)" stroke-width="1"/>`;
+    for (let my = y + 13; my < 82; my += 9)
+      g += `<path d="M${x} ${my}H${x + 22}" stroke="rgba(230,198,90,.45)" stroke-width="1"/>`;
   });
-  return `<svg class="pyr" width="${w}" height="${w * 0.82}" viewBox="0 0 112 92" role="img" aria-hidden="true">${g}<circle cx="56" cy="14" r="5" fill="#fff7dd"/></svg>`;
+  g += '<circle cx="87" cy="11" r="9" fill="#e6c65a" stroke="#fff7dd" stroke-width="1.5"/>'
+     + '<path d="M79 6Q87 11 95 6M80 16Q87 11 94 16" fill="none" stroke="#0d1220" stroke-width="1.4"/>';
+  return `<svg class="net-emblem" width="${w}" height="${w * 0.82}" viewBox="0 0 112 92" role="img" aria-hidden="true">${g}</svg>`;
 }
-const logoSVG = '<svg width="30" height="26" viewBox="0 0 112 92" aria-hidden="true"><polygon points="50,22 62,22 56,6" fill="#e6c65a"/><polygon points="38,42 74,42 68,26 44,26" fill="rgba(201,162,39,.8)"/><polygon points="26,62 86,62 80,46 32,46" fill="rgba(201,162,39,.55)"/><polygon points="14,82 98,82 92,66 20,66" fill="rgba(201,162,39,.32)"/></svg>';
+const logoSVG = netAscentSVG(30);
 
 
 /* ================= libellés d'événements (upcomingEvents) ================= */
@@ -769,7 +778,7 @@ function notificationPlan(st){
       for (let i = 0; i < key.length; i++) h = (Math.imul(h, 31) + key.charCodeAt(i)) >>> 0;
       return {
         id: NOTIF_ID_BASE + (h % NOTIF_ID_RANGE),
-        title: 'Volley Pyramid — ' + eventLabel(ev),
+        title: 'Net Ascent — ' + eventLabel(ev),
         body: `${t('kickoff')} : ${fmtDateTime(ev.date)} (${EVENT_UTC_HOUR[ev.type] || ''})`,
         at: new Date(at).toISOString(), kickoff: ev.date, type: ev.type,
       };
@@ -784,7 +793,7 @@ function notificationPlan(st){
         for (let i = 0; i < key.length; i++) h = (Math.imul(h, 31) + key.charCodeAt(i)) >>> 0;
         return {
           id: NOTIF_ID_BASE + (h % NOTIF_ID_RANGE),
-          title: 'Volley Pyramid — ' + t('watchlistTitle'),
+          title: 'Net Ascent — ' + t('watchlistTitle'),
           body: `${w.playerName || ''} · ${t('alertEnding')} · ${fmtDateTime(w.endsAt)}`,
           at: new Date(at).toISOString(), kickoff: w.endsAt, type: 'watchlist',
         };
@@ -928,7 +937,7 @@ let user = null;          // {username} | null
 let state = null;         // game state | null
 let countries = null;     // cache des 195 pays
 let tab = 'home';
-let sub = {club:'finances', team:'squad', tournaments:'matches', transfers:'auctions'};
+let sub = {club:null, team:null, tournaments:null, transfers:null}; /* null = menu du pôle */
 let matchView = false;
 let authMode = 'register';
 let timers = [];
@@ -966,26 +975,140 @@ function nextEvent(){
   const evs = (state && state.upcomingEvents) || [];
   return evs.length ? evs[0] : (state && state.nextKickoff ? {type:'league', date: state.nextKickoff} : null);
 }
-function topbarHTML(){
-  const club = state && state.club;
-  const ev = club ? nextEvent() : null;
-  const pos = club ? clubPosition() : null;
-  return `<header class="topbar" id="topbar">
-    ${club ? `<div class="clubchip">${crestOf(state.identity ? {identity: state.identity, name: club.name} : club, 38)}
-      <span class="clubname">${esc(club.name)}<small>D${club.division} · ${t('group')} ${club.group}${pos ? ' · ' + pos + (lang === 'fr' ? 'e' : '') : ''} · ${esc(countryName(club.country))}</small></span></div>`
-    : `<div class="logo">${logoSVG}<span>Volley <em>Pyramid</em></span></div>`}
-    ${modeBadgeHTML()}
-    <div class="spacer"></div>
-    ${club ? `<div class="topstats">
-      <span class="topstat" title="${t('budget')}"><small>${t('budget')}</small><strong class="${state.budget < 0 ? 'red' : ''}">${fmtMoney(state.budget)}</strong></span>
-      <span class="topstat" title="${t('credits')}"><small>${t('credits')}</small><strong class="gold">${fmtNum(state.credits)}</strong></span>
-      <span class="topstat topclock"><small id="topDate"></small><strong id="topTime"></strong></span>
-      ${ev ? `<span class="topstat topnext"><small>${t('topNext')} · ${esc(eventLabel(ev))}</small><strong class="gold" data-top-countdown="${esc(ev.date)}">--:--:--</strong></span>` : ''}
-    </div>` : ''}
-    <button class="iconbtn" id="langBtn" aria-label="Language">${lang === 'fr' ? 'EN' : 'FR'}</button>
-  </header>`;
+/* ================= fonds de menus (SVG procédural embarqué) =================
+   Aucun binaire, aucune URL externe : chaque pôle a sa scène graphite/or
+   dessinée en SVG (motifs crowd/filet/fenêtres en <pattern>, silhouettes
+   géométriques, projecteurs). Voile sombre en CSS (.menu-bg::after) pour
+   la lisibilité ; écrans de données : même scène très atténuée (.bg-dim).
+   Aucun texte dans les images, aucune animation. */
+function menuArtSVG(kind){
+  const id = 'bg-' + kind;
+  const defs = `<defs>
+    <linearGradient id="${id}-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a2444"/><stop offset=".55" stop-color="#11182b"/>
+      <stop offset="1" stop-color="#0d1220"/></linearGradient>
+    <radialGradient id="${id}-glow" cx=".5" cy=".18" r=".75">
+      <stop offset="0" stop-color="#e6c65a" stop-opacity=".38"/>
+      <stop offset=".55" stop-color="#4a7fc9" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#0d1220" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${id}-floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#233457"/><stop offset="1" stop-color="#141d33"/></linearGradient>
+    <pattern id="${id}-crowd" width="34" height="17" patternUnits="userSpaceOnUse">
+      <circle cx="6" cy="6" r="3.2" fill="#8fa3cc" fill-opacity=".55"/>
+      <circle cx="20" cy="5" r="3" fill="#c9a227" fill-opacity=".5"/>
+      <circle cx="30" cy="8" r="2.8" fill="#5d6f9c" fill-opacity=".6"/>
+      <circle cx="13" cy="13" r="3" fill="#e8ecf7" fill-opacity=".4"/>
+      <circle cx="26" cy="14" r="2.6" fill="#7c8db5" fill-opacity=".5"/></pattern>
+    <pattern id="${id}-mesh" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M0 0H26M0 0V26" stroke="#eef1f8" stroke-opacity=".5" stroke-width="1.6"/></pattern>
+    <pattern id="${id}-win" width="46" height="34" patternUnits="userSpaceOnUse">
+      <rect x="5" y="5" width="34" height="22" fill="#e6c65a" fill-opacity=".16"/>
+      <rect x="5" y="5" width="34" height="22" fill="none" stroke="#2a3554" stroke-width="2"/></pattern>
+  </defs>`;
+  const ball = (cx, cy, r, op) => `<g opacity="${op || .95}">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="#e6c65a" stroke="#fff7dd" stroke-width="${Math.max(2, r / 14)}"/>
+    <path d="M${cx - r} ${cy - r * .35}Q${cx} ${cy + r * .25} ${cx + r} ${cy - r * .35}
+             M${cx - r * .8} ${cy + r * .55}Q${cx} ${cy - r * .1} ${cx + r * .8} ${cy + r * .55}
+             M${cx - r * .25} ${cy - r}Q${cx + r * .35} ${cy} ${cx - r * .25} ${cy + r}"
+      fill="none" stroke="#0d1220" stroke-opacity=".55" stroke-width="${Math.max(2, r / 16)}"/></g>`;
+  const lights = (xs, y) => xs.map(x =>
+    `<polygon points="${x - 14},${y} ${x + 14},${y} ${x + 190},720 ${x - 190},720" fill="#f5e7b8" fill-opacity=".09"/>
+     <g fill="#fff7dd"><circle cx="${x - 16}" cy="${y}" r="7"/><circle cx="${x}" cy="${y - 8}" r="8"/><circle cx="${x + 16}" cy="${y}" r="7"/></g>`).join('');
+  const stands = (y, h, op) => `<rect x="0" y="${y}" width="1280" height="${h}" fill="url(#${id}-crowd)" opacity="${op}"/>
+    <rect x="0" y="${y + h}" width="1280" height="8" fill="#c9a227" fill-opacity=".35"/>`;
+  const court = (top) => `<polygon points="240,720 1040,720 880,${top} 400,${top}" fill="url(#${id}-floor)"/>
+    <polygon points="240,720 1040,720 880,${top} 400,${top}" fill="none" stroke="#eef1f8" stroke-opacity=".4" stroke-width="4"/>
+    <path d="M640 ${top}V720M330 640H950M385 ${top + 58}H895" stroke="#eef1f8" stroke-opacity=".3" stroke-width="3"/>`;
+  const net = (x, y, w, h, skew) => `<g transform="translate(${x} ${y}) skewY(${skew || 0})">
+    <rect width="${w}" height="${h}" fill="url(#${id}-mesh)"/>
+    <rect width="${w}" height="13" fill="#f5f7ff" fill-opacity=".9"/>
+    <rect x="-7" y="-26" width="9" height="${h + 90}" fill="#2a3554"/>
+    <rect x="${w - 2}" y="-26" width="9" height="${h + 90}" fill="#2a3554"/></g>`;
+  let scene = '';
+  if (kind === 'club'){
+    /* Tribunes en gradins, banderoles unies, pylônes, façade vitrée. */
+    scene = stands(88, 120, .8) + stands(228, 104, .62) + stands(352, 84, .45)
+      + [180, 520, 860, 1120].map((x, i) =>
+          `<rect x="${x}" y="150" width="150" height="196" fill="${i % 2 ? '#c9a227' : '#1d2742'}" fill-opacity="${i % 2 ? .34 : .8}" stroke="#e6c65a" stroke-opacity=".4" stroke-width="3"/>`).join('')
+      + `<path d="M640 470l120 44v86c0 74-52 112-120 138-68-26-120-64-120-138v-86z" fill="#11182b" fill-opacity=".55" stroke="#c9a227" stroke-opacity=".55" stroke-width="6"/>`
+      + ball(640, 585, 46, .8)
+      + `<rect x="0" y="612" width="1280" height="108" fill="url(#${id}-win)" opacity=".8"/>`
+      + lights([110, 1170], 62);
+  } else if (kind === 'team'){
+    /* Vestiaire : casiers, banc, maillots suspendus, ballon au sol. */
+    const lockers = Array.from({length: 9}, (_, i) => {
+      const x = 70 + i * 128;
+      return `<rect x="${x}" y="150" width="108" height="380" rx="8" fill="#171f36" stroke="#2a3554" stroke-width="4"/>
+        <path d="M${x + 22} 196h64M${x + 22} 216h64M${x + 22} 236h64" stroke="#4a5b86" stroke-width="6"/>
+        <rect x="${x + 84}" y="330" width="9" height="58" rx="4" fill="#c9a227" fill-opacity=".8"/>`;
+    }).join('');
+    const jersey = (x, c1, c2) => `<path d="M${x} 250l44-26 30 18 40 34-30 30v128h-96V306l-30-30 40-34z"
+        fill="${c1}" fill-opacity=".88" stroke="${c2}" stroke-width="5"/>
+        <path d="M${x + 28} 434V306M${x + 62} 434V292" stroke="${c2}" stroke-opacity=".65" stroke-width="9"/>`;
+    scene = `<polygon points="0,0 520,0 240,720 0,720" fill="#f5e7b8" fill-opacity=".05"/>`
+      + lockers
+      + `<rect x="40" y="556" width="1200" height="26" rx="8" fill="#3a2c14"/>
+         <path d="M120 582v84M1160 582v84" stroke="#241b0c" stroke-width="20"/>`
+      + jersey(250, '#c9a227', '#0d1220') + jersey(900, '#1d2742', '#e6c65a')
+      + ball(640, 640, 52) + lights([640], 54);
+  } else if (kind === 'tournaments'){
+    /* Filet en gros plan, trophée doré, tribunes en bokeh, lignes de terrain. */
+    scene = stands(56, 150, .55) + court(500)
+      + net(120, 300, 1040, 190, -3)
+      + `<g fill="#c9a227" fill-opacity=".92">
+           <path d="M1010 118h150v52c0 62-34 102-75 102s-75-40-75-102z"/>
+           <path d="M1010 138h-52c0 58 30 92 66 100M1160 138h52c0 58-30 92-66 100" fill="none" stroke="#c9a227" stroke-width="17"/>
+           <rect x="1066" y="272" width="38" height="58"/><rect x="1018" y="330" width="134" height="26" rx="6"/></g>`
+      + ball(238, 210, 86) + lights([180, 640, 1100], 58);
+  } else if (kind === 'transfers'){
+    /* Bureau du marché : baie vitrée sur la salle, bureau, contrats, flèches d'échange. */
+    scene = `<rect x="90" y="70" width="1100" height="400" fill="#101a30" stroke="#2a3554" stroke-width="6"/>
+      <rect x="90" y="70" width="1100" height="400" fill="url(#${id}-crowd)" opacity=".5"/>
+      <path d="M90 270h1100M365 70v400M640 70v400M915 70v400" stroke="#2a3554" stroke-width="8"/>`
+      + net(430, 300, 420, 96, 0)
+      + `<polygon points="150,720 1130,720 1010,560 270,560" fill="#1a1408"/>
+         <rect x="270" y="540" width="740" height="28" rx="8" fill="#3a2c14"/>`
+      + [430, 610, 790].map((x, i) =>
+          `<g transform="rotate(${[-7, 3, 8][i]} ${x} 610)"><rect x="${x - 74}" y="548" width="148" height="118" rx="6" fill="#e8ecf7" fill-opacity=".92"/>
+           <path d="M${x - 48} 584h96M${x - 48} 606h96M${x - 48} 628h62" stroke="#5d6f9c" stroke-width="7"/>
+           <path d="M${x - 48} 650q24-18 44 0t44-6" fill="none" stroke="#c9a227" stroke-width="6"/></g>`).join('')
+      + `<path d="M300 470h300M548 438l58 32-58 32M980 520H680M732 488l-58 32 58 32" fill="none" stroke="#e6c65a" stroke-opacity=".8" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>`
+      + ball(1085, 618, 44) + lights([640], 52);
+  } else {
+    /* Accueil : la salle entière, terrain central, filet, marches ascendantes. */
+    scene = stands(70, 132, .75) + stands(216, 88, .5) + court(430)
+      + net(300, 372, 680, 128, 0)
+      + [0, 1, 2, 3].map(i =>
+          `<rect x="${52 + i * 62}" y="${612 - i * 66}" width="56" height="${108 + i * 66}" fill="#c9a227" fill-opacity="${.1 + i * .09}" stroke="#e6c65a" stroke-opacity=".4" stroke-width="3"/>
+           <rect x="${52 + i * 62}" y="${612 - i * 66}" width="56" height="9" fill="${i === 3 ? '#e6c65a' : '#f5f7ff'}" fill-opacity=".9"/>`).join('')
+      + ball(1052, 300, 74) + lights([150, 490, 790, 1130], 56);
+  }
+  return `<svg class="menu-art" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    ${defs}<rect width="1280" height="720" fill="url(#${id}-sky)"/>${scene}
+    <rect width="1280" height="720" fill="url(#${id}-glow)"/></svg>`;
 }
-function bindTopbar(){
+function backdropHTML(kind, dim){
+  const k = ['home','club','team','tournaments','transfers'].includes(kind) ? kind : 'home';
+  return `<div class="menu-bg bg-${k}${dim ? ' bg-dim' : ''}" data-bg="${k}" aria-hidden="true">${menuArtSVG(k)}</div>`;
+}
+function backBtnHTML(){
+  return `<button class="backbtn" id="navBack" aria-label="${esc(t('back'))}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    <span>${t('back')}</span></button>`;
+}
+/* Coquille d'écran : fond de menu + bouton retour discret en coin (jamais
+   de bannière permanente) + zone de contenu défilante. */
+function setShell(kind, inner, opts){
+  opts = opts || {};
+  const app = $('#app');
+  app.className = opts.back ? 'has-back' : '';
+  app.innerHTML = backdropHTML(kind, opts.dim) + (opts.back ? backBtnHTML() : '')
+    + `<main id="view">${inner}</main>`;
+  const bb = $('#navBack');
+  if (bb) bb.onclick = () => handleBack();
+  syncHistory();
+}
+function bindLang(){
   const lb = $('#langBtn');
   if (lb) lb.onclick = () => {
     lang = lang === 'fr' ? 'en' : 'fr';
@@ -993,35 +1116,171 @@ function bindTopbar(){
     document.documentElement.lang = lang;
     render();
   };
-  const tickClock = () => {
-    const now = new Date();
-    const d = $('#topDate'), tm = $('#topTime');
-    if (d) d.textContent = now.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', {weekday:'short', day:'numeric', month:'short'});
-    if (tm) tm.textContent = now.toLocaleTimeString(lang === 'fr' ? 'fr-FR' : 'en-GB', {hour:'2-digit', minute:'2-digit'});
-    $$('[data-top-countdown]').forEach(el => {
-      const ms = new Date(el.dataset.topCountdown) - Date.now();
-      el.textContent = ms > 0 ? fmtCountdown(ms) : t('dueNow');
-    });
-  };
-  tickClock(); every(1000, tickClock);
-  const lo = $('#logoutBtn');
-  if (lo) lo.onclick = async () => {
-    stopMatchLoop();
-    if (accountUser || storedToken()){
-      try { await post('/api/logout'); } catch(e){ /* hors ligne : jeton effacé localement */ }
-      clearToken();
-      match = null; matchReport = null; matchView = false; state = null; tab = 'home'; clubDraft = null;
-      bootScreen = serverUrl() ? 'account' : null;
-      if (!bootScreen) await loadLocalGame();
-      render();
-      return;
+}
+function brandHeadHTML(){
+  return `<div class="screenhead">
+    <div class="logo">${logoSVG}<span>Net <em>Ascent</em></span></div>
+    ${modeBadgeHTML()}<div class="spacer"></div>
+    <button class="iconbtn" id="langBtn" aria-label="${esc(t('language'))}">${lang === 'fr' ? 'EN' : 'FR'}</button>
+  </div>`;
+}
+
+/* ================= navigation par retour =================
+   Hiérarchie : accueil -> menu du pôle -> page précise ; le direct est
+   une feuille qu'on quitte sans l'interrompre. Trois entrées, même
+   logique goBack() : bouton retour visible, retour navigateur/geste
+   (historique pushState/popstate), bouton retour Android via le plugin
+   Capacitor App (@capacitor/app, feature-detection comme les
+   notifications). iOS : pas de retour matériel, le bouton visible et le
+   geste d'historique du navigateur couvrent le besoin. À l'accueil,
+   retour = sortie de l'app (Android) / rien (web). */
+let navDepth = 0, navRouteKey = null, applyingHistory = false;
+let dismissedLiveId = null;      /* direct quitté volontairement : ne pas y replonger tout seul */
+let matchReturn = {tab: 'home', sub: null};
+function routeKey(){
+  if (bootScreen) return 'boot:' + bootScreen;
+  if (!state || !state.club) return 'create:' + ((clubDraft && clubDraft.step) || 0);
+  if (matchView && match) return 'match:' + (match.id || match.type || 'live');
+  return tab + (SUBS[tab] && sub[tab] ? '/' + sub[tab] : '');
+}
+function syncHistory(){
+  try {
+    const key = routeKey();
+    if (key === navRouteKey) return;
+    const first = navRouteKey === null;
+    navRouteKey = key;
+    if (first){ history.replaceState({vp: key, depth: 0}, ''); return; }
+    if (applyingHistory) return;
+    navDepth++;
+    history.pushState({vp: key, depth: navDepth}, '');
+  } catch(e){ /* historique indisponible : le bouton visible reste */ }
+}
+function applyRoute(key){
+  if (!key) return;
+  if (key.startsWith('match:')){
+    if (match && !matchReport){ matchView = true; renderMatch(); }
+    return;
+  }
+  const parts = key.split('/');
+  if (!['home','club','team','tournaments','transfers'].includes(parts[0])) return;
+  tab = parts[0];
+  if (SUBS[tab]) sub[tab] = parts[1] && SUBS[tab].some(([id]) => id === parts[1]) ? parts[1] : null;
+  matchView = false;
+  render();
+}
+/* Quitter le direct sans l'interrompre : la boucle d'affichage s'arrête,
+   le match (officiel temps réel ou amical) continue côté moteur et se
+   reprend par le bouton Direct de l'accueil / de Tournois. */
+function leaveMatch(){
+  stopMatchLoop();
+  if (match && match.replay){
+    match = null; matchReport = null; replayState = null;
+  } else if (match){
+    dismissedLiveId = match.id || match.type;
+  }
+  matchView = false;
+  tab = matchReturn.tab || 'home';
+  if (SUBS[tab]) sub[tab] = matchReturn.sub || null;
+  render();
+}
+function goBack(){
+  const ovs = $$('.overlay');
+  if (ovs.length){
+    const top = ovs[ovs.length - 1];
+    const close = $('#absenceClose', top) || $('#closeSheet', top)
+      || $('#closeCompare', top) || $('#closeAnalysis', top);
+    if (close) close.click(); else top.remove();
+    return true;
+  }
+  if (matchView && match){
+    if (matchReport){
+      const bb = $('#backBtn');
+      if (bb){ bb.click(); return true; }
     }
-    if (!confirm(t('resetConfirm'))) return;
-    match = null; matchReport = null; matchView = false;
-    try { await post('/api/reset'); } catch(e){}
-    state = null; tab = 'home'; clubDraft = null;
-    render();
-  };
+    leaveMatch();
+    return true;
+  }
+  if (tut.active){
+    if (tut.step > 0){ tut.step--; showTutStep(); return true; }
+    return false;
+  }
+  if (bootScreen) return false;
+  if (!state || !state.club){
+    if (clubDraft && clubDraft.step > 0){
+      clubDraft.step--; renderCreateClub(); return true;
+    }
+    return false;
+  }
+  if (tab !== 'home' && SUBS[tab] && sub[tab]){
+    sub[tab] = null; render(); return true;
+  }
+  if (tab !== 'home'){ tab = 'home'; render(); return true; }
+  return false;
+}
+function handleBack(){
+  if (navDepth > 0){
+    try { history.back(); return true; } catch(e){ /* repli direct */ }
+  }
+  return goBack();
+}
+function appPlugin(){
+  try {
+    const cap = window.Capacitor;
+    if (!cap) return null;
+    if (cap.Plugins && cap.Plugins.App) return cap.Plugins.App;
+    if (typeof cap.registerPlugin === 'function') return cap.registerPlugin('App');
+  } catch(e){}
+  return null;
+}
+(function initBackNavigation(){
+  window.addEventListener('popstate', e => {
+    const st = e.state;
+    if (!st || st.vp == null || typeof st.depth !== 'number') return;
+    if (st.depth < navDepth){
+      navDepth = st.depth;
+      applyingHistory = true;
+      const handled = goBack();
+      applyingHistory = false;
+      /* Fermeture de modale / pas de tutoriel : la route n'a pas changé,
+         on restaure l'entrée d'historique consommée. */
+      if (handled && routeKey() === navRouteKey){
+        navDepth++;
+        try { history.pushState({vp: navRouteKey, depth: navDepth}, ''); } catch(err){}
+      }
+    } else if (st.depth > navDepth){
+      navDepth = st.depth;
+      applyingHistory = true;
+      applyRoute(st.vp);
+      applyingHistory = false;
+    }
+  });
+  const plugin = appPlugin();
+  if (plugin && typeof plugin.addListener === 'function'){
+    plugin.addListener('backButton', () => {
+      if (!handleBack() && typeof plugin.exitApp === 'function') plugin.exitApp();
+    });
+  }
+})();
+/* Match en cours reprenable (bouton Direct), quel que soit l'écran. */
+function liveInfo(){
+  if (match && !matchReport && !match.replay) return match;
+  const official = liveOfficialMatch();
+  if (official) return official;
+  const lm = state && state.liveMatch;
+  return lm && !lm.done ? lm : null;
+}
+function enterLive(){
+  const m = liveInfo();
+  if (m) enterMatch(m, true);
+}
+function liveBtnHTML(id){
+  return liveInfo()
+    ? `<button class="btn primary livebtn" id="${id}"><span class="livedot"></span>${t('liveNow')}</button>`
+    : '';
+}
+function bindLiveBtn(id){
+  const b = document.getElementById(id);
+  if (b) b.onclick = () => enterLive();
 }
 
 /* ================= compte en ligne : écrans dédiés ================= */
@@ -1087,37 +1346,34 @@ function bindAccountForm(prefix){
   if (register) register.onclick = () => submit('/api/register');
 }
 function renderAccount(){
-  $('#app').className = 'no-nav';
-  $('#app').innerHTML = `${topbarHTML()}<main id="view">
+  setShell('home', `${brandHeadHTML()}
   <div class="card" id="accountCard"><h2>${t('accountTitle')} · ${t('modeOnline')}</h2>
     <p class="muted small" style="margin-bottom:var(--s13)">${t('serverD')}</p>
     <p class="small" style="margin-bottom:var(--s13)">${t('loginFirst')}</p>
     ${accountFormHTML('acc')}
     <button class="btn block" id="stayLocalBtn" style="margin-top:var(--s13)">${t('stayLocal')}</button>
   </div>
-  ${privacyHTML()}</main>`;
-  bindTopbar();
+  ${privacyHTML()}`);
+  bindLang();
   bindAccountForm('acc');
   $('#stayLocalBtn').onclick = async () => { await loadLocalGame(); render(); };
 }
 function renderOffline(){
-  $('#app').className = 'no-nav';
-  $('#app').innerHTML = `${topbarHTML()}<main id="view">
+  setShell('home', `${brandHeadHTML()}
   <div class="card" id="offlineCard"><h2>${t('offlineTitle')}</h2>
     <p class="small" style="margin-bottom:var(--s13)">${t('offlineD')}</p>
     <p class="muted small" style="margin-bottom:var(--s13)">${t('sourceOffline')}</p>
     <button class="btn primary block" id="retryBtn">${t('retry')}</button>
     <button class="btn block" id="stayLocalBtn" style="margin-top:var(--s8)">${t('stayLocal')}</button>
-  </div></main>`;
-  bindTopbar();
+  </div>`);
+  bindLang();
   $('#retryBtn').onclick = () => boot();
   $('#stayLocalBtn').onclick = async () => { await loadLocalGame(); render(); };
 }
 function renderMigrate(){
   const local = localSave();
   const clubName = local && local.club ? local.club.name : '';
-  $('#app').className = 'no-nav';
-  $('#app').innerHTML = `${topbarHTML()}<main id="view">
+  setShell('home', `${brandHeadHTML()}
   <div class="card" id="migrateCard"><h2>${t('migrateTitle')}</h2>
     <p class="small" style="margin-bottom:var(--s13)">${tpl(t('migrateD'), {club: esc(clubName)})}</p>
     <p class="muted small" style="margin-bottom:var(--s13)">${t('accountNoClub')}</p>
@@ -1126,8 +1382,8 @@ function renderMigrate(){
     <button class="btn block" id="stayLocalBtn" style="margin-top:var(--s8)">${t('stayLocal')}</button>
     <div id="migrateAdjustments"></div>
   </div>
-  ${privacyHTML()}</main>`;
-  bindTopbar();
+  ${privacyHTML()}`);
+  bindLang();
   $('#migrateBtn').onclick = async () => {
     try {
       const data = await post('/api/migrate-local', {local: localSave()});
@@ -1150,10 +1406,9 @@ function renderMigrate(){
 /* ================= écran 2 : création de club (onboarding en étapes) ================= */
 let clubDraft = null;
 async function renderCreateClub(){
-  $('#app').className = 'no-nav';
   if (!countries){
-    $('#app').innerHTML = `${topbarHTML()}<main id="view"><div class="loading">${t('loading')}</div></main>`;
-    bindTopbar();
+    setShell('home', `${brandHeadHTML()}<div class="loading">${t('loading')}</div>`);
+    bindLang();
     try { await loadCountries(); } catch(e){ return; }
   }
   if (!clubDraft) clubDraft = {name:'', country:'FR', color1:'#c9a227', color2:'#0d1220', jersey:0, step:0};
@@ -1211,14 +1466,14 @@ async function renderCreateClub(){
       <button class="btn primary" id="ccCreate" style="flex:2">${t('createBtn')}</button>
     </div>`;
   }
-  $('#app').innerHTML = `${topbarHTML()}<main id="view">
+  setShell('home', `${brandHeadHTML()}
   <div class="card">
     <h2>${t('createClub')}</h2>
     <p class="muted small" style="margin-bottom:var(--s13)">${t('createClubSub')}</p>
     ${stepsHead}
     <div style="margin-top:var(--s21)">${body}</div>
-  </div></main>`;
-  bindTopbar();
+  </div>`);
+  bindLang();
   const redrawJerseys = () => {
     $$('#ccJerseys button').forEach(b => {
       const j = Number(b.dataset.j);
@@ -1280,12 +1535,12 @@ async function renderCreateClub(){
 
 /* ================= écran 3 : jeu ================= */
 const POLES = [
-  ['home','navHome','<path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/>'],
-  ['club','tabClub','<path d="M12 3l8 4v5c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7z"/>'],
-  ['team','navTeam','<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M16 5.5a3.5 3.5 0 0 1 0 6M18.5 14.8c1.7.8 2.8 2.4 2.8 5.2"/>'],
-  ['tournaments','navTournaments','<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'],
-  ['transfers','navTransfers','<path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4"/>']
+  ['club','tabClub','poleClubD','<path d="M12 3l8 4v5c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7z"/>'],
+  ['team','navTeam','poleTeamD','<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M16 5.5a3.5 3.5 0 0 1 0 6M18.5 14.8c1.7.8 2.8 2.4 2.8 5.2"/>'],
+  ['tournaments','navTournaments','poleTournamentsD','<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'],
+  ['transfers','navTransfers','poleTransfersD','<path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4"/>']
 ];
+const poleMeta = pole => POLES.find(([id]) => id === pole) || POLES[0];
 const SUBS = {
   club: [['finances','subFinances'],['stadium','subStadium'],['staff','subStaff'],
          ['identity','subIdentity'],['social','subSocial'],['journal','subJournal'],['settings','subSettings']],
@@ -1295,43 +1550,60 @@ const SUBS = {
   transfers: [['auctions','subAuctions'],['watch','subWatch'],['loans','subLoans']],
 };
 const viewEl = () => $('#subview') || $('#view');
+/* go(pole) ouvre le menu du pôle ; go(pole, page) ouvre directement la page. */
 function go(pole, subpage){
   if (pole !== 'transfers') marketData = null;
+  if (matchView) stopMatchLoop();
   tab = pole;
-  if (subpage && SUBS[pole]) sub[pole] = subpage;
+  if (SUBS[pole]) sub[pole] = subpage || null;
   matchView = false;
   render();
 }
-function subnavHTML(pole){
-  if (!SUBS[pole]) return '';
-  const badges = {
+function subBadges(){
+  return {
     watch: (state.watchlist || []).filter(w => (w.alerts || []).length).length,
     loans: (state.loanOffers || []).length,
     social: ((state.social || {}).requests || []).filter(r => r.direction === 'incoming' && r.status === 'pending').length,
   };
-  return `<nav class="subnav" aria-label="${esc(t('nav' + pole[0].toUpperCase() + pole.slice(1)) || pole)}">
-    ${SUBS[pole].map(([id, key]) => `<button data-sub="${id}" class="${sub[pole] === id ? 'on' : ''}">${t(key)}${badges[id] ? ` <span class="navbadge">${badges[id]}</span>` : ''}</button>`).join('')}
-  </nav>`;
 }
-function bottomnavHTML(){
-  const live = (match && !matchReport) || liveOfficialMatch();
-  return `<nav class="bottomnav" id="bottomnav">
-    ${POLES.map(([id, key, icon]) =>
-      `<button data-tab="${id}" class="${!matchView && tab === id ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><span class="navlabel">${t(key)}</span></button>`).join('')}
-    ${live ? `<button data-live="1" class="livebtn ${matchView ? 'on' : ''}"><span class="livedot"></span><span class="navlabel">${t('liveNow')}</span></button>` : ''}
-  </nav>`;
-}
-function bindBottomnav(){
-  $$('#bottomnav [data-tab]').forEach(b => b.onclick = () => {
-    if (matchView) stopMatchLoop();
-    go(b.dataset.tab);
-  });
-  const lv = $('#bottomnav [data-live]');
-  if (lv) lv.onclick = () => {
-    if (match && !matchReport){ enterMatch(match, true); return; }
-    const m = liveOfficialMatch() || state.liveMatch;
-    if (m) enterMatch(m, true);
+/* Menu d'un pôle : fond d'ambiance plein, grosses entrées vers ses pages.
+   Retour ramène à l'accueil ; depuis une page, retour ramène ici. */
+function viewPole(pole){
+  const [, titleKey, descKey, icon] = poleMeta(pole);
+  const badges = subBadges();
+  const club = state.club;
+  const pos = clubPosition();
+  const ev = nextEvent();
+  const chip = (label, value) => `<span class="polechip"><small>${label}</small><strong>${value}</strong></span>`;
+  const infos = {
+    club: chip(t('budget'), fmtMoney(state.budget)) + chip(t('credits'), fmtNum(state.credits))
+      + chip(t('division'), 'D' + club.division + ' · ' + t('group') + ' ' + club.group + (pos ? ' · ' + pos + (lang === 'fr' ? 'e' : '') : '')),
+    team: chip(t('tabSquad'), String((state.squad || []).length))
+      + chip(t('academy'), String(((state.academy || {}).youths || []).length)),
+    tournaments: ev
+      ? chip(t('topNext') + ' · ' + esc(eventLabel(ev)),
+          ev.due ? t('dueNow') : `<span data-countdown="${esc(ev.date)}">--:--:--</span>`)
+      : '',
+    transfers: chip(t('budget'), fmtMoney(state.budget)) + chip(t('credits'), fmtNum(state.credits)),
   };
+  viewEl().innerHTML = `
+  <div class="polewrap" id="poleMenu" data-pole="${pole}">
+    <div class="polehead">
+      <svg class="poleicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>
+      <div class="poletitle"><h1>${t(titleKey)}</h1><p>${t(descKey)}</p></div>
+      <div class="poleinfos">${infos[pole] || ''}${liveBtnHTML('poleLiveBtn')}</div>
+    </div>
+    <nav class="polegrid" aria-label="${esc(t(titleKey))}">
+      ${SUBS[pole].map(([id, key]) => `<button class="polebtn" data-sub="${id}">
+        <span class="pb-title">${t(key)}</span>
+        ${badges[id] ? `<span class="navbadge pb-badge">${badges[id]}</span>` : ''}
+        <span class="pb-arrow" aria-hidden="true">›</span>
+      </button>`).join('')}
+    </nav>
+  </div>`;
+  $$('#poleMenu [data-sub]').forEach(b => b.onclick = () => go(pole, b.dataset.sub));
+  bindLiveBtn('poleLiveBtn');
+  bindCountdowns();
 }
 const OFFICIAL_TYPES_UI = ['league','cup','continental1','continental2','playoff'];
 const isOfficialMatch = m => !!m && (m.official || OFFICIAL_TYPES_UI.includes(m.type));
@@ -1345,24 +1617,26 @@ function maybeEnterOfficial(){
   if (match || tut.active || !state) return false;
   const m = liveOfficialMatch();
   if (!m) return false;
+  /* Direct quitté volontairement : on ne replonge pas dedans tout seul,
+     le bouton Direct (accueil / Tournois) sert à y revenir. */
+  if (dismissedLiveId && (m.id || m.type) === dismissedLiveId) return false;
   enterMatch(m, true);
   return true;
 }
 function renderGame(){
   if (maybeEnterOfficial()) return;
-  $('#app').className = '';
-  $('#app').innerHTML = `${topbarHTML()}<main id="view">${subnavHTML(tab)}<div id="subview"></div></main>${bottomnavHTML()}`;
-  bindTopbar();
-  bindBottomnav();
-  $$('.subnav [data-sub]').forEach(b => b.onclick = () => { sub[tab] = b.dataset.sub; render(); });
-  const views = {
-    home: viewHome,
+  const isHome = tab === 'home';
+  const isPoleMenu = !isHome && SUBS[tab] && !sub[tab];
+  setShell(isHome ? 'home' : tab, '<div id="subview"></div>',
+    {back: !isHome, dim: !isHome && !isPoleMenu});
+  if (isHome) viewHome();
+  else if (isPoleMenu) viewPole(tab);
+  else ({
     club: viewClub,
     team: () => ({squad: viewSquad, tactics: viewTactics, training: viewTraining, academy: viewAcademy}[sub.team] || viewSquad)(),
     tournaments: () => ({matches: viewMatch, league: viewLeague, cups: viewComps, stats: viewStats, palmares: viewPalmares}[sub.tournaments] || viewMatch)(),
     transfers: () => ({auctions: viewMarket, watch: viewWatchlist, loans: viewLoans}[sub.transfers] || viewMarket)(),
-  };
-  (views[tab] || viewHome)();
+  }[tab] || viewHome)();
   maybeShowAbsence();
   refreshNotifications();
 }
@@ -1501,6 +1775,8 @@ function viewMatch(){
   ${state.phase === 'intersaison' ? `<div class="card"><h2>${t('intersaison')}</h2>
     ${state.seasonOutcome ? `<p>${t('finishedPos')} : <strong class="gold">${state.seasonOutcome.pos}</strong> · ${t('division')} ${state.seasonOutcome.division}</p>` : ''}
     <p class="muted small">${t('cupTitle')} 13h00 UTC · ${t('contTitle')} 16h00 UTC · ${t('playoffTitle')} 13h00 UTC</p></div>` : ''}
+  ${liveInfo() && !liveOfficial ? `<div class="card" id="liveResumeCard"><h2>${t('live')}</h2>
+    <button class="btn primary block" id="tournamentsLiveBtn"><span class="livedot"></span>${t('resumeLive')}</button></div>` : ''}
   ${liveOfficial ? `<div class="card" id="officialLiveCard"><h2>${t('live')} · ${esc(liveOfficial.compLabel || '')}</h2>
     <p class="muted small" style="margin-bottom:var(--s13)">${t('officialLiveNote')}</p>
     <button class="btn primary block" id="joinOfficial">${t('officialJoin')}</button></div>` : ''}
@@ -1552,6 +1828,7 @@ function viewMatch(){
   bindCountdowns();
   const rb = $('#resumeBtn'); if (rb) rb.onclick = () => enterMatch(state.liveMatch, true);
   const jo = $('#joinOfficial'); if (jo) jo.onclick = () => { const m = liveOfficialMatch(); if (m) enterMatch(m, true); };
+  bindLiveBtn('tournamentsLiveBtn');
   const ola = $('#openLastAnalysis');
   if (ola) ola.onclick = () => openAnalysis(state.lastAnalysis, state.lastResultCard);
   const slc = $('#shareLastCard');
@@ -2055,36 +2332,63 @@ function viewComps(){
 
 /* ================= accueil : 4 pôles ================= */
 function viewHome(){
+  const club = state.club;
   const ev = nextEvent();
+  const pos = clubPosition();
   const watchAlerts = (state.watchlist || []).filter(w => (w.alerts || []).length).length;
   const loanOffers = (state.loanOffers || []).length;
-  const tile = (pole, subpage, title, desc, badge) =>
-    `<button class="hometile" data-go="${pole}" data-gosub="${subpage || ''}">
-       <span class="ht-title">${title}</span>
-       <span class="ht-desc">${desc}</span>
+  const tile = (pole, badge) => {
+    const [, titleKey, descKey, icon] = poleMeta(pole);
+    return `<button class="hometile" data-go="${pole}">
+       <svg class="ht-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>
+       <span class="ht-title">${t(titleKey)}</span>
+       <span class="ht-desc">${t(descKey)}</span>
        ${badge ? `<span class="navbadge ht-badge">${badge}</span>` : ''}
      </button>`;
+  };
   viewEl().innerHTML = `
   <div class="homewrap">
-    <div class="hometiles" id="homeTiles">
-      ${tile('club','finances',t('tabClub'),t('poleClubD'))}
-      ${tile('team','squad',t('navTeam'),t('poleTeamD'))}
-      ${tile('tournaments','matches',t('navTournaments'),t('poleTournamentsD'))}
-      ${tile('transfers','auctions',t('navTransfers'),t('poleTransfersD'), watchAlerts + loanOffers || '')}
+    <div class="homehead" id="homeClubInfo">
+      <div class="clubchip">${crestOf(state.identity ? {identity: state.identity, name: club.name} : club, 44)}
+        <span class="clubname">${esc(club.name)}<small>D${club.division} · ${t('group')} ${club.group}${pos ? ' · ' + pos + (lang === 'fr' ? 'e' : '') : ''} · ${esc(countryName(club.country))}</small></span>
+      </div>
+      <div class="homestats">
+        <span class="homestat"><small>${t('budget')}</small><strong class="${state.budget < 0 ? 'red' : ''}">${fmtMoney(state.budget)}</strong></span>
+        <span class="homestat"><small>${t('credits')}</small><strong class="gold">${fmtNum(state.credits)}</strong></span>
+        <span class="homestat homeclock"><small id="homeDate"></small><strong id="homeTime"></strong></span>
+      </div>
+      ${modeBadgeHTML()}
+      <button class="iconbtn" id="langBtn" aria-label="${esc(t('language'))}">${lang === 'fr' ? 'EN' : 'FR'}</button>
     </div>
-    ${ev ? `<div class="card homenext" id="homeNext">
-      <div style="flex:1;min-width:0"><strong>${esc(eventLabel(ev))}</strong>
+    <div class="hometiles" id="homeTiles">
+      ${tile('club')}
+      ${tile('team')}
+      ${tile('tournaments')}
+      ${tile('transfers', watchAlerts + loanOffers || '')}
+    </div>
+    <div class="card homenext" id="homeNext">
+      ${ev ? `<div style="flex:1;min-width:0"><strong>${t('topNext')} · ${esc(eventLabel(ev))}</strong>
         <div class="muted small">${fmtDateTime(ev.date)} · ${EVENT_UTC_HOUR[ev.type] || ''}</div></div>
       ${ev.due ? `<button class="btn primary" data-play-type="${esc(ev.type)}">${t('playNow2')}</button>`
-               : `<div class="eventcd" data-countdown="${esc(ev.date)}">--:--:--</div>`}
+               : `<div class="eventcd" data-countdown="${esc(ev.date)}">--:--:--</div>`}`
+      : `<div style="flex:1;min-width:0"><strong>${esc(club.name)}</strong></div>`}
+      ${liveBtnHTML('homeLiveBtn')}
       <button class="btn" id="homeFriendly">${t('playFriendly')}</button>
-    </div>` : `<div class="card homenext"><div style="flex:1"></div>
-      <button class="btn" id="homeFriendly">${t('playFriendly')}</button></div>`}
+    </div>
   </div>`;
-  $$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go, b.dataset.gosub || undefined));
+  $$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  bindLang();
+  bindLiveBtn('homeLiveBtn');
   bindPlayButtons();
   bindCountdowns();
   $('#homeFriendly').onclick = () => startMatch('friendly');
+  const tickClock = () => {
+    const now = new Date();
+    const d = $('#homeDate'), tm = $('#homeTime');
+    if (d) d.textContent = now.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', {weekday:'short', day:'numeric', month:'short'});
+    if (tm) tm.textContent = now.toLocaleTimeString(lang === 'fr' ? 'fr-FR' : 'en-GB', {hour:'2-digit', minute:'2-digit'});
+  };
+  tickClock(); every(1000, tickClock);
 }
 
 /* ================= Club : finances, stade, staff, identité, social, journal, réglages ================= */
@@ -2442,6 +2746,10 @@ function viewClubJournal(){
 function viewClubSettings(){
   viewEl().innerHTML = `
   <div class="card" id="settingsCard"><h2>${t('settingsTitle')}</h2>
+    <div class="row" style="justify-content:space-between;margin-bottom:var(--s13)">
+      <span class="small">${t('language')}</span>
+      <button class="iconbtn" id="langBtn" aria-label="${esc(t('language'))}">${lang === 'fr' ? 'EN' : 'FR'}</button>
+    </div>
     <button class="btn block" id="replayTutorial">${t('helpTutorial')}</button>
     <h3>${t('notifTitle')}</h3>
     <p class="muted small">${t('notifD')}</p>
@@ -2469,6 +2777,7 @@ function viewClubSettings(){
     <button class="btn block" id="privacyBtn" style="margin-top:var(--s13)">${t('privacyBtn')}</button>
     <div id="privacySlot"></div>
   </div>`;
+  bindLang();
   $('#replayTutorial').onclick = () => startTutorial(0);
   $('#notifEnable').onclick = async () => {
     const r = await scheduleNotifications({request: true});
@@ -2994,9 +3303,19 @@ function drawResultCard(card){
   grad.addColorStop(0, '#171f36'); grad.addColorStop(1, '#0d1220');
   ctx.fillStyle = grad; ctx.fillRect(0, 0, 1200, 630);
   ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 6; ctx.strokeRect(24, 24, 1152, 582);
+  /* Emblème Net Ascent : marches de filet + ballon doré (comme le logo). */
+  [[48,86],[72,70],[96,54],[120,38]].forEach((s, i) => {
+    ctx.fillStyle = 'rgba(201,162,39,' + (0.2 + i * 0.15) + ')';
+    ctx.fillRect(s[0], s[1], 24, 118 - s[1]);
+    ctx.fillStyle = i === 3 ? '#e6c65a' : '#f5f7ff';
+    ctx.fillRect(s[0], s[1], 24, 5);
+  });
+  ctx.beginPath(); ctx.arc(132, 24, 11, 0, Math.PI * 2);
+  ctx.fillStyle = '#e6c65a'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#fff7dd'; ctx.stroke();
   ctx.textAlign = 'center';
   ctx.fillStyle = '#e6c65a'; ctx.font = '800 40px Arial';
-  ctx.fillText('VOLLEY PYRAMID', 600, 92);
+  ctx.fillText('NET ASCENT', 600, 92);
   ctx.fillStyle = '#98a3bd'; ctx.font = '600 30px Arial';
   ctx.fillText(String(card.competition || ''), 600, 140);
   const drawCrest = (side, x) => {
@@ -3036,15 +3355,15 @@ async function shareResultCard(card){
     const cap = window.Capacitor;
     const share = cap && cap.Plugins && cap.Plugins.Share;
     if (share && share.share){
-      await share.share({title: 'Volley Pyramid', text});
+      await share.share({title: 'Net Ascent', text});
       return;
     }
   } catch(e){ /* repli ci-dessous */ }
   try {
     if (blob && navigator.share && navigator.canShare){
-      const file = new File([blob], 'volley-pyramid-result.png', {type: 'image/png'});
+      const file = new File([blob], 'net-ascent-result.png', {type: 'image/png'});
       if (navigator.canShare({files: [file]})){
-        await navigator.share({title: 'Volley Pyramid', text, files: [file]});
+        await navigator.share({title: 'Net Ascent', text, files: [file]});
         return;
       }
     }
@@ -3052,7 +3371,7 @@ async function shareResultCard(card){
   if (blob){
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = 'volley-pyramid-result.png';
+    a.href = url; a.download = 'net-ascent-result.png';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     toast(t('downloadCard'), true);
@@ -3076,6 +3395,8 @@ async function startMatch(type){
   } catch(e){}
 }
 function enterMatch(m, autoRun){
+  if (!matchView) matchReturn = {tab, sub: SUBS[tab] ? sub[tab] : null};
+  dismissedLiveId = null;
   match = m; matchReport = null; matchFast = false; matchTacticsOpen = false; replayState = null; matchView = true;
   initCourtState(m);
   matchJournal = (m.journal || []).map(line => ({text: line, cls: 'info'}));
@@ -3096,6 +3417,7 @@ function enterReplay(replay){
     analysis: replay.analysis || (replay.report && replay.report.analysis),
     resultCard: replay.resultCard,
   };
+  if (!matchView) matchReturn = {tab, sub: SUBS[tab] ? sub[tab] : null};
   matchReport = null; matchFast = false; matchTacticsOpen = false; matchView = true;
   replayState = { actions: replay.actions || [], idx: 0, playing: true, fast: false, running: false };
   initCourtState(match);
@@ -3402,7 +3724,6 @@ function applyActionScore(action){
 
 function renderMatch(){
   clearTimers();
-  $('#app').className = 'no-nav';
   const done = !!matchReport;
   const official = isOfficialMatch(match);
   const replay = !!match.replay;
@@ -3423,8 +3744,7 @@ function renderMatch(){
         <button class="btn sm ${matchFast ? 'on' : ''}" id="fastBtn">${t('btnFast')}</button>
         <button class="btn sm danger" id="skipBtn">${t('btnSkip')}</button>
       </div>`;
-  $('#app').className = '';
-  $('#app').innerHTML = `${topbarHTML()}<main id="view">
+  setShell('tournaments', `
     ${done ? `<div class="matchreport">
       <div id="scoreboard">${scoreboardHTML()}</div>
       ${reportHTML()}
@@ -3446,10 +3766,7 @@ function renderMatch(){
         </div></div>
         <div id="otherScores">${otherScoresHTML()}</div>
       </div>
-    </div>`}
-    </main>${bottomnavHTML()}`;
-  bindTopbar();
-  bindBottomnav();
+    </div>`}`, {back: true, dim: true});
   const j = $('#journal'); if (j) j.scrollTop = j.scrollHeight;
   if (done){
     const rab = $('#reportAnalysisBtn');
@@ -3661,7 +3978,7 @@ function render(){
 }
 async function boot(){
   document.documentElement.lang = lang;
-  $('#app').innerHTML = `<div class="loading">${t('loading')}</div>`;
+  setShell('home', `${brandHeadHTML()}<div class="loading">${t('loading')}</div>`);
   bootScreen = null;
   try {
     const me = await api('/api/me');
@@ -3713,7 +4030,9 @@ setInterval(async () => {
   try {
     const d = await api('/api/state');
     if (d.state) state = d.state;
-    if (!maybeEnterOfficial() && due) render();
+    const dismissed = dismissedLiveId && liveOfficialMatch()
+      && (liveOfficialMatch().id || liveOfficialMatch().type) === dismissedLiveId;
+    if (!maybeEnterOfficial() && due && !dismissed) render();
   } catch(e){}
 }, 4000);
 
@@ -3724,5 +4043,6 @@ window.VPApp = {
   getState: () => state, getMatch: () => match, getCourtState: () => courtState, liveOfficialMatch,
   enterReplay, isOfficialMatch,
   getMode: () => appMode, getAccountUser: () => accountUser, getBootScreen: () => bootScreen,
-  go, crestSVG, analysisHTML, getTab: () => tab, getSub: () => sub,
+  go, goBack, handleBack, liveInfo, menuArtSVG, crestSVG, analysisHTML,
+  getTab: () => tab, getSub: () => sub,
 };

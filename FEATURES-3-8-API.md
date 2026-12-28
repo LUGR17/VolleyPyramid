@@ -1,4 +1,4 @@
-# Volley Pyramid — Points 3 à 8 : API données pour l'étape interface
+# Net Ascent — Points 3 à 8 : API données pour l'étape interface
 
 Étape 1/3 (moteur/données) terminée. Aucune interface modifiée
 (`www/js/app.js`, `www/style.css`, `www/index.html`, `android/`, `ios/` intacts).

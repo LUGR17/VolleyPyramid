@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   Volley Pyramid — serveur du monde en ligne permanent.
+   Net Ascent — serveur du monde en ligne permanent.
    Node >= 22.5, zéro dépendance (http natif + node:sqlite intégré).
    - Comptes pseudo + mot de passe (scrypt), sessions cookie httpOnly
      (web) + jeton Bearer (app mobile), expiration 90 jours, jetons
@@ -272,7 +272,7 @@ function validateCredentials(body) {
 }
 
 const PRIVACY = {
-  title: 'Politique de confidentialité — Volley Pyramid',
+  title: 'Politique de confidentialité — Net Ascent',
   updated: '2026-12-28',
   sections: [
     ['Mode local (sans compte)', 'Aucune donnée ne quitte ton appareil : la partie est sauvegardée uniquement sur le téléphone.'],
@@ -297,7 +297,7 @@ async function handle(req, res) {
     if (req.method === 'OPTIONS') return send(res, 204, '');
     if (p === '/health') {
       return send(res, 200, {
-        ok: true, service: 'volley-pyramid',
+        ok: true, service: 'net-ascent',
         world: {
           season: world.season, seasonStartDay: world.seasonStartDay,
           phase: world.phase, mdPlayed: world.mdPlayed,
@@ -717,5 +717,5 @@ async function handle(req, res) {
 
 const server = http.createServer((req, res) => { handle(req, res); });
 server.listen(PORT, () => {
-  console.log(`Volley Pyramid (monde en ligne) sur le port ${PORT}, base ${DB_PATH}, saison ${world.season} depuis le ${world.seasonStartDay}`);
+  console.log(`Net Ascent (monde en ligne) sur le port ${PORT}, base ${DB_PATH}, saison ${world.season} depuis le ${world.seasonStartDay}`);
 });

@@ -2,7 +2,7 @@
    Source unique : l'app. Resynchroniser : node scripts/sync-engine.js */
 'use strict';
 
-// Volley Pyramid — données pays, noms de joueurs fictifs et mots de clubs.
+// Net Ascent — données pays, noms de joueurs fictifs et mots de clubs.
 // 195 pays : 193 États membres de l'ONU + Vatican + Palestine.
 
 const COUNTRIES = [

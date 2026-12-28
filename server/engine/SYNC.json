@@ -1,8 +1,8 @@
 {
-  "syncedAt": "2026-12-28T20:34:40.175Z",
+  "syncedAt": "2026-12-28T21:40:05.720Z",
   "source": "volley-pyramid-app/src",
   "files": {
-    "game.js": "4bba7861eb51e9bc71e09c59f34a1cb25ca8019332494889136ab285027a2bbd",
-    "countries.js": "84716da85201a1aa3c6ba9f420df3c8cd4f558427a6936ce7f15520080704a28"
+    "game.js": "daa5ae0681674f715a3ed473767d1c298be10ee2b5aab9410c775bac215e975b",
+    "countries.js": "744ce64a0bcb2b703b4a7c2b738bf30c26c3829917d7b435f0f3205dec49a299"
   }
 }

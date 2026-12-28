@@ -1,4 +1,4 @@
-# Volley Pyramid — serveur du monde en ligne permanent
+# Net Ascent — serveur du monde en ligne permanent
 
 Monde partagé autoritaire pour l'app mobile (et le client web `public/`) :
 tous les managers vivent dans la même pyramide, même saison de 21 jours,
@@ -264,6 +264,11 @@ Restauration : remettre le fichier en place puis redémarrer. Tester une
 restauration avant l'ouverture publique (non fait à ce stade, pas de prod).
 
 ## Déployer sur Fly.io (dès déblocage de la limite d'essai)
+
+Le nom d'app Fly.io reste `volley-pyramid` (historique, conservé lors du
+renommage en Net Ascent le 28 décembre 2026 ; voir « Nom et identifiants »
+dans le README de l'app). Seuls les titres/commentaires portent le
+nouveau nom.
 
 ```bash
 cd volley-pyramid-web

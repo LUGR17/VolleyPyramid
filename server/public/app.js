@@ -1,5 +1,5 @@
 'use strict';
-/* Volley Pyramid — client web (vanilla JS, aucun framework) */
+/* Net Ascent — client web (vanilla JS, aucun framework) */
 
 /* ================= i18n ================= */
 const I18N = {
@@ -224,17 +224,26 @@ function faceSVG(seed, size){
     ${hairPath}
   </svg>`;
 }
-function pyramidSVG(size){
+/* Emblème Net Ascent : filet en marches ascendantes (bandeau blanc, mailles
+   or sur graphite), ballon doré au sommet de la dernière marche. */
+function netAscentSVG(size){
   const w = size || 180;
-  const rows = [[50,6,26],[38,26,50],[26,46,74],[14,66,98]];
+  const steps = [[10,64],[32,50],[54,36],[76,22]]; /* [x, y du bandeau], marche de 22, base y=82 */
   let g = '';
-  rows.forEach((r, i) => {
-    const y = r[1], x1 = r[0], x2 = r[2];
-    g += `<polygon points="${x1},${y + 16} ${x2},${y + 16} ${x2 - 6},${y} ${x1 + 6},${y}" fill="${i === 0 ? '#e6c65a' : 'rgba(201,162,39,' + (0.75 - i * 0.16) + ')'}" stroke="#0d1220" stroke-width="1.5"/>`;
+  steps.forEach((s, i) => {
+    const x = s[0], y = s[1];
+    g += `<rect x="${x}" y="${y}" width="22" height="${82 - y}" fill="rgba(201,162,39,${(0.14 + i * 0.1).toFixed(2)})" stroke="rgba(230,198,90,.55)" stroke-width="1.5"/>`;
+    g += `<rect x="${x}" y="${y}" width="22" height="4" fill="${i === steps.length - 1 ? '#e6c65a' : '#f5f7ff'}"/>`;
+    for (let mx = x + 7; mx < x + 22; mx += 7)
+      g += `<path d="M${mx} ${y + 4}V82" stroke="rgba(230,198,90,.45)" stroke-width="1"/>`;
+    for (let my = y + 13; my < 82; my += 9)
+      g += `<path d="M${x} ${my}H${x + 22}" stroke="rgba(230,198,90,.45)" stroke-width="1"/>`;
   });
-  return `<svg class="pyr" width="${w}" height="${w * 0.82}" viewBox="0 0 112 92" role="img" aria-hidden="true">${g}<circle cx="56" cy="14" r="5" fill="#fff7dd"/></svg>`;
+  g += '<circle cx="87" cy="11" r="9" fill="#e6c65a" stroke="#fff7dd" stroke-width="1.5"/>'
+     + '<path d="M79 6Q87 11 95 6M80 16Q87 11 94 16" fill="none" stroke="#0d1220" stroke-width="1.4"/>';
+  return `<svg class="net-emblem" width="${w}" height="${w * 0.82}" viewBox="0 0 112 92" role="img" aria-hidden="true">${g}</svg>`;
 }
-const logoSVG = '<svg width="30" height="26" viewBox="0 0 112 92" aria-hidden="true"><polygon points="50,22 62,22 56,6" fill="#e6c65a"/><polygon points="38,42 74,42 68,26 44,26" fill="rgba(201,162,39,.8)"/><polygon points="26,62 86,62 80,46 32,46" fill="rgba(201,162,39,.55)"/><polygon points="14,82 98,82 92,66 20,66" fill="rgba(201,162,39,.32)"/></svg>';
+const logoSVG = netAscentSVG(30);
 
 /* ================= état global ================= */
 let user = null;          // {username} | null
@@ -267,7 +276,7 @@ async function refreshState(){
 function topbarHTML(){
   const club = state && state.club;
   return `<div class="topbar">
-    <div class="logo">${logoSVG}<span>Volley <em>Pyramid</em></span></div>
+    <div class="logo">${logoSVG}<span>Net <em>Ascent</em></span></div>
     <div class="spacer"></div>
     ${club ? `<div class="clubchip">${jerseySVG(club.color1, club.color2, club.jersey, 34)}<span>${esc(club.name)}<small>${esc(countryName(club.country))} · D${club.division} · ${t('group')} ${club.group}</small></span></div>` : ''}
     <button class="iconbtn" id="langBtn" aria-label="Language">${lang === 'fr' ? 'EN' : 'FR'}</button>
@@ -296,8 +305,8 @@ function renderLanding(){
   $('#app').className = 'no-nav';
   $('#app').innerHTML = `${topbarHTML()}
   <section class="hero">
-    ${pyramidSVG(190)}
-    <h1>Volley <em>Pyramid</em></h1>
+    ${netAscentSVG(190)}
+    <h1>Net <em>Ascent</em></h1>
     <p class="sub">${t('tagline')}</p>
   </section>
   <div class="feats">
