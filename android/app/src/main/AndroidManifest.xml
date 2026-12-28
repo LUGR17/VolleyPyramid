@@ -35,5 +35,8 @@
         </provider>
     </application>
 
-    <!-- Aucune permission : jeu 100 % hors ligne, sauvegarde locale. -->
+    <!-- Mode local 100 % hors ligne ; Internet uniquement pour le mode en
+         ligne optionnel (compte + monde partagé). Notifications locales :
+         permissions déclarées par le plugin @capacitor/local-notifications. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 </manifest>

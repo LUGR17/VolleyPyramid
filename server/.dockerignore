@@ -1,0 +1,6 @@
+data
+test
+scripts
+*.md
+.git
+node_modules

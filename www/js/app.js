@@ -64,6 +64,91 @@ fr:{
   applySettings:"Appliquer les réglages", settings:"Réglages en direct",
   errGeneric:"Une erreur est survenue. Réessaie.", errNet:"Erreur locale.",
   you:"(toi)", free:"Libre", vs:"contre", home:"Domicile", away:"Extérieur",
+  tabComps:"Coupes", upcoming:"Prochains rendez-vous", playNow2:"Jouer maintenant", dueNow:"C'est l'heure !",
+  evLeague:"Championnat", evCup:"Coupe nationale", evCont1:"Ligue continentale (élite)", evCont2:"Coupe continentale", evPlayoff:"Barrage", evFriendly:"Amical",
+  objectives:"Objectifs", objDaily:"Quotidiens", objWeekly:"Hebdomadaires", loginStreak:"Série de connexion", days:"jour(s)",
+  dailyReward:"Récompense quotidienne", creditsWord:"crédits", objDone:"Réussi",
+  o_d_train:"Faire un entraînement", o_d_play:"Jouer un match", o_d_win:"Gagner un match",
+  o_w_win3:"Gagner 3 matchs cette semaine", o_w_train3:"S'entraîner 3 fois cette semaine", o_w_sets9:"Remporter 9 sets cette semaine",
+  absenceTitle:"Pendant ton absence", absenceSince:"Depuis le", absenceClose:"Compris",
+  cupTitle:"Coupe nationale", cupRound:"Tour actuel", cupAlive:"Toujours en lice", cupOut:"Éliminé en", cupChampion:"Vainqueur",
+  opponent:"Adversaire", level:"Niveau", kickoff:"Coup d'envoi", schedule:"Calendrier des tours", myResults:"Ton parcours",
+  otherResults:"Autres résultats du tour", playCup:"Jouer le match de coupe", notQualified:"Non qualifié cette saison",
+  contTitle:"Compétitions continentales", contGroup:"Poule", contStage:"Étape", pointsEarned:"Points coefficient gagnés",
+  playCont:"Jouer le match continental", contQualifyHow:"Qualification : places de ton pays au coefficient continental (D1, vainqueur/finaliste de coupe…). Matchs à 16h UTC.",
+  coefTitle:"Coefficient des pays", coefContinent:"Continent", rank:"Rang", coefficient:"Coefficient",
+  placesElite:"Places élite", placesCup2:"Places coupe 2", coefHistory:"Historique de ton pays", contChampions:"Champions continentaux",
+  seasonWord:"Saison", playoffTitle:"Barrages", playoffPromotion:"Barrage de montée", playoffMaintien:"Barrage de maintien",
+  playPlayoff:"Jouer le barrage", noPlayoff:"Aucun barrage cette saison (2e = montée, 7e = maintien, selon la division).",
+  intersaison:"Intersaison", seasonOutcome:"Bilan de la saison de ligue", finishedPos:"Place finale",
+  trophies:"Trophées", noTrophy:"Aucun trophée pour l'instant. À toi de remplir l'armoire !",
+  records:"Records", managerCareer:"Carrière du manager", bestPos:"Meilleure place en ligue", mostWins:"Victoires max / saison",
+  longestStreak:"Plus longue série de victoires", totalWins:"Victoires (officiel)", totalLosses:"Défaites (officiel)",
+  biggestWin:"Plus large victoire", seasonsPlayed:"Saisons", matchesPlayed:"Matchs officiels", titles:"Titres de champion",
+  promotions:"Montées", relegations:"Relégations", cupWins:"Coupes nationales", contTitles:"Titres continentaux", playoffsWon:"Barrages gagnés",
+  rivalries:"Rivalités", noRivalry:"Pas encore de rivalité : elle naît des confrontations répétées et serrées.",
+  played:"joués", won:"gagnés", lost:"perdus", lastMeetings:"Dernières confrontations",
+  contract:"Contrat", contractLeft:"saison(s) restante(s)", renew:"Renouveler", renew1:"+1 saison", renew2:"+2 saisons",
+  renewConfirm:"Renouveler le contrat de {name} pour {seasons} saison(s) ? Prime : {cost}.",
+  contractWarn:"Fin de contrat proche : il partira libre en fin de saison si tu ne renouvelles pas.",
+  statShop:"Boutique de stats", statShopD:"Achète des points d'attribut en crédits. Plafond : {cap} points par saison pour tout l'effectif, coût croissant selon le niveau. Aucun plafond de valeur.",
+  statCapLeft:"Points achetables restants cette saison", buyPoint:"+1", buyConfirm:"Acheter +1 en {attr} pour {name} ? Coût : {cost} crédits.",
+  academy:"Centre de formation", academyLevel:"Niveau", youths:"Jeunes du centre", promote:"Promouvoir",
+  promoteConfirm:"Promouvoir {name} dans l'effectif pro ?", upgrade:"Améliorer", upgradeAcademy:"Améliorer le centre",
+  noYouth:"Aucun jeune au centre pour le moment.", squadFull:"Effectif plein",
+  stadium:"Stade", capacity:"Capacité", places:"places", ticketPrice:"Prix du billet", upgradeStadium:"Agrandir le stade",
+  nextCapacity:"Capacité après travaux", stadiumMax:"Stade au niveau maximum",
+  upgradeConfirm:"{what} pour {cost} ?",
+  finances:"Finances", financeHistory:"Historique financier", balance:"Solde", debtLevel:"Niveau de dette",
+  debt0:"Sain", debt1:"Avertissement : budget négatif", debt2:"Vente forcée du mieux payé (≤ -20 000 €)",
+  debt3:"Pénalité de -3 points (≤ -50 000 €)", debt4:"Faillite : reprise en bas de pyramide (≤ -100 000 €)",
+  pointsPenalty:"Pénalité de points cette saison", bankruptcy:"Faillite en cours : reprise en bas de la pyramide en fin de saison.",
+  journalTitle:"Journal du club", lockerRoom:"Vestiaire & événements",
+  settingsTitle:"Réglages & aide", helpTutorial:"Revoir le tutoriel", notifTitle:"Rappels de match",
+  notifD:"Notification 30 minutes avant chaque coup d'envoi (coupe 13h, continental 16h, ligue 19h UTC).",
+  notifEnable:"Activer les rappels", notifOn:"Rappels activés", notifOff:"Rappels non activés",
+  notifUnsupported:"Notifications non disponibles sur cet appareil (app mobile requise).",
+  notifDenied:"Permission refusée : active les notifications dans les réglages de l'appareil.",
+  serverTitle:"Monde en ligne & compte", serverD:"Sans serveur : partie locale sur cet appareil. Avec un serveur et un compte : monde partagé avec les autres managers, matchs simulés par le serveur à heure fixe UTC (coupe 13h, continental 16h, ligue 19h), partie retrouvée sur tous tes appareils.",
+  serverUrl:"URL du serveur", serverSave:"Enregistrer", serverSaved:"Réglage enregistré", serverFallback:"Serveur injoignable : mode local",
+  modeLocal:"Local", modeOnline:"En ligne", modeOffline:"Hors ligne",
+  sourceLocal:"Source de vérité : cet appareil (partie solo contre bots).",
+  sourceOnline:"Source de vérité : le serveur (monde partagé, résultats officiels simulés à l'heure dite).",
+  sourceOffline:"Serveur injoignable : ta partie en ligne est en sécurité sur le serveur, rien n'est joué en local à sa place.",
+  accountTitle:"Compte", accountConnected:"Connecté comme {username}",
+  accountLogout:"Déconnexion", accountDelete:"Supprimer mon compte",
+  accountDeleteD:"Suppression définitive du compte et des données du manager sur le serveur (le club repasse bot anonymisé). Ta partie locale éventuelle n'est pas touchée.",
+  accountDeleteConfirm:"Supprimer définitivement ton compte en ligne ?",
+  passwordHint:"8 caractères minimum. Aucun e-mail demandé, aucune récupération de mot de passe : note-le bien.",
+  privacyBtn:"Politique de confidentialité", privacyTitle:"Confidentialité",
+  privacyLocal:"Mode local : aucune donnée ne quitte ton appareil.",
+  privacyOnline:"Mode en ligne : le serveur stocke ton pseudo, un mot de passe haché, ton club et les données de jeu du monde partagé. Aucun e-mail, aucun traceur, aucune publicité.",
+  privacyVisibility:"Ton pseudo et le nom de ton club sont visibles par les autres managers (classements, enchères, résultats).",
+  privacyDelete:"Suppression du compte possible à tout moment dans l'app (Club > Compte).",
+  privacyContact:"Contact : via la fiche de l'application sur le store.",
+  migrateTitle:"Partie locale détectée",
+  migrateD:"Tu as une partie locale ({club}). Tu peux l'importer sur ton compte en ligne : identité, effectif, centre de formation, stade et palmarès sont repris. Pour protéger le monde partagé, le budget est borné à 150 000 €, les crédits à 100, les attributs à 120, et le club repart en bas de la pyramide. La copie locale reste sur l'appareil.",
+  migrateBtn:"Importer ma partie locale", migrateDone:"Partie locale importée sur ton compte",
+  createOnlineClub:"Créer un nouveau club en ligne", stayLocal:"Continuer en local (partie séparée)",
+  offlineTitle:"Serveur injoignable", offlineD:"Ton compte en ligne existe, mais le serveur ne répond pas. Pour éviter toute divergence, le jeu ne bascule pas tout seul sur la partie locale.",
+  retry:"Réessayer", serverOffline:"Serveur injoignable : partie en ligne en pause",
+  replayTitle:"Résultats officiels", replayBtn:"Revoir le match",
+  replayNote:"Match simulé par le serveur à l'heure dite avec ta tactique en place : le replay ne change pas le résultat.",
+  humansInGroup:"Managers humains dans ta poule", accountNoClub:"Ton compte n'a pas encore de club en ligne.",
+  loginFirst:"Connecte-toi ou crée un compte pour rejoindre le monde partagé, ou continue en local.",
+  step:"Étape", next:"Suivant", back:"Retour", skipTutorial:"Passer le tutoriel", finishTutorial:"Terminer",
+  ccStep1:"Ton pays", ccStep2:"Ton club", ccStep3:"Récapitulatif", ccRecapD:"Tu démarres au bas de la pyramide, effectif et tactique choisis par l'assistant. Coupe à 13h UTC, ligue à 19h UTC chaque jour.",
+  tutWelcomeT:"Bienvenue, manager !", tutWelcomeD:"Voici ton accueil : prochains rendez-vous (coupe 13h, continental 16h, ligue 19h UTC), objectifs du jour et classement. Un match de ligue par jour, saison de 3 semaines.",
+  tutSquadT:"Ton effectif", tutSquadD:"14 joueurs, 12 attributs chacun, moral, forme et contrats. Touche un joueur pour sa fiche : renouvellement et boutique de stats y vivent.",
+  tutTacticsT:"Ta tactique", tutTacticsD:"Feuille de match en glisser-déposer, systèmes 5-1 et 6-2, plans K1/K2, quota de 3 étrangers parmi les 7. L'assistant peut tout choisir pour toi.",
+  tutAssistant:"Laisser l'assistant choisir",
+  tutMatchT:"Ton premier match", tutMatchD:"Lance un amical guidé : terrain en direct, action par action, bouton Tactique pour ajuster en cours de match. Aucun enjeu, juste pour apprendre.",
+  tutFriendly:"Jouer l'amical guidé",
+  tutMarketT:"Le marché", tutMarketD:"Enchères contre les clubs bots : recrute, vends, surveille les fins d'enchères. Ton budget et tes crédits sont en haut.",
+  tutLeagueT:"Ligues & coupes", tutLeagueD:"Explore toutes les poules du monde ici, et retrouve coupe nationale, continentales et coefficients des pays dans l'onglet Coupes.",
+  tutClubT:"Ton club", tutClubD:"Finances, stade, centre de formation, trophées, rivalités et réglages : tout se gère ici. Bonne saison, manager !",
+  tutHint:"Amical guidé : suis le ballon sur le terrain, le journal raconte chaque action. Bouton Tactique = changements et réglages en direct.",
+  courtYou:"Ton équipe en bas du terrain",
   continentNames:{Europe:"Europe",Africa:"Afrique",Asia:"Asie","North America":"Amérique du Nord","South America":"Amérique du Sud",Oceania:"Océanie",Americas:"Amériques",EU:"Europe",AF:"Afrique",AS:"Asie",NA:"Amérique du Nord",SA:"Amérique du Sud",OC:"Océanie"}
 },
 en:{
@@ -127,6 +212,91 @@ en:{
   applySettings:"Apply settings", settings:"Live settings",
   errGeneric:"Something went wrong. Try again.", errNet:"Local error.",
   you:"(you)", free:"Free agent", vs:"vs", home:"Home", away:"Away",
+  tabComps:"Cups", upcoming:"Upcoming fixtures", playNow2:"Play now", dueNow:"It's time!",
+  evLeague:"League", evCup:"National cup", evCont1:"Continental League (elite)", evCont2:"Continental Cup", evPlayoff:"Play-off", evFriendly:"Friendly",
+  objectives:"Objectives", objDaily:"Daily", objWeekly:"Weekly", loginStreak:"Login streak", days:"day(s)",
+  dailyReward:"Daily reward", creditsWord:"credits", objDone:"Done",
+  o_d_train:"Complete a training session", o_d_play:"Play a match", o_d_win:"Win a match",
+  o_w_win3:"Win 3 matches this week", o_w_train3:"Train 3 times this week", o_w_sets9:"Win 9 sets this week",
+  absenceTitle:"While you were away", absenceSince:"Since", absenceClose:"Got it",
+  cupTitle:"National cup", cupRound:"Current round", cupAlive:"Still in the cup", cupOut:"Knocked out in", cupChampion:"Winners",
+  opponent:"Opponent", level:"Level", kickoff:"Kick-off", schedule:"Round schedule", myResults:"Your run",
+  otherResults:"Other results this round", playCup:"Play the cup match", notQualified:"Not qualified this season",
+  contTitle:"Continental competitions", contGroup:"Group", contStage:"Stage", pointsEarned:"Coefficient points earned",
+  playCont:"Play the continental match", contQualifyHow:"Qualification: your country's continental coefficient places (D1, cup winners/finalists…). Matches at 16:00 UTC.",
+  coefTitle:"Country coefficients", coefContinent:"Continent", rank:"Rank", coefficient:"Coefficient",
+  placesElite:"Elite places", placesCup2:"Cup 2 places", coefHistory:"Your country's history", contChampions:"Continental champions",
+  seasonWord:"Season", playoffTitle:"Play-offs", playoffPromotion:"Promotion play-off", playoffMaintien:"Relegation play-off",
+  playPlayoff:"Play the play-off", noPlayoff:"No play-off this season (2nd = promotion, 7th = relegation play-off, division permitting).",
+  intersaison:"Off-season", seasonOutcome:"League season summary", finishedPos:"Final position",
+  trophies:"Trophies", noTrophy:"No trophies yet. Time to fill the cabinet!",
+  records:"Records", managerCareer:"Manager career", bestPos:"Best league finish", mostWins:"Most wins in a season",
+  longestStreak:"Longest winning streak", totalWins:"Wins (official)", totalLosses:"Losses (official)",
+  biggestWin:"Biggest win", seasonsPlayed:"Seasons", matchesPlayed:"Official matches", titles:"League titles",
+  promotions:"Promotions", relegations:"Relegations", cupWins:"National cups", contTitles:"Continental titles", playoffsWon:"Play-offs won",
+  rivalries:"Rivalries", noRivalry:"No rivalry yet: they grow from repeated, close meetings.",
+  played:"played", won:"won", lost:"lost", lastMeetings:"Recent meetings",
+  contract:"Contract", contractLeft:"season(s) left", renew:"Renew", renew1:"+1 season", renew2:"+2 seasons",
+  renewConfirm:"Renew {name}'s contract for {seasons} season(s)? Signing fee: {cost}.",
+  contractWarn:"Contract expiring: he will leave for free at season's end unless you renew.",
+  statShop:"Stat shop", statShopD:"Buy attribute points with credits. Cap: {cap} points per season for the whole squad, cost rises with level. No value ceiling.",
+  statCapLeft:"Buyable points left this season", buyPoint:"+1", buyConfirm:"Buy +1 {attr} for {name}? Cost: {cost} credits.",
+  academy:"Academy", academyLevel:"Level", youths:"Academy youths", promote:"Promote",
+  promoteConfirm:"Promote {name} to the pro squad?", upgrade:"Upgrade", upgradeAcademy:"Upgrade academy",
+  noYouth:"No youths at the academy right now.", squadFull:"Squad full",
+  stadium:"Stadium", capacity:"Capacity", places:"seats", ticketPrice:"Ticket price", upgradeStadium:"Expand stadium",
+  nextCapacity:"Capacity after works", stadiumMax:"Stadium at maximum level",
+  upgradeConfirm:"{what} for {cost}?",
+  finances:"Finances", financeHistory:"Financial history", balance:"Balance", debtLevel:"Debt level",
+  debt0:"Healthy", debt1:"Warning: negative budget", debt2:"Forced sale of top earner (≤ -€20,000)",
+  debt3:"-3 point penalty (≤ -€50,000)", debt4:"Bankruptcy: restart at the bottom (≤ -€100,000)",
+  pointsPenalty:"Points penalty this season", bankruptcy:"Bankruptcy in progress: restart at the bottom of the pyramid at season's end.",
+  journalTitle:"Club journal", lockerRoom:"Dressing room & events",
+  settingsTitle:"Settings & help", helpTutorial:"Replay the tutorial", notifTitle:"Match reminders",
+  notifD:"A notification 30 minutes before each kick-off (cup 13:00, continental 16:00, league 19:00 UTC).",
+  notifEnable:"Enable reminders", notifOn:"Reminders on", notifOff:"Reminders off",
+  notifUnsupported:"Notifications unavailable on this device (mobile app required).",
+  notifDenied:"Permission denied: enable notifications in your device settings.",
+  serverTitle:"Online world & account", serverD:"No server: local game on this device. With a server and an account: shared world with other managers, matches simulated by the server at fixed UTC times (cup 13:00, continental 16:00, league 19:00), your game on every device.",
+  serverUrl:"Server URL", serverSave:"Save", serverSaved:"Setting saved", serverFallback:"Server unreachable: local mode",
+  modeLocal:"Local", modeOnline:"Online", modeOffline:"Offline",
+  sourceLocal:"Source of truth: this device (solo game against bots).",
+  sourceOnline:"Source of truth: the server (shared world, official results simulated at kick-off time).",
+  sourceOffline:"Server unreachable: your online game is safe on the server, nothing is played locally in its place.",
+  accountTitle:"Account", accountConnected:"Signed in as {username}",
+  accountLogout:"Log out", accountDelete:"Delete my account",
+  accountDeleteD:"Permanently deletes the account and manager data on the server (the club becomes an anonymised bot). Any local game is untouched.",
+  accountDeleteConfirm:"Permanently delete your online account?",
+  passwordHint:"8 characters minimum. No e-mail required, no password recovery: write it down.",
+  privacyBtn:"Privacy policy", privacyTitle:"Privacy",
+  privacyLocal:"Local mode: no data leaves your device.",
+  privacyOnline:"Online mode: the server stores your username, a hashed password, your club and the shared-world game data. No e-mail, no trackers, no ads.",
+  privacyVisibility:"Your username and club name are visible to other managers (standings, auctions, results).",
+  privacyDelete:"You can delete your account at any time in the app (Club > Account).",
+  privacyContact:"Contact: via the app store listing.",
+  migrateTitle:"Local game found",
+  migrateD:"You have a local game ({club}). You can import it to your online account: identity, squad, academy, stadium and trophies are kept. To protect the shared world, budget is capped at €150,000, credits at 100, attributes at 120, and the club starts at the bottom of the pyramid. The local copy stays on this device.",
+  migrateBtn:"Import my local game", migrateDone:"Local game imported to your account",
+  createOnlineClub:"Create a new online club", stayLocal:"Continue locally (separate game)",
+  offlineTitle:"Server unreachable", offlineD:"Your online account exists, but the server is not responding. To avoid any divergence, the game does not silently switch to the local game.",
+  retry:"Retry", serverOffline:"Server unreachable: online game paused",
+  replayTitle:"Official results", replayBtn:"Watch the match",
+  replayNote:"Match simulated by the server at kick-off time with your tactics in place: the replay does not change the result.",
+  humansInGroup:"Human managers in your group", accountNoClub:"Your account has no online club yet.",
+  loginFirst:"Log in or create an account to join the shared world, or continue locally.",
+  step:"Step", next:"Next", back:"Back", skipTutorial:"Skip tutorial", finishTutorial:"Finish",
+  ccStep1:"Your country", ccStep2:"Your club", ccStep3:"Summary", ccRecapD:"You start at the bottom of the pyramid, squad and tactics picked by the assistant. Cup at 13:00 UTC, league at 19:00 UTC every day.",
+  tutWelcomeT:"Welcome, manager!", tutWelcomeD:"This is your home: upcoming fixtures (cup 13:00, continental 16:00, league 19:00 UTC), daily objectives and standings. One league match a day, 3-week seasons.",
+  tutSquadT:"Your squad", tutSquadD:"14 players, 12 attributes each, morale, form and contracts. Tap a player for his profile: renewals and the stat shop live there.",
+  tutTacticsT:"Your tactics", tutTacticsD:"Drag-and-drop team sheet, 5-1 and 6-2 systems, K1/K2 plans, max 3 foreigners among the 7. The assistant can pick everything for you.",
+  tutAssistant:"Let the assistant pick",
+  tutMatchT:"Your first match", tutMatchD:"Play a guided friendly: live court, action by action, Tactics button to adjust mid-match. Nothing at stake, just learn the ropes.",
+  tutFriendly:"Play the guided friendly",
+  tutMarketT:"The market", tutMarketD:"Auctions against bot clubs: sign, sell, watch auction deadlines. Your budget and credits are at the top.",
+  tutLeagueT:"Leagues & cups", tutLeagueD:"Browse every group in the world here, and find the national cup, continental competitions and country coefficients in the Cups tab.",
+  tutClubT:"Your club", tutClubD:"Finances, stadium, academy, trophies, rivalries and settings: manage it all here. Have a great season, manager!",
+  tutHint:"Guided friendly: follow the ball on the court, the journal narrates every action. Tactics button = subs and live settings.",
+  courtYou:"Your team at the bottom of the court",
   continentNames:{Europe:"Europe",Africa:"Africa",Asia:"Asia","North America":"North America","South America":"South America",Oceania:"Oceania",Americas:"Americas",EU:"Europe",AF:"Africa",AS:"Asia",NA:"North America",SA:"South America",OC:"Oceania"}
 }};
 let lang = localStorage.getItem('vp-lang') || 'fr';
@@ -155,9 +325,133 @@ function toast(msg, ok){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.className = ''; }, 3800);
 }
-/* App hors ligne : les anciens appels /api/* sont servis localement
-   par js/local-api.js (partie sauvegardée sur l'appareil, aucun compte). */
+/* Dates : affichées dans le fuseau de l'appareil, l'heure UTC du moteur
+   reste rappelée dans les libellés (coupe 13h, continental 16h, ligue 19h). */
+function fmtDateTime(iso){
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d)) return '—';
+  return d.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB',
+    {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+}
+const tpl = (str, vars) => String(str).replace(/\{(\w+)\}/g, (m, k) => vars[k] != null ? vars[k] : m);
+const reducedMotion = () => {
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  catch(e){ return false; }
+};
+
+/* ================= couche API : local, en ligne, hors ligne =================
+   Sans serveur : les appels /api/* sont servis par js/local-api.js (partie
+   sur l'appareil, aucun compte, source de vérité = appareil).
+   Avec un serveur (window.VP_SERVER_URL de la coquille native ou réglage
+   « vp-server-url », onglet Club > Compte) et un compte connecté (jeton
+   Bearer stocké) : mêmes endpoints /api/* sur le serveur autoritaire,
+   source de vérité = serveur. Erreur métier 4xx : remontée telle quelle.
+   Serveur injoignable : si un compte existe, pause propre sans repli
+   (éviter les divergences) ; sans compte, repli local signalé. Choix
+   explicite « continuer en local » mémorisé (vp-prefer-local). */
+let serverFallbackWarned = false;
+/* Mode courant, affiché partout (topbar, réglages) pour éviter toute
+   divergence : 'local' (source de vérité = appareil), 'online' (serveur),
+   'offline' (compte en ligne mais serveur injoignable : on ne joue pas
+   en local à la place de la partie en ligne). */
+let appMode = 'local';
+let accountUser = null; /* {username, hasClub} quand connecté au serveur */
+let bootScreen = null;  /* null | 'account' | 'offline' | 'migrate' */
+function serverUrl(){
+  const fromShell = (typeof window !== 'undefined' && window.VP_SERVER_URL) || '';
+  let stored = '';
+  try { stored = localStorage.getItem('vp-server-url') || ''; } catch(e){}
+  return String(fromShell || stored || '').trim().replace(/\/+$/, '');
+}
+function storedToken(){
+  try { return localStorage.getItem('vp-token') || ''; } catch(e){ return ''; }
+}
+function setToken(token, username){
+  try {
+    if (token) localStorage.setItem('vp-token', token); else localStorage.removeItem('vp-token');
+    if (username) localStorage.setItem('vp-username', username);
+    localStorage.removeItem('vp-prefer-local');
+  } catch(e){}
+}
+function clearToken(){
+  try { localStorage.removeItem('vp-token'); localStorage.removeItem('vp-username'); } catch(e){}
+  accountUser = null;
+}
+function preferLocal(){
+  try { return localStorage.getItem('vp-prefer-local') === '1'; } catch(e){ return false; }
+}
+function setPreferLocal(v){
+  try {
+    if (v) localStorage.setItem('vp-prefer-local', '1');
+    else localStorage.removeItem('vp-prefer-local');
+  } catch(e){}
+}
+function localSave(){
+  try {
+    const raw = localStorage.getItem('vp-save-v1');
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && parsed.club && Array.isArray(parsed.teams) ? parsed : null;
+  } catch(e){ return null; }
+}
+const AUTH_PATHS = ['/api/register', '/api/login', '/api/logout', '/api/account/delete', '/api/migrate-local'];
+async function apiRemote(base, path, body){
+  if (typeof window.fetch !== 'function') throw new Error('fetch indisponible');
+  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+  try {
+    const headers = {'Content-Type': 'application/json'};
+    const token = storedToken();
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const res = await window.fetch(base + path, {
+      method: 'POST', headers,
+      body: JSON.stringify(body || {}),
+      signal: ctrl ? ctrl.signal : undefined,
+    });
+    let data = null;
+    try { data = await res.json(); } catch(e){}
+    if (res.ok) return data || {};
+    const msg = (data && (data.error || data.message)) || ('HTTP ' + res.status);
+    const err = new Error(msg);
+    err.status = res.status;
+    err.business = res.status >= 400 && res.status < 500; // 4xx = erreur métier, pas de repli
+    throw err;
+  } finally { if (timer) clearTimeout(timer); }
+}
 async function api(path, body){
+  const base = serverUrl();
+  const isAuth = AUTH_PATHS.includes(path);
+  if (base && (isAuth || !preferLocal())){
+    try {
+      const data = await apiRemote(base, path, body || {});
+      appMode = 'online';
+      if (data && data.user) accountUser = data.user;
+      if (data && data.token) setToken(data.token, data.user && data.user.username);
+      return data;
+    } catch(e){
+      if (e && e.business){
+        /* Erreur métier du serveur (dont 401 session expirée) : remontée
+           telle quelle, jamais de repli local silencieux. */
+        if (e.status === 401 && storedToken() && path !== '/api/login' && path !== '/api/account/delete'){
+          clearToken();
+          bootScreen = 'account';
+        }
+        toast(e.message || t('errGeneric'));
+        throw e;
+      }
+      /* Serveur injoignable / timeout / 5xx. */
+      if (isAuth || storedToken()){
+        /* Compte en ligne existant : pause propre, pas de divergence. */
+        appMode = 'offline';
+        e.offline = true;
+        toast(t('serverOffline'));
+        throw e;
+      }
+      if (!serverFallbackWarned){ serverFallbackWarned = true; toast(t('serverFallback')); }
+      /* Pas de compte : repli local explicite ci-dessous. */
+    }
+  }
+  appMode = 'local';
   try {
     return await window.VPLocalAPI.handle(path, body || {});
   } catch(e){
@@ -231,6 +525,188 @@ function pyramidSVG(size){
 }
 const logoSVG = '<svg width="30" height="26" viewBox="0 0 112 92" aria-hidden="true"><polygon points="50,22 62,22 56,6" fill="#e6c65a"/><polygon points="38,42 74,42 68,26 44,26" fill="rgba(201,162,39,.8)"/><polygon points="26,62 86,62 80,46 32,46" fill="rgba(201,162,39,.55)"/><polygon points="14,82 98,82 92,66 20,66" fill="rgba(201,162,39,.32)"/></svg>';
 
+
+/* ================= libellés d'événements (upcomingEvents) ================= */
+function eventLabel(ev){
+  const st = state || {};
+  if (ev.type === 'league') return `${t('evLeague')} · ${t('matchday')} ${st.matchday}/18`;
+  if (ev.type === 'cup') return `${t('evCup')} · ${(st.cup && st.cup.roundName) || ''}${st.cup && st.cup.opponent ? ' ' + t('vs') + ' ' + st.cup.opponent.name : ''}`;
+  if (ev.type === 'continental1' || ev.type === 'continental2')
+    return `${t(ev.type === 'continental1' ? 'evCont1' : 'evCont2')} · ${(st.continental && st.continental.stageLabel) || ''}${st.continental && st.continental.opponent ? ' ' + t('vs') + ' ' + st.continental.opponent.name : ''}`;
+  if (ev.type === 'playoff') return `${st.playoff && st.playoff.kind === 'promotion' ? t('playoffPromotion') : t('playoffMaintien')}${st.playoff && st.playoff.opponent ? ' ' + t('vs') + ' ' + st.playoff.opponent.name : ''}`;
+  return t('evFriendly');
+}
+const EVENT_UTC_HOUR = {league:'19h00 UTC', cup:'13h00 UTC', continental1:'16h00 UTC', continental2:'16h00 UTC', playoff:'13h00 UTC'};
+
+/* ================= notifications locales (Capacitor, gardées) =================
+   Plugin @capacitor/local-notifications (compatible Capacitor 9), accédé
+   uniquement par feature-detection : sur le web / en test, tout est no-op
+   propre et l'UI affiche « non disponibles ». Permission demandée au bon
+   moment (fin de l'onboarding ou bouton dans les réglages), jamais au boot.
+   Programmation : 30 min avant chaque coup d'envoi de upcomingEvents
+   (coupe 13h, continental 16h, ligue 19h, barrage 13h UTC) ; les anciens
+   rappels à nous sont annulés avant reprogrammation (plage d'ids réservée). */
+const NOTIF_ID_BASE = 770000000, NOTIF_ID_RANGE = 1000000;
+let notifState = {supported: false, permission: 'unknown', scheduled: 0};
+let notifLastSchedule = 0;
+function notifPlugin(){
+  try {
+    const cap = window.Capacitor;
+    if (!cap) return null;
+    if (cap.Plugins && cap.Plugins.LocalNotifications) return cap.Plugins.LocalNotifications;
+    if (typeof cap.registerPlugin === 'function') return cap.registerPlugin('LocalNotifications');
+  } catch(e){}
+  return null;
+}
+function notificationPlan(st){
+  const now = Date.now();
+  return ((st && st.upcomingEvents) || [])
+    .filter(ev => ev.date && new Date(ev.date).getTime() > now + 2 * 60 * 1000)
+    .map(ev => {
+      const kickoff = new Date(ev.date).getTime();
+      let at = kickoff - 30 * 60 * 1000;
+      if (at <= now + 60 * 1000) at = now + 60 * 1000; // coup d'envoi proche : rappel dans 1 min
+      let h = 0; const key = ev.type + '|' + ev.date;
+      for (let i = 0; i < key.length; i++) h = (Math.imul(h, 31) + key.charCodeAt(i)) >>> 0;
+      return {
+        id: NOTIF_ID_BASE + (h % NOTIF_ID_RANGE),
+        title: 'Volley Pyramid — ' + eventLabel(ev),
+        body: `${t('kickoff')} : ${fmtDateTime(ev.date)} (${EVENT_UTC_HOUR[ev.type] || ''})`,
+        at: new Date(at).toISOString(), kickoff: ev.date, type: ev.type,
+      };
+    });
+}
+async function scheduleNotifications(opts){
+  opts = opts || {};
+  const plugin = notifPlugin();
+  notifState.supported = !!plugin;
+  if (!plugin) return {supported: false, permission: 'unsupported', scheduled: 0};
+  try {
+    let perm = await plugin.checkPermissions();
+    let display = perm && (perm.display || perm.receive);
+    if (display !== 'granted' && opts.request){
+      perm = await plugin.requestPermissions();
+      display = perm && (perm.display || perm.receive);
+    }
+    notifState.permission = display || 'unknown';
+    if (display !== 'granted') return {supported: true, permission: notifState.permission, scheduled: 0};
+    /* Annulation propre de nos anciens rappels, puis reprogrammation. */
+    try {
+      const pending = await plugin.getPending();
+      const ours = ((pending && pending.notifications) || [])
+        .filter(n => n.id >= NOTIF_ID_BASE && n.id < NOTIF_ID_BASE + NOTIF_ID_RANGE);
+      if (ours.length) await plugin.cancel({notifications: ours.map(n => ({id: n.id}))});
+    } catch(e){}
+    const plan = notificationPlan(state);
+    if (plan.length){
+      await plugin.schedule({notifications: plan.map(n => ({
+        id: n.id, title: n.title, body: n.body,
+        schedule: {at: new Date(n.at)}, extra: {type: n.type, kickoff: n.kickoff},
+      }))});
+    }
+    notifState.scheduled = plan.length;
+    notifLastSchedule = Date.now();
+    return {supported: true, permission: 'granted', scheduled: plan.length};
+  } catch(e){
+    return {supported: true, permission: notifState.permission, scheduled: 0, error: e && e.message};
+  }
+}
+/* Reprogrammation opportuniste (sans demande de permission), throttlée. */
+function refreshNotifications(){
+  if (!state || Date.now() - notifLastSchedule < 5 * 60 * 1000) return;
+  notifLastSchedule = Date.now();
+  scheduleNotifications({request: false}).catch(() => {});
+}
+
+/* ================= onboarding / tutoriel guidé =================
+   Premier lancement : création de club en étapes, puis tutoriel contextuel
+   écran par écran (accueil, effectif, tactique + assistant proposé, amical
+   guidé, marché, ligue/coupes, club). Bouton « Passer » partout, flag
+   persistant localStorage : ne se relance pas ensuite ; relançable depuis
+   Club > Réglages & aide. Les joueurs existants (partie sans flag) ne le
+   voient pas : le flag est posé silencieusement au premier boot. */
+const TUT_KEY = 'vp-onboarding-v1';
+let tut = {active: false, step: 0, guided: false};
+function tutFlag(){
+  try { return JSON.parse(localStorage.getItem(TUT_KEY) || 'null'); } catch(e){ return null; }
+}
+function tutSetFlag(v){ try { localStorage.setItem(TUT_KEY, JSON.stringify(v)); } catch(e){} }
+function tutSteps(){
+  return [
+    {tab:'match',    title:t('tutWelcomeT'), text:t('tutWelcomeD'), sel:'#upcomingCard'},
+    {tab:'squad',    title:t('tutSquadT'),   text:t('tutSquadD'),   sel:'#view .player'},
+    {tab:'tactics',  title:t('tutTacticsT'), text:t('tutTacticsD'), sel:'#court', action:'assistant', actionLabel:t('tutAssistant')},
+    {tab:'match',    title:t('tutMatchT'),   text:t('tutMatchD'),   sel:'#playFriendly', action:'friendly', actionLabel:t('tutFriendly')},
+    {tab:'market',   title:t('tutMarketT'),  text:t('tutMarketD')},
+    {tab:'league',   title:t('tutLeagueT'),  text:t('tutLeagueD')},
+    {tab:'club',     title:t('tutClubT'),    text:t('tutClubD')},
+  ];
+}
+function startTutorial(step){
+  tut = {active: true, step: step || 0, guided: false};
+  tutSetFlag({done: false, step: tut.step});
+  showTutStep();
+}
+function endTutorial(){
+  tut = {active: false, step: 0, guided: false};
+  tutSetFlag({done: true});
+  const ov = $('#tutorialOverlay'); if (ov) ov.remove();
+  $$('.tut-highlight').forEach(el => el.classList.remove('tut-highlight'));
+  /* Bon moment pour demander la permission de rappels : onboarding terminé. */
+  scheduleNotifications({request: true}).catch(() => {});
+  if (state && !match) render(); // fait apparaître le résumé d'absence en attente
+}
+function showTutStep(){
+  const steps = tutSteps();
+  const st = steps[tut.step];
+  if (!st){ endTutorial(); return; }
+  tutSetFlag({done: false, step: tut.step});
+  if (tab !== st.tab){ tab = st.tab; }
+  render();
+  $$('.tut-highlight').forEach(el => el.classList.remove('tut-highlight'));
+  let ov = $('#tutorialOverlay');
+  if (!ov){ ov = document.createElement('div'); ov.id = 'tutorialOverlay'; document.body.appendChild(ov); }
+  ov.innerHTML = `<div class="tut-card" role="dialog" aria-label="${esc(st.title)}">
+    <div class="tut-progress">${steps.map((_, i) => `<span class="${i <= tut.step ? 'on' : ''}"></span>`).join('')}</div>
+    <h3>${esc(st.title)}</h3>
+    <p>${esc(st.text)}</p>
+    ${st.action ? `<button class="btn primary block" id="tutAction">${esc(st.actionLabel)}</button>` : ''}
+    <div class="tut-btns">
+      <button class="btn sm" id="tutSkip">${t('skipTutorial')}</button>
+      ${tut.step > 0 ? `<button class="btn sm" id="tutBack">${t('back')}</button>` : ''}
+      <button class="btn sm primary" id="tutNext">${tut.step === steps.length - 1 ? t('finishTutorial') : t('next')}</button>
+    </div>
+  </div>`;
+  const target = st.sel ? $(st.sel) : null;
+  if (target){
+    target.classList.add('tut-highlight');
+    try { target.scrollIntoView({block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth'}); } catch(e){}
+  }
+  $('#tutSkip', ov).onclick = () => { endTutorial(); tab = 'match'; render(); };
+  const back = $('#tutBack', ov);
+  if (back) back.onclick = () => { tut.step--; showTutStep(); };
+  $('#tutNext', ov).onclick = () => {
+    if (tut.step >= steps.length - 1){ endTutorial(); tab = 'match'; render(); }
+    else { tut.step++; showTutStep(); }
+  };
+  const act = $('#tutAction', ov);
+  if (act) act.onclick = async () => {
+    if (st.action === 'assistant'){
+      try {
+        const d = await post('/api/assistant');
+        state = d.state; tac = null;
+        toast(t('saved'), true);
+        showTutStep();
+      } catch(e){}
+    } else if (st.action === 'friendly'){
+      tut.guided = true;
+      const o = $('#tutorialOverlay'); if (o) o.remove();
+      $$('.tut-highlight').forEach(el => el.classList.remove('tut-highlight'));
+      startMatch('friendly');
+    }
+  };
+}
+
 /* ================= état global ================= */
 let user = null;          // {username} | null
 let state = null;         // game state | null
@@ -259,14 +735,20 @@ async function refreshState(){
   return state;
 }
 
+function modeBadgeHTML(){
+  const label = appMode === 'online' ? t('modeOnline') : appMode === 'offline' ? t('modeOffline') : t('modeLocal');
+  const cls = appMode === 'online' ? 'badge gold' : appMode === 'offline' ? 'badge red' : 'badge';
+  return `<span class="${cls}" id="modeBadge" title="${esc(appMode === 'online' ? t('sourceOnline') : appMode === 'offline' ? t('sourceOffline') : t('sourceLocal'))}">${label}</span>`;
+}
 function topbarHTML(){
   const club = state && state.club;
   return `<div class="topbar">
     <div class="logo">${logoSVG}<span>Volley <em>Pyramid</em></span></div>
+    ${modeBadgeHTML()}
     <div class="spacer"></div>
     ${club ? `<div class="clubchip">${jerseySVG(club.color1, club.color2, club.jersey, 34)}<span>${esc(club.name)}<small>${esc(countryName(club.country))} · D${club.division} · ${t('group')} ${club.group}</small></span></div>` : ''}
     <button class="iconbtn" id="langBtn" aria-label="Language">${lang === 'fr' ? 'EN' : 'FR'}</button>
-    ${user ? `<button class="iconbtn" id="logoutBtn">${t('logout')}</button>` : ''}
+    ${user ? `<button class="iconbtn" id="logoutBtn">${appMode === 'online' || accountUser ? t('accountLogout') : t('logout')}</button>` : ''}
   </div>`;
 }
 function bindTopbar(){
@@ -279,8 +761,18 @@ function bindTopbar(){
   };
   const lo = $('#logoutBtn');
   if (lo) lo.onclick = async () => {
-    if (!confirm(t('resetConfirm'))) return;
     stopMatchLoop();
+    if (accountUser || storedToken()){
+      /* Déconnexion du compte en ligne : la partie reste sur le serveur. */
+      try { await post('/api/logout'); } catch(e){ /* hors ligne : jeton effacé localement */ }
+      clearToken();
+      match = null; matchReport = null; state = null; tab = 'match'; clubDraft = null;
+      bootScreen = serverUrl() ? 'account' : null;
+      if (!bootScreen) await loadLocalGame();
+      render();
+      return;
+    }
+    if (!confirm(t('resetConfirm'))) return;
     match = null; matchReport = null;
     try { await post('/api/reset'); } catch(e){}
     state = null; tab = 'match'; clubDraft = null;
@@ -288,32 +780,162 @@ function bindTopbar(){
   };
 }
 
-/* ================= écran 2 : création de club ================= */
+/* ================= compte en ligne : écrans dédiés ================= */
+async function loadLocalGame(){
+  setPreferLocal(true);
+  appMode = 'local';
+  bootScreen = null;
+  try {
+    const me = await window.VPLocalAPI.handle('/api/me', {});
+    user = me.user; state = me.state;
+  } catch(e){ user = {username: 'Manager'}; state = null; }
+  if (state) loadCountries().catch(() => {});
+}
+function privacyHTML(){
+  return `<div class="card" id="privacyCard"><h2>${t('privacyTitle')}</h2>
+    <p class="small">${t('privacyLocal')}</p>
+    <p class="small" style="margin-top:var(--s8)">${t('privacyOnline')}</p>
+    <p class="small" style="margin-top:var(--s8)">${t('privacyVisibility')}</p>
+    <p class="small" style="margin-top:var(--s8)">${t('privacyDelete')}</p>
+    <p class="muted small" style="margin-top:var(--s8)">${t('privacyContact')}</p>
+  </div>`;
+}
+function accountFormHTML(prefix){
+  return `<label class="f"><span>${t('username')}</span>
+      <input type="text" id="${prefix}Username" maxlength="24" autocomplete="username"></label>
+    <label class="f"><span>${t('password')}</span>
+      <input type="password" id="${prefix}Password" maxlength="128" autocomplete="current-password"></label>
+    <p class="muted small" style="margin-bottom:var(--s13)">${t('passwordHint')}</p>
+    <div class="row">
+      <button class="btn primary" id="${prefix}Login" style="flex:1">${t('login')}</button>
+      <button class="btn" id="${prefix}Register" style="flex:1">${t('register')}</button>
+    </div>`;
+}
+async function afterAuth(data){
+  accountUser = data.user;
+  appMode = 'online';
+  bootScreen = null;
+  if (data.state){
+    user = data.user; state = data.state; tab = 'match';
+    loadCountries().catch(() => {});
+    render();
+    scheduleNotifications({request: false}).catch(() => {});
+    return;
+  }
+  user = data.user; state = null;
+  if (localSave()){ bootScreen = 'migrate'; render(); return; }
+  render(); /* création de club en ligne */
+}
+function bindAccountForm(prefix){
+  const submit = async path => {
+    if (!serverUrl()){ toast(t('serverD')); const input = $('#serverUrlInput'); if (input) input.focus(); return; }
+    setPreferLocal(false);
+    const username = $('#' + prefix + 'Username').value.trim();
+    const password = $('#' + prefix + 'Password').value;
+    try {
+      const data = await post(path, {username, password});
+      await afterAuth(data);
+    } catch(e){ /* message déjà affiché par la couche api */ }
+  };
+  const login = $('#' + prefix + 'Login');
+  const register = $('#' + prefix + 'Register');
+  if (login) login.onclick = () => submit('/api/login');
+  if (register) register.onclick = () => submit('/api/register');
+}
+function renderAccount(){
+  $('#app').className = 'no-nav';
+  $('#app').innerHTML = `${topbarHTML()}
+  <div class="card" id="accountCard"><h2>${t('accountTitle')} · ${t('modeOnline')}</h2>
+    <p class="muted small" style="margin-bottom:var(--s13)">${t('serverD')}</p>
+    <p class="small" style="margin-bottom:var(--s13)">${t('loginFirst')}</p>
+    ${accountFormHTML('acc')}
+    <button class="btn block" id="stayLocalBtn" style="margin-top:var(--s13)">${t('stayLocal')}</button>
+  </div>
+  ${privacyHTML()}`;
+  bindTopbar();
+  bindAccountForm('acc');
+  $('#stayLocalBtn').onclick = async () => { await loadLocalGame(); render(); };
+}
+function renderOffline(){
+  $('#app').className = 'no-nav';
+  $('#app').innerHTML = `${topbarHTML()}
+  <div class="card" id="offlineCard"><h2>${t('offlineTitle')}</h2>
+    <p class="small" style="margin-bottom:var(--s13)">${t('offlineD')}</p>
+    <p class="muted small" style="margin-bottom:var(--s13)">${t('sourceOffline')}</p>
+    <button class="btn primary block" id="retryBtn">${t('retry')}</button>
+    <button class="btn block" id="stayLocalBtn" style="margin-top:var(--s8)">${t('stayLocal')}</button>
+  </div>`;
+  bindTopbar();
+  $('#retryBtn').onclick = () => boot();
+  $('#stayLocalBtn').onclick = async () => { await loadLocalGame(); render(); };
+}
+function renderMigrate(){
+  const local = localSave();
+  const clubName = local && local.club ? local.club.name : '';
+  $('#app').className = 'no-nav';
+  $('#app').innerHTML = `${topbarHTML()}
+  <div class="card" id="migrateCard"><h2>${t('migrateTitle')}</h2>
+    <p class="small" style="margin-bottom:var(--s13)">${tpl(t('migrateD'), {club: esc(clubName)})}</p>
+    <p class="muted small" style="margin-bottom:var(--s13)">${t('accountNoClub')}</p>
+    <button class="btn primary block" id="migrateBtn">${t('migrateBtn')}</button>
+    <button class="btn block" id="createOnlineBtn" style="margin-top:var(--s8)">${t('createOnlineClub')}</button>
+    <button class="btn block" id="stayLocalBtn" style="margin-top:var(--s8)">${t('stayLocal')}</button>
+    <div id="migrateAdjustments"></div>
+  </div>
+  ${privacyHTML()}`;
+  bindTopbar();
+  $('#migrateBtn').onclick = async () => {
+    try {
+      const data = await post('/api/migrate-local', {local: localSave()});
+      state = data.state; bootScreen = null; tab = 'match';
+      toast(t('migrateDone'), true);
+      if (data.adjustments && data.adjustments.length){
+        $('#migrateAdjustments').innerHTML =
+          `<ul class="news" style="margin-top:var(--s13)">${data.adjustments.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+           <button class="btn primary block" id="migrateContinue" style="margin-top:var(--s13)">${t('next')}</button>`;
+        $('#migrateContinue').onclick = () => render();
+        return;
+      }
+      render();
+    } catch(e){ /* message déjà affiché ; partie locale intacte */ }
+  };
+  $('#createOnlineBtn').onclick = () => { bootScreen = null; state = null; render(); };
+  $('#stayLocalBtn').onclick = async () => { await loadLocalGame(); render(); };
+}
+
+/* ================= écran 2 : création de club (onboarding en étapes) ================= */
 let clubDraft = null;
 async function renderCreateClub(){
   $('#app').className = 'no-nav';
-  $('#app').innerHTML = `${topbarHTML()}<div class="loading">${t('loading')}</div>`;
-  bindTopbar();
-  try { await loadCountries(); } catch(e){ return; }
-  if (!clubDraft) clubDraft = {name:'', country:'FR', color1:'#c9a227', color2:'#0d1220', jersey:0};
+  if (!countries){
+    $('#app').innerHTML = `${topbarHTML()}<div class="loading">${t('loading')}</div>`;
+    bindTopbar();
+    try { await loadCountries(); } catch(e){ return; }
+  }
+  if (!clubDraft) clubDraft = {name:'', country:'FR', color1:'#c9a227', color2:'#0d1220', jersey:0, step:0};
+  const step = clubDraft.step || 0;
   const continents = [...new Set(countries.map(c => c.continent))];
   const cur = countries.find(c => c.code === clubDraft.country) || countries[0];
   if (cur) clubDraft.country = cur.code;
   const continent = cur ? cur.continent : continents[0];
   const inContinent = countries.filter(c => c.continent === continent)
     .sort((a, b) => (lang === 'fr' ? a.fr : a.en).localeCompare(lang === 'fr' ? b.fr : b.en));
-  $('#app').innerHTML = `${topbarHTML()}
-  <div class="card">
-    <h2>${t('createClub')}</h2>
-    <p class="muted small" style="margin-bottom:var(--s21)">${t('createClubSub')}</p>
-    <div class="grid2">
+  const stepsHead = `<div class="tut-progress cc-progress">${[0,1,2].map(i =>
+    `<span class="${i <= step ? 'on' : ''}"></span>`).join('')}</div>
+    <p class="muted small" style="text-align:center">${t('step')} ${step + 1}/3 · ${t('ccStep' + (step + 1))}</p>`;
+  let body = '';
+  if (step === 0){
+    body = `<div class="grid2">
       <label class="f"><span>${t('continent')}</span>
         <select id="ccContinent">${continents.map(c => `<option value="${esc(c)}" ${c === continent ? 'selected' : ''}>${esc(continentName(c))}</option>`).join('')}</select></label>
       <label class="f"><span>${t('country')}</span>
         <select id="ccCountry">${inContinent.map(c => `<option value="${esc(c.code)}" ${c.code === clubDraft.country ? 'selected' : ''}>${esc(lang === 'fr' ? c.fr : c.en)} (${c.divisions} div.)</option>`).join('')}</select></label>
     </div>
-    <label class="f"><span>${t('clubName')}</span>
-      <input type="text" id="ccName" maxlength="40" placeholder="${t('clubNamePh')}" value="${esc(clubDraft.name)}"></label>
+    <p class="muted small">${t('fCountriesD')}</p>
+    <button class="btn primary block" id="ccNext" style="margin-top:var(--s21)">${t('next')}</button>`;
+  } else if (step === 1){
+    body = `<label class="f"><span>${t('clubName')}</span>
+      <input type="text" id="ccName" maxlength="32" placeholder="${t('clubNamePh')}" value="${esc(clubDraft.name)}"></label>
     <div class="grid2">
       <label class="f"><span>${t('color1')}</span>
         <span class="row"><input type="color" id="ccC1" value="${esc(clubDraft.color1)}">
@@ -324,47 +946,90 @@ async function renderCreateClub(){
     </div>
     <label class="f"><span>${t('jerseyStyle')}</span></label>
     <div class="jerseys" id="ccJerseys">
-      ${[0,1,2,3,4,5].map(s => `<button type="button" data-j="${s}" class="${clubDraft.jersey === s ? 'on' : ''}">${jerseySVG(clubDraft.color1, clubDraft.color2, s, 56)}${t('j' + s)}</button>`).join('')}
+      ${[0,1,2,3,4,5].map(j => `<button type="button" data-j="${j}" class="${clubDraft.jersey === j ? 'on' : ''}">${jerseySVG(clubDraft.color1, clubDraft.color2, j, 56)}${t('j' + j)}</button>`).join('')}
     </div>
     <div class="row" style="justify-content:center;margin:var(--s21) 0">
       <span id="ccPreview">${jerseySVG(clubDraft.color1, clubDraft.color2, clubDraft.jersey, 110)}</span>
     </div>
-    <button class="btn primary block" id="ccCreate">${t('createBtn')}</button>
+    <div class="row">
+      <button class="btn" id="ccBack" style="flex:1">${t('back')}</button>
+      <button class="btn primary" id="ccNext" style="flex:2">${t('next')}</button>
+    </div>`;
+  } else {
+    body = `<div class="vs">
+      <div>${jerseySVG(clubDraft.color1, clubDraft.color2, clubDraft.jersey, 88)}
+        <div class="tn">${esc(clubDraft.name)}</div>
+        <div class="muted small">${esc(countryName(clubDraft.country))} · ${t('j' + clubDraft.jersey)}</div></div>
+    </div>
+    <p class="muted small" style="margin-bottom:var(--s21)">${t('ccRecapD')}</p>
+    <div class="row">
+      <button class="btn" id="ccBack" style="flex:1">${t('back')}</button>
+      <button class="btn primary" id="ccCreate" style="flex:2">${t('createBtn')}</button>
+    </div>`;
+  }
+  $('#app').innerHTML = `${topbarHTML()}
+  <div class="card">
+    <h2>${t('createClub')}</h2>
+    <p class="muted small" style="margin-bottom:var(--s13)">${t('createClubSub')}</p>
+    ${stepsHead}
+    <div style="margin-top:var(--s21)">${body}</div>
   </div>`;
   bindTopbar();
   const redrawJerseys = () => {
     $$('#ccJerseys button').forEach(b => {
-      const s = Number(b.dataset.j);
-      b.className = clubDraft.jersey === s ? 'on' : '';
-      b.innerHTML = jerseySVG(clubDraft.color1, clubDraft.color2, s, 56) + t('j' + s);
+      const j = Number(b.dataset.j);
+      b.className = clubDraft.jersey === j ? 'on' : '';
+      b.innerHTML = jerseySVG(clubDraft.color1, clubDraft.color2, j, 56) + t('j' + j);
     });
-    $('#ccPreview').innerHTML = jerseySVG(clubDraft.color1, clubDraft.color2, clubDraft.jersey, 110);
+    const pv = $('#ccPreview');
+    if (pv) pv.innerHTML = jerseySVG(clubDraft.color1, clubDraft.color2, clubDraft.jersey, 110);
   };
-  $('#ccContinent').onchange = e => {
+  const cont = $('#ccContinent');
+  if (cont) cont.onchange = e => {
     const first = countries.find(c => c.continent === e.target.value);
     if (first) clubDraft.country = first.code;
-    clubDraft.name = $('#ccName').value;
     renderCreateClub();
   };
-  $('#ccCountry').onchange = e => { clubDraft.country = e.target.value; };
+  const ctry = $('#ccCountry');
+  if (ctry) ctry.onchange = e => { clubDraft.country = e.target.value; };
   const bindColor = (pick, hex, key) => {
-    $(pick).oninput = e => { clubDraft[key] = e.target.value; $(hex).value = e.target.value; redrawJerseys(); };
+    const pk = $(pick); if (!pk) return;
+    pk.oninput = e => { clubDraft[key] = e.target.value; $(hex).value = e.target.value; redrawJerseys(); };
     $(hex).onchange = e => {
-      let v = e.target.value.trim();
-      if (/^#[0-9a-fA-F]{6}$/.test(v)){ clubDraft[key] = v; $(pick).value = v; redrawJerseys(); }
+      const v = e.target.value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(v)){ clubDraft[key] = v; pk.value = v; redrawJerseys(); }
       else e.target.value = clubDraft[key];
     };
   };
   bindColor('#ccC1', '#ccC1Hex', 'color1');
   bindColor('#ccC2', '#ccC2Hex', 'color2');
   $$('#ccJerseys button').forEach(b => b.onclick = () => { clubDraft.jersey = Number(b.dataset.j); redrawJerseys(); });
-  $('#ccCreate').onclick = async () => {
-    clubDraft.name = $('#ccName').value.trim();
-    clubDraft.country = $('#ccCountry').value;
+  const back = $('#ccBack');
+  if (back) back.onclick = () => { clubDraft.step = Math.max(0, step - 1); renderCreateClub(); };
+  const next = $('#ccNext');
+  if (next) next.onclick = () => {
+    if (step === 0) clubDraft.country = $('#ccCountry').value;
+    if (step === 1){
+      clubDraft.name = $('#ccName').value.trim();
+      if (clubDraft.name.length < 3 || clubDraft.name.length > 32){
+        toast(lang === 'fr' ? 'Nom du club : 3 à 32 caractères' : 'Club name: 3 to 32 characters');
+        $('#ccName').focus();
+        return;
+      }
+    }
+    clubDraft.step = Math.min(2, step + 1);
+    renderCreateClub();
+  };
+  const create = $('#ccCreate');
+  if (create) create.onclick = async () => {
     try {
-      const d = await post('/api/club', clubDraft);
-      state = d.state; clubDraft = null; tab = 'match';
+      const d = await post('/api/club', {
+        name: clubDraft.name, country: clubDraft.country,
+        color1: clubDraft.color1, color2: clubDraft.color2, jersey: clubDraft.jersey,
+      });
+      state = d.state; clubDraft = null; tab = 'match'; tac = null;
       render();
+      startTutorial(0); // onboarding guidé, une seule fois (flag persistant)
     } catch(e){}
   };
 }
@@ -375,6 +1040,7 @@ const TABS = [
   ['squad','tabSquad','<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M16 5.5a3.5 3.5 0 0 1 0 6M18.5 14.8c1.7.8 2.8 2.4 2.8 5.2"/>'],
   ['tactics','tabTactics','<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 12h16M9 7.5h.01M15 7.5h.01M12 16.5h.01"/>'],
   ['league','tabLeague','<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>'],
+  ['comps','tabComps','<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'],
   ['market','tabMarket','<path d="M4 7h16l-1.5 9h-13zM8 7a4 4 0 0 1 8 0"/>'],
   ['club','tabClub','<path d="M12 3l8 4v5c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7z"/>']
 ];
@@ -386,7 +1052,9 @@ function renderGame(){
   </nav>`;
   bindTopbar();
   $$('.bottomnav button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
-  ({match:viewMatch, squad:viewSquad, tactics:viewTactics, league:viewLeague, market:viewMarket, club:viewClub}[tab] || viewMatch)();
+  ({match:viewMatch, squad:viewSquad, tactics:viewTactics, league:viewLeague, comps:viewComps, market:viewMarket, club:viewClub}[tab] || viewMatch)();
+  maybeShowAbsence();
+  refreshNotifications();
 }
 function standingsTable(rows, highlightMe){
   if (!rows || !rows.length) return `<div class="empty">${t('noNews')}</div>`;
@@ -400,6 +1068,96 @@ function standingsTable(rows, highlightMe){
         <td><strong>${r.pts}</strong></td><td>${r.w}</td><td>${r.l}</td><td>${r.setsW}–${r.setsL}</td></tr>`;
     }).join('')}
   </table></div>`;
+}
+
+
+/* ---------- accueil : rendez-vous, objectifs, absence ---------- */
+function upcomingHTML(){
+  const events = state.upcomingEvents || [];
+  if (!events.length) return '';
+  return `<div class="card" id="upcomingCard"><h2>${t('upcoming')}</h2>
+    ${events.map(ev => `<div class="eventrow">
+      <div style="flex:1;min-width:0">
+        <strong>${esc(eventLabel(ev))}</strong>
+        <div class="muted small">${fmtDateTime(ev.date)} · ${EVENT_UTC_HOUR[ev.type] || ''}</div>
+      </div>
+      ${ev.due
+        ? `<button class="btn primary sm" data-play-type="${esc(ev.type)}">${t('playNow2')}</button>`
+        : `<div class="eventcd" data-countdown="${esc(ev.date)}">--:--:--</div>`}
+    </div>`).join('')}
+  </div>`;
+}
+function objectivesHTML(){
+  const obj = state.objectives || {};
+  const list = (items, title) => (items && items.length) ? `<h3>${title}</h3>
+    ${items.map(o => {
+      const pct = o.target ? Math.min(100, Math.round(100 * (o.progress || 0) / o.target)) : 0;
+      return `<div class="objrow ${o.done ? 'done' : ''}">
+        <div class="objhead"><span>${esc(t('o_' + o.id) !== 'o_' + o.id ? t('o_' + o.id) : o.label)}</span>
+        <span class="gold small">+${o.reward} ${t('creditsWord')}</span></div>
+        <div class="objbar"><span style="width:${pct}%"></span></div>
+        <div class="muted small">${o.progress || 0}/${o.target}${o.done ? ' · ' + t('objDone') : ''}</div>
+      </div>`;
+    }).join('')}` : '';
+  if (!obj.daily && !obj.weekly) return '';
+  return `<div class="card" id="objectivesCard"><h2>${t('objectives')}</h2>
+    <div class="row" style="justify-content:space-between">
+      <span class="badge gold">${t('loginStreak')} : ${state.loginStreak || 0} ${t('days')}</span>
+      <span class="muted small">${t('dailyReward')} : +${state.dailyCredits || 5} ${t('creditsWord')}</span>
+    </div>
+    ${list(obj.daily, t('objDaily'))}
+    ${list(obj.weekly, t('objWeekly'))}
+  </div>`;
+}
+let absenceShownFor = null;
+function maybeShowAbsence(){
+  const sum = state && state.absenceSummary;
+  if (!sum || match || tut.active) return;
+  const events = sum.events || [];
+  if (!events.length){
+    /* Rien à raconter : on marque vu en silence pour ne pas boucler. */
+    post('/api/mark-seen').then(d => { if (d.state) state = d.state; }).catch(() => {});
+    return;
+  }
+  const key = sum.since + '|' + events.length;
+  if (absenceShownFor === key || $('#absenceOverlay')) return;
+  absenceShownFor = key;
+  const ov = document.createElement('div');
+  ov.className = 'overlay'; ov.id = 'absenceOverlay';
+  ov.innerHTML = `<div class="sheet">
+    <h2 class="cond" style="color:var(--gold2)">${t('absenceTitle')}</h2>
+    <p class="muted small" style="margin:var(--s8) 0 var(--s13)">${t('absenceSince')} ${fmtDateTime(sum.since)}</p>
+    <ul class="news">${events.slice(-30).reverse().map(e =>
+      `<li><span class="badge">${esc(e.type || '')}</span> ${esc(e.text)}
+       <span class="muted small" style="display:block">${fmtDateTime(e.at)}</span></li>`).join('')}</ul>
+    <button class="btn primary block" id="absenceClose" style="margin-top:var(--s21)">${t('absenceClose')}</button>
+  </div>`;
+  document.body.appendChild(ov);
+  $('#absenceClose', ov).onclick = async () => {
+    ov.remove();
+    try {
+      const d = await post('/api/mark-seen');
+      if (d.state) state = d.state;
+    } catch(e){}
+    render();
+  };
+}
+function bindCountdowns(){
+  const els = $$('[data-countdown]');
+  if (!els.length) return;
+  const tick = () => {
+    let expired = false;
+    els.forEach(el => {
+      const ms = new Date(el.dataset.countdown) - Date.now();
+      el.textContent = ms > 0 ? fmtCountdown(ms) : t('dueNow');
+      if (ms <= 0) expired = true;
+    });
+    if (expired){ clearTimers(); refreshState().then(render).catch(() => {}); }
+  };
+  tick(); every(1000, tick);
+}
+function bindPlayButtons(){
+  $$('[data-play-type]').forEach(b => b.onclick = () => startMatch(b.dataset.playType));
 }
 
 /* ---------- onglet Match ---------- */
@@ -418,7 +1176,24 @@ function viewMatch(){
       <div>${jerseySVG(oppRow.color1, oppRow.color2, oppRow.jersey, 64)}<div class="tn">${esc(oppName)}</div><div class="muted small">${meHome ? t('away') : t('home')}</div></div>
     </div>`;
   }
+  const online = state.online || null;
+  const pendingReplays = online ? (online.replays || []).filter(r => !r.watched) : [];
   $('#view').innerHTML = `
+  ${online ? `<div class="card" id="onlineCard"><h2>${t('modeOnline')} · ${t('season')} ${online.world.season}</h2>
+    <p class="muted small">${t('sourceOnline')}</p>
+    <p class="small" style="margin-top:var(--s8)">${t('humansInGroup')} : ${online.groupHumans.map(h => esc(h.club) + ' (' + esc(h.manager || '') + ')').join(' · ') || '—'}</p>
+    ${pendingReplays.length ? `<h3>${t('replayTitle')}</h3>
+      <p class="muted small" style="margin-bottom:var(--s8)">${t('replayNote')}</p>
+      ${pendingReplays.map(r => `<div class="eventrow"><div style="flex:1;min-width:0">
+        <strong>${esc(r.compLabel)}</strong>
+        <div class="muted small">${esc(r.home)} – ${esc(r.away)} · ${esc((r.sets || []).map(x => x.join('-')).join(' '))}</div></div>
+        <button class="btn primary sm" data-replay-type="${esc(r.type)}">${t('replayBtn')}</button></div>`).join('')}` : ''}
+  </div>` : ''}
+  ${state.phase === 'intersaison' ? `<div class="card"><h2>${t('intersaison')}</h2>
+    ${state.seasonOutcome ? `<p>${t('finishedPos')} : <strong class="gold">${state.seasonOutcome.pos}</strong> · ${t('division')} ${state.seasonOutcome.division}</p>` : ''}
+    <p class="muted small">${t('cupTitle')} 13h00 UTC · ${t('contTitle')} 16h00 UTC · ${t('playoffTitle')} 13h00 UTC</p></div>` : ''}
+  ${upcomingHTML()}
+  ${objectivesHTML()}
   <div class="card">
     <h2>${t('nextMatch')} · ${t('season')} ${state.season} · ${t('matchday')} ${state.matchday}/18</h2>
     ${oppHTML}
@@ -447,6 +1222,9 @@ function viewMatch(){
     </table></div>`;
   const pl = $('#playLeague'); if (pl) pl.onclick = () => startMatch('league');
   $('#playFriendly').onclick = () => startMatch('friendly');
+  $$('[data-replay-type]').forEach(b => b.onclick = () => startMatch(b.dataset.replayType));
+  bindPlayButtons();
+  bindCountdowns();
   const rb = $('#resumeBtn'); if (rb) rb.onclick = () => enterMatch(state.liveMatch, false);
   const cd = $('#cd');
   if (cd && state.nextKickoff){
@@ -461,11 +1239,20 @@ function viewMatch(){
 
 /* ---------- onglet Effectif ---------- */
 const ATTRS = ['servePow','serveAcc','reception','defense','setAcc','setTempo','attPow','attAcc','blockRead','blockTime','endurance','composure'];
+function moraleBadge(p){
+  const m = p.morale == null ? null : Math.round(p.morale);
+  if (m == null) return '';
+  const cls = m >= 70 ? 'green' : m >= 45 ? 'gold' : 'red';
+  return `<span class="${cls}" title="${t('morale')}">${t('morale')} ${m}</span>`;
+}
 function playerRow(p){
+  const contract = p.contractSeasons != null
+    ? ` · <span class="${p.contractSeasons <= 1 ? 'red' : ''}">${t('contract')} ${p.contractSeasons} ${t('seasonWord').toLowerCase()}</span>` : '';
   return `<button class="player" data-pid="${esc(p.id)}">
     ${faceSVG(p.faceSeed, 46)}
     <span><span class="nm">${esc(p.name)}</span> <span class="pos ${esc(p.pos)}">${esc(p.pos)}</span>
-    <span class="meta" style="display:block">${esc(countryName(p.nat) || p.nat)} · ${p.age} ${t('age')} · ${p.height ? p.height + ' cm' : ''}</span></span>
+    <span class="meta" style="display:block">${esc(countryName(p.nat) || p.nat)} · ${p.age} ${t('age')} · ${p.height ? p.height + ' cm' : ''}${contract}</span>
+    <span class="meta" style="display:block">${moraleBadge(p)}${p.form != null ? ' · ' + t('form') + ' ' + Math.round(p.form) : ''}</span></span>
     <span class="rating">${p.rating}</span></button>`;
 }
 function viewSquad(){
@@ -475,7 +1262,8 @@ function viewSquad(){
     ${squad.map(playerRow).join('') || `<div class="empty">—</div>`}</div>`;
   $$('.player').forEach(el => el.onclick = () => openPlayer(playerById(el.dataset.pid)));
 }
-function attrBars(p, other){
+function attrBars(p, other, buyable){
+  const shop = state.statShop || {};
   return ATTRS.map(k => {
     const v = (p.attrs || {})[k] || 0;
     const pct = Math.min(100, v / 1.5); // échelle relative : 150 = barre pleine, >100 possible
@@ -484,9 +1272,15 @@ function attrBars(p, other){
       const d = v - ((other.attrs || {})[k] || 0);
       diff = `<span class="diff ${d > 0 ? 'green' : d < 0 ? 'red' : 'muted'}">${d > 0 ? '+' : ''}${d}</span>`;
     }
-    return `<div class="attr"><span class="muted">${t('a_' + k)}</span>
+    const cost = p.nextCosts ? p.nextCosts[k] : null;
+    const canBuy = buyable && cost != null && (shop.remainingCap == null || shop.remainingCap > 0)
+      && (state.credits || 0) >= cost;
+    const buy = buyable
+      ? `<button class="btn sm buyattr" data-buy-attr="${k}" ${canBuy ? '' : 'disabled'}
+           title="${t('statShop')}">${t('buyPoint')} · ${cost != null ? cost : '—'} cr</button>` : '';
+    return `<div class="attr ${buyable ? 'withbuy' : ''}"><span class="muted">${t('a_' + k)}</span>
       <span class="bar"><span class="fill ${v > 100 ? 'over' : ''}" style="width:${pct}%"></span></span>
-      <span class="val">${v} ${diff}</span></div>`;
+      <span class="val">${Math.round(v * 10) / 10} ${diff}</span>${buy}</div>`;
   }).join('');
 }
 function openPlayer(p, compareId){
@@ -512,8 +1306,19 @@ function openPlayer(p, compareId){
       <div class="box"><div class="v">${p.form != null ? p.form : '—'}</div><div class="l">${t('form')}</div></div>
       <div class="box"><div class="v">${p.morale != null ? p.morale : '—'}</div><div class="l">${t('morale')}</div></div>
     </div>
+    <h3 class="cond">${t('contract')}</h3>
+    <p class="small">${p.contractSeasons != null ? `<strong class="${p.contractSeasons <= 1 ? 'red' : 'gold'}">${p.contractSeasons}</strong> ${t('contractLeft')}` : '—'}
+      ${p.contractSeasons != null && p.contractSeasons <= 1 ? `<span class="red" style="display:block">${t('contractWarn')}</span>` : ''}</p>
+    <div class="row" style="margin:var(--s8) 0">
+      <button class="btn sm" id="renew1">${t('renew1')} · ${fmtMoney(Math.round((p.renewalCost2Seasons || 0) / 2))}</button>
+      <button class="btn sm" id="renew2">${t('renew2')} · ${fmtMoney(p.renewalCost2Seasons)}</button>
+    </div>
     <h3 class="cond">${t('attrs')}${other ? ' · ' + t('vs') + ' ' + esc(other.name) : ''}</h3>
-    ${attrBars(p, other)}
+    <p class="muted small">${tpl(t('statShopD'), {cap: (state.statShop || {}).capPerSeason || 40})}</p>
+    <p class="small" style="margin:var(--s5) 0">${t('credits')} : <strong class="gold">${fmtNum(state.credits)}</strong>
+      · ${t('statCapLeft')} : <strong>${(state.statShop || {}).remainingCap != null ? state.statShop.remainingCap : '—'}/${(state.statShop || {}).capPerSeason || 40}</strong>
+      ${p.boughtPoints ? ' · +' + p.boughtPoints + ' (' + esc(p.name.split(' ').slice(-1)[0]) + ')' : ''}</p>
+    ${attrBars(p, other, !other)}
     <h3 class="cond" style="margin-top:var(--s21)">${t('statsPlayers')}</h3>
     <table><tr><th>${t('st_pts')}</th><th>${t('st_aces')}</th><th>${t('st_blocks')}</th><th>${t('st_kills')}</th><th>${t('st_attPct')}</th><th>${t('st_recPct')}</th><th>${t('st_digs')}</th><th>${t('st_assists')}</th></tr>
     <tr><td>${st.pts || 0}</td><td>${st.aces || 0}</td><td>${st.blocks || 0}</td><td>${st.attKill || 0}</td><td>${attPct}%</td><td>${recPct}%</td><td>${st.digs || 0}</td><td>${st.assists || 0}</td></tr></table>
@@ -528,6 +1333,31 @@ function openPlayer(p, compareId){
   ov.onclick = e => { if (e.target === ov) close(); };
   $('#closeSheet', ov).onclick = close;
   $('#cmpSel', ov).onchange = e => { close(); openPlayer(p, e.target.value || null); };
+  const renew = seasons => async () => {
+    const cost = seasons === 2 ? p.renewalCost2Seasons : Math.round((p.renewalCost2Seasons || 0) / 2);
+    if (!confirm(tpl(t('renewConfirm'), {name: p.name, seasons, cost: fmtMoney(cost)}))) return;
+    try {
+      const d = await post('/api/contract/renew', {playerId: p.id, seasons});
+      state = d.state;
+      toast(t('saved'), true);
+      close(); openPlayer(playerById(p.id));
+      if (tab === 'squad') viewSquad();
+    } catch(e){}
+  };
+  const r1 = $('#renew1', ov), r2 = $('#renew2', ov);
+  if (r1) r1.onclick = renew(1);
+  if (r2) r2.onclick = renew(2);
+  $$('[data-buy-attr]', ov).forEach(b => b.onclick = async () => {
+    const attr = b.dataset.buyAttr;
+    const cost = p.nextCosts ? p.nextCosts[attr] : null;
+    if (!confirm(tpl(t('buyConfirm'), {attr: t('a_' + attr), name: p.name, cost}))) return;
+    try {
+      const d = await post('/api/stat/buy', {playerId: p.id, attr, points: 1});
+      state = d.state;
+      toast(`+1 ${t('a_' + attr)} · ${d.result ? d.result.cost : cost} ${t('creditsWord')}`, true);
+      close(); openPlayer(playerById(p.id));
+    } catch(e){}
+  });
 }
 
 /* ---------- onglet Tactique ---------- */
@@ -758,11 +1588,11 @@ async function viewLeague(){
   </div>
   <div class="card"><h2>${t('statsTeams')}</h2>
     ${(stats.teams && stats.teams.length) ? `<div style="overflow-x:auto"><table>
-      <tr><th>${t('team')}</th><th>${t('pts')}</th><th>${t('w')}</th><th>${t('l')}</th><th>${t('sets')}</th></tr>
-      ${stats.teams.map(r => `<tr class="${r.me ? 'me' : ''}">
+      <tr><th>${t('team')}</th><th>${t('st_aces')}</th><th>${t('st_blocks')}</th><th>${t('st_attPct')}</th><th>${t('st_recPct')}</th></tr>
+      ${stats.teams.map(r => `<tr class="${r.name === state.club.name ? 'me' : ''}">
         <td><span class="teamcell">${r.color1 ? jerseySVG(r.color1, r.color2, r.jersey, 22) : ''}<span>${esc(r.name)}</span></span></td>
-        <td><strong>${r.pts != null ? r.pts : '—'}</strong></td><td>${r.w != null ? r.w : '—'}</td>
-        <td>${r.l != null ? r.l : '—'}</td><td>${r.setsW != null ? r.setsW + '–' + r.setsL : '—'}</td></tr>`).join('')}
+        <td>${r.aces != null ? r.aces : '—'}</td><td>${r.blocks != null ? r.blocks : '—'}</td>
+        <td>${r.attPct != null ? r.attPct + '%' : '—'}</td><td>${r.recPct != null ? r.recPct + '%' : '—'}</td></tr>`).join('')}
     </table></div>` : `<div class="empty">—</div>`}
   </div>`;
   const reload = async () => {
@@ -782,6 +1612,110 @@ async function viewLeague(){
   $('#lgDivision').onchange = e => { leagueSel.division = Number(e.target.value); leagueSel.group = 1; reload(); };
   $('#lgGroup').onchange = e => { leagueSel.group = Number(e.target.value); reload(); };
   if (!leagueData) reload();
+}
+
+
+/* ---------- onglet Coupes : coupe, continentales, coefficients, barrages ---------- */
+function setsStr(sets){
+  if (!sets || !sets.length) return '';
+  return sets.map(x => Array.isArray(x) ? x.join('-') : x).join(' ');
+}
+function oppLine(opp, home){
+  if (!opp) return '';
+  return `<p>${t('opponent')} : <strong>${esc(opp.name)}</strong>
+    <span class="muted small">${opp.country ? esc(countryName(opp.country) || opp.country) + ' · ' : ''}${opp.division ? 'D' + opp.division + ' · ' : ''}${t('level')} ${opp.level != null ? opp.level : '—'} · ${home ? t('home') : t('away')}</span></p>`;
+}
+function viewComps(){
+  const cup = state.cup || {};
+  const cont = state.continental || {};
+  const coef = state.coefficients || {table: []};
+  const playoff = state.playoff || {};
+  const myCoef = (coef.table || []).find(r => r.code === state.club.country);
+  $('#view').innerHTML = `
+  <div class="card" id="cupCard">
+    <h2>${t('cupTitle')} · ${t('seasonWord')} ${cup.season || state.season}</h2>
+    ${cup.champion ? `<p>${t('cupChampion')} : <strong class="gold">${esc(cup.champion)}</strong></p>` : ''}
+    ${cup.alive ? `<p><span class="badge gold">${t('cupAlive')}</span> ${t('cupRound')} : <strong>${esc(cup.roundName || '')}</strong></p>
+      ${oppLine(cup.opponent, cup.home)}
+      <p class="muted small">${t('kickoff')} : ${fmtDateTime(cup.nextKickoff)} · 13h00 UTC</p>
+      ${cup.due ? `<button class="btn primary block" data-play-type="cup" style="margin-top:var(--s13)">${t('playCup')}</button>`
+                : `<div class="eventcd" data-countdown="${esc(cup.nextKickoff || '')}">--:--:--</div>`}`
+    : (!cup.champion ? `<p class="muted">${t('cupOut')} ${esc(cup.eliminatedRound || '—')}</p>` : '')}
+    ${cup.history && cup.history.length ? `<h3>${t('myResults')}</h3>
+      <table>${cup.history.map(h => `<tr><td style="text-align:left">${esc(h.round)} ${t('vs')} ${esc(h.opponent)}${h.opponentDivision ? ' (D' + h.opponentDivision + ')' : ''}</td>
+        <td class="${h.won ? 'green' : 'red'}"><strong>${h.won ? t('w') : t('l')}</strong></td><td>${esc(setsStr(h.sets))}</td></tr>`).join('')}</table>` : ''}
+    ${cup.otherResults && cup.otherResults.length ? `<h3>${t('otherResults')}</h3>
+      <table>${cup.otherResults.map(r => `<tr><td style="text-align:left">${esc(r.home)} – ${esc(r.away)}</td>
+        <td><strong>${r.setsWon ? r.setsWon.join('-') : ''}</strong></td></tr>`).join('')}</table>` : ''}
+    ${cup.schedule ? `<h3>${t('schedule')}</h3>
+      <table>${cup.schedule.map(r => `<tr class="${r.name === cup.roundName && cup.alive ? 'me' : ''}">
+        <td style="text-align:left">${esc(r.name)}</td><td>${fmtDateTime(r.date)}</td><td class="muted">13h00 UTC</td></tr>`).join('')}</table>` : ''}
+  </div>
+
+  <div class="card" id="contCard">
+    <h2>${t('contTitle')}</h2>
+    ${cont.comp ? `<p><strong class="gold">${t(cont.comp === 'continental1' ? 'evCont1' : 'evCont2')}</strong>
+        · ${t('contStage')} : ${esc(cont.stageLabel || '—')}
+        · ${t('pointsEarned')} : <strong>${cont.pointsEarned != null ? cont.pointsEarned : 0}</strong></p>
+      ${cont.champion ? `<p>${t('cupChampion')} : <strong class="gold">${esc(cont.champion)}</strong></p>` : ''}
+      ${cont.alive ? `${oppLine(cont.opponent, cont.home)}
+        <p class="muted small">${t('kickoff')} : ${fmtDateTime(cont.nextKickoff)} · 16h00 UTC</p>
+        ${cont.due ? `<button class="btn primary block" data-play-type="${esc(cont.comp)}" style="margin-top:var(--s13)">${t('playCont')}</button>`
+                   : `<div class="eventcd" data-countdown="${esc(cont.nextKickoff || '')}">--:--:--</div>`}`
+      : (!cont.champion && cont.eliminatedStage ? `<p class="muted">${t('cupOut')} ${esc(cont.eliminatedStage)}</p>` : '')}
+      ${cont.group && cont.group.length ? `<h3>${t('contGroup')}</h3>
+        <div style="overflow-x:auto"><table>
+        <tr><th>${t('pos')}</th><th>${t('team')}</th><th>${t('pts')}</th><th>${t('w')}</th><th>${t('l')}</th><th>${t('sets')}</th></tr>
+        ${cont.group.map((g, i) => `<tr class="${g.me ? 'me' : ''}"><td>${i + 1}</td>
+          <td style="text-align:left">${esc(g.name)} <span class="muted small">${esc(countryName(g.country) || g.country || '')}</span>${g.me ? ' <span class="gold">' + t('you') + '</span>' : ''}</td>
+          <td><strong>${g.pts}</strong></td><td>${g.w}</td><td>${g.l}</td><td>${g.setsW}–${g.setsL}</td></tr>`).join('')}
+        </table></div>` : ''}
+      ${cont.history && cont.history.length ? `<h3>${t('myResults')}</h3>
+        <table>${cont.history.map(h => `<tr><td style="text-align:left">${esc(h.stage)} ${t('vs')} ${esc(h.opponent)}${h.opponentCountry ? ' (' + esc(h.opponentCountry) + ')' : ''}</td>
+          <td class="${h.won ? 'green' : 'red'}"><strong>${h.won ? t('w') : t('l')}</strong></td><td>${esc(setsStr(h.sets))}</td></tr>`).join('')}</table>` : ''}
+      ${cont.schedule ? `<h3>${t('schedule')}</h3>
+        <table>${cont.schedule.map(r => `<tr><td style="text-align:left">${esc(r.label)}</td>
+          <td>${fmtDateTime(r.date)}</td><td class="muted">16h00 UTC</td></tr>`).join('')}</table>` : ''}`
+    : `<p class="muted">${t('notQualified')}</p><p class="muted small" style="margin-top:var(--s8)">${t('contQualifyHow')}</p>`}
+  </div>
+
+  <div class="card" id="playoffCard">
+    <h2>${t('playoffTitle')}</h2>
+    ${state.seasonOutcome ? `<p class="small">${t('seasonOutcome')} : <strong class="gold">${state.seasonOutcome.pos}</strong> · ${t('division')} ${state.seasonOutcome.division}</p>` : ''}
+    ${playoff.pending ? `<p><strong>${playoff.kind === 'promotion' ? t('playoffPromotion') : t('playoffMaintien')}</strong></p>
+      ${oppLine(playoff.opponent, playoff.home)}
+      <p class="muted small">${t('kickoff')} : ${fmtDateTime(playoff.nextKickoff)} · 13h00 UTC</p>
+      ${playoff.due ? `<button class="btn primary block" data-play-type="playoff" style="margin-top:var(--s13)">${t('playPlayoff')}</button>`
+                    : `<div class="eventcd" data-countdown="${esc(playoff.nextKickoff || '')}">--:--:--</div>`}`
+    : playoff.result ? `<p>${playoff.result.kind === 'promotion' ? t('playoffPromotion') : t('playoffMaintien')}
+        ${t('vs')} ${esc(playoff.result.opponent)} :
+        <strong class="${playoff.result.won ? 'green' : 'red'}">${playoff.result.won ? t('w') : t('l')}</strong>
+        <span class="muted">${esc(setsStr(playoff.result.sets))}</span></p>`
+    : `<p class="muted small">${t('noPlayoff')}</p>`}
+  </div>
+
+  <div class="card" id="coefCard">
+    <h2>${t('coefTitle')} · ${esc(continentName(coef.continent || ''))}</h2>
+    ${myCoef ? `<p class="small">${esc(countryName(myCoef.code))} : <strong class="gold">${t('rank')} ${myCoef.rank}</strong>
+      · ${t('coefficient')} ${myCoef.coefficient}
+      · ${t('placesElite')} ${myCoef.placesElite} · ${t('placesCup2')} ${myCoef.placesCup2}</p>` : ''}
+    <div style="overflow:auto;max-height:420px"><table>
+      <tr><th>${t('rank')}</th><th>${t('country')}</th><th>${t('coefficient')}</th><th>${t('placesElite')}</th><th>${t('placesCup2')}</th></tr>
+      ${(coef.table || []).map(r => `<tr class="${r.code === state.club.country ? 'me' : ''}">
+        <td>${r.rank}</td><td style="text-align:left">${esc(lang === 'fr' ? r.fr : r.en)}</td>
+        <td><strong>${r.coefficient}</strong></td><td>${r.placesElite}</td><td>${r.placesCup2}</td></tr>`).join('')}
+    </table></div>
+    ${myCoef && myCoef.history && myCoef.history.length ? `<h3>${t('coefHistory')}</h3>
+      <table><tr><th>${t('seasonWord')}</th><th>${t('pts')}</th><th>${t('coefficient')}</th><th>${t('rank')}</th></tr>
+      ${myCoef.history.map(h => `<tr><td>${h.season}</td><td>${h.points}</td>
+        <td>${h.coefficient != null ? h.coefficient : '—'}</td><td>${h.rank != null ? h.rank : '—'}</td></tr>`).join('')}</table>` : ''}
+    ${coef.champions && coef.champions.length ? `<h3>${t('contChampions')}</h3>
+      <table>${[...coef.champions].reverse().map(c => `<tr><td>${t('seasonWord')} ${c.season}</td>
+        <td style="text-align:left">${t('evCont1')} : ${esc(c.continental1 ? c.continental1.club : '—')}${c.continental1 ? ' (' + esc(c.continental1.country) + ')' : ''}</td>
+        <td style="text-align:left">${t('evCont2')} : ${esc(c.continental2 ? c.continental2.club : '—')}${c.continental2 ? ' (' + esc(c.continental2.country) + ')' : ''}</td></tr>`).join('')}</table>` : ''}
+  </div>`;
+  bindPlayButtons();
+  bindCountdowns();
 }
 
 /* ---------- onglet Marché ---------- */
@@ -845,44 +1779,168 @@ function viewMarket(){
   };
 }
 
-/* ---------- onglet Club ---------- */
+/* ---------- onglet Club : finances, stade, académie, palmarès, réglages ---------- */
 function viewClub(){
-  const wages = (state.squad || []).reduce((s, p) => s + (p.wage || 0), 0);
+  const wages = state.wages != null ? state.wages : (state.squad || []).reduce((sum, x) => sum + (x.wage || 0), 0);
   const axes = ['serve','reception','set','attack','block','defense','physical','mental'];
+  const fin = state.finance || {history: [], debtLevel: 0};
+  const stadium = state.stadium || {};
+  const academy = state.academy || {level: 1, youths: []};
+  const records = state.records || {};
+  const manager = state.manager || {};
+  const rivalries = state.rivalries || [];
+  const journal = [...(state.journal || [])].reverse().slice(0, 30);
+  const kpiBox = (v, l) => `<div class="box"><div class="v">${v}</div><div class="l">${l}</div></div>`;
   $('#view').innerHTML = `
   <div class="card"><h2>${esc(state.club.name)}</h2>
     <div class="kpi">
-      <div class="box"><div class="v">${fmtMoney(state.budget)}</div><div class="l">${t('budget')}</div></div>
-      <div class="box"><div class="v">${fmtNum(state.credits)}</div><div class="l">${t('credits')}</div></div>
-      <div class="box"><div class="v">${fmtMoney(wages)}</div><div class="l">${t('wages')}</div></div>
-      <div class="box"><div class="v">D${state.club.division}</div><div class="l">${t('division')} · ${t('group')} ${state.club.group}</div></div>
+      ${kpiBox(fmtMoney(state.budget), t('budget'))}
+      ${kpiBox(fmtNum(state.credits), t('credits'))}
+      ${kpiBox(fmtMoney(wages), t('wages'))}
+      ${kpiBox('D' + state.club.division, t('division') + ' · ' + t('group') + ' ' + state.club.group)}
     </div>
     <h3>${t('wages')}</h3>
-    <table>${[...(state.squad || [])].sort((a, b) => (b.wage || 0) - (a.wage || 0)).map(p =>
-      `<tr><td style="text-align:left">${esc(p.name)} <span class="muted">${esc(p.pos)}</span></td><td>${fmtMoney(p.wage)}</td></tr>`).join('')}
+    <table>${[...(state.squad || [])].sort((a, b) => (b.wage || 0) - (a.wage || 0)).map(x =>
+      `<tr><td style="text-align:left">${esc(x.name)} <span class="muted">${esc(x.pos)}</span></td>
+       <td>${x.contractSeasons != null ? x.contractSeasons + ' ' + t('seasonWord').toLowerCase() : ''}</td>
+       <td>${fmtMoney(x.wage)}</td></tr>`).join('')}
     </table></div>
+
+  <div class="card" id="financeCard"><h2>${t('finances')}</h2>
+    <p>${t('debtLevel')} : <strong class="${fin.debtLevel ? 'red' : 'green'}">${fin.debtLevel || 0} — ${t('debt' + (fin.debtLevel || 0))}</strong></p>
+    ${fin.pointsPenalty ? `<p class="red small">${t('pointsPenalty')} : -${fin.pointsPenalty}</p>` : ''}
+    ${fin.bankruptcyPending ? `<p class="red small">${t('bankruptcy')}</p>` : ''}
+    <h3>${t('financeHistory')}</h3>
+    ${fin.history && fin.history.length ? `<div style="overflow:auto;max-height:320px"><table>
+      ${[...fin.history].reverse().map(h => `<tr>
+        <td style="text-align:left">${esc(h.label)}<span class="muted small" style="display:block">${fmtDateTime(h.at)}</span></td>
+        <td class="${h.amount >= 0 ? 'green' : 'red'}"><strong>${h.amount >= 0 ? '+' : ''}${fmtMoney(h.amount)}</strong></td>
+        <td class="muted">${fmtMoney(h.balance)}</td></tr>`).join('')}
+    </table></div>` : `<div class="empty">—</div>`}
+  </div>
+
+  <div class="card" id="stadiumCard"><h2>${t('stadium')}</h2>
+    <div class="kpi">
+      ${kpiBox(fmtNum(stadium.capacity), t('capacity') + ' (' + t('places') + ')')}
+      ${kpiBox(stadium.level || 1, t('academyLevel'))}
+      ${kpiBox(fmtMoney(stadium.ticketPrice), t('ticketPrice'))}
+      ${kpiBox(stadium.nextCapacity ? fmtNum(stadium.nextCapacity) : '—', t('nextCapacity'))}
+    </div>
+    ${stadium.upgradeCost != null
+      ? `<button class="btn primary block" id="stadiumUpgrade" style="margin-top:var(--s13)">${t('upgradeStadium')} · ${fmtMoney(stadium.upgradeCost)}</button>`
+      : `<p class="muted small" style="margin-top:var(--s13)">${t('stadiumMax')}</p>`}
+  </div>
+
+  <div class="card" id="academyCard"><h2>${t('academy')}</h2>
+    <p>${t('academyLevel')} : <strong class="gold">${academy.level}/5</strong>
+      ${(state.squad || []).length >= 18 ? `<span class="badge red">${t('squadFull')} (18)</span>` : ''}</p>
+    ${academy.upgradeCost != null
+      ? `<button class="btn block" id="academyUpgrade" style="margin:var(--s13) 0">${t('upgradeAcademy')} · ${fmtMoney(academy.upgradeCost)}</button>` : ''}
+    <h3>${t('youths')} (${(academy.youths || []).length})</h3>
+    ${(academy.youths || []).length ? academy.youths.map(y => `<div class="player" style="cursor:default">
+        ${faceSVG(y.faceSeed, 46)}
+        <span><span class="nm">${esc(y.name)}</span> <span class="pos ${esc(y.pos)}">${esc(y.pos)}</span>
+        <span class="meta" style="display:block">${esc(countryName(y.nat) || y.nat)} · ${y.age} ${t('age')} · ${t('rating')} ${y.rating} · ${t('potential')} ${y.potential}</span>
+        <span class="meta" style="display:block">${moraleBadge(y)}</span></span>
+        <button class="btn sm primary" data-promote="${esc(y.id)}" ${(state.squad || []).length >= 18 ? 'disabled' : ''}>${t('promote')}</button>
+      </div>`).join('') : `<div class="empty">${t('noYouth')}</div>`}
+  </div>
+
   <div class="card"><h2>${t('sponsor')}</h2>
     ${state.sponsor
       ? `<p>${t('currentSponsor')} : <strong class="gold">${esc(state.sponsor.name)}</strong>
-         · ${fmtMoney(state.sponsor.amount)} + ${fmtMoney(state.sponsor.perMatch)} ${t('perMatch')}</p>`
+         · ${fmtMoney(state.sponsor.amount)} + ${fmtMoney(state.sponsor.perMatch)} ${t('perMatch')}
+         ${state.sponsor.seasonsLeft ? ' · ' + state.sponsor.seasonsLeft + ' ' + t('seasonWord').toLowerCase() : ''}</p>`
       : `<p class="muted small">${t('noSponsor')}</p>`}
     <h3>${t('sponsorOffers')}</h3>
     ${(state.sponsorOffers || []).map(o => `<div class="row" style="justify-content:space-between;padding:var(--s8) 0;border-bottom:1px solid #222c49">
       <span><strong>${esc(o.name)}</strong><span class="muted small" style="display:block">${fmtMoney(o.amount)} + ${fmtMoney(o.perMatch)} ${t('perMatch')}</span></span>
-      <button class="btn sm ${state.sponsor && String(state.sponsor.id) === String(o.id) ? '' : 'primary'}" data-sponsor="${esc(o.id)}">${t('choose')}</button>
+      <button class="btn sm primary" data-sponsor="${esc(o.id)}">${t('choose')}</button>
     </div>`).join('') || `<div class="empty">—</div>`}
   </div>
+
   <div class="card"><h2>${t('training')}</h2>
     ${state.trainDoneToday
       ? `<p class="muted">${t('trainDone')}</p>`
       : `<p class="muted small" style="margin-bottom:var(--s13)">${t('trainingD')}</p>
          <div class="axisgrid">${axes.map(a => `<button class="btn sm" data-axis="${a}">${t('ax_' + a)}</button>`).join('')}</div>`}
+  </div>
+
+  <div class="card" id="trophiesCard"><h2>${t('trophies')}</h2>
+    ${(state.trophies || []).length
+      ? `<ul class="news">${[...state.trophies].reverse().map(x =>
+          `<li><strong class="gold">${esc(x.label)}</strong></li>`).join('')}</ul>`
+      : `<div class="empty">${t('noTrophy')}</div>`}
+    <h3>${t('records')}</h3>
+    <table>
+      <tr><td style="text-align:left">${t('bestPos')}</td><td><strong>${records.bestLeaguePos != null ? records.bestLeaguePos : '—'}</strong></td></tr>
+      <tr><td style="text-align:left">${t('mostWins')}</td><td><strong>${records.mostWinsSeason || 0}</strong></td></tr>
+      <tr><td style="text-align:left">${t('longestStreak')}</td><td><strong>${records.longestWinStreak || 0}</strong></td></tr>
+      <tr><td style="text-align:left">${t('totalWins')} / ${t('totalLosses')}</td><td><strong>${records.totalWins || 0} / ${records.totalLosses || 0}</strong></td></tr>
+      ${records.biggestWin ? `<tr><td style="text-align:left">${t('biggestWin')}</td>
+        <td><strong>${esc(records.biggestWin.score)}</strong> ${t('vs')} ${esc(records.biggestWin.opponent)} (${t('seasonWord')} ${records.biggestWin.season})</td></tr>` : ''}
+    </table>
+    <h3>${t('managerCareer')}</h3>
+    <div class="kpi">
+      ${kpiBox(manager.seasons || 0, t('seasonsPlayed'))}
+      ${kpiBox(manager.matches || 0, t('matchesPlayed'))}
+      ${kpiBox((manager.wins || 0) + ' / ' + (manager.losses || 0), t('w') + ' / ' + t('l'))}
+      ${kpiBox(manager.titles || 0, t('titles'))}
+      ${kpiBox(manager.promotions || 0, t('promotions'))}
+      ${kpiBox(manager.relegations || 0, t('relegations'))}
+      ${kpiBox(manager.cupWins || 0, t('cupWins'))}
+      ${kpiBox(manager.continentalTitles || 0, t('contTitles'))}
+    </div>
+  </div>
+
+  <div class="card" id="rivalriesCard"><h2>${t('rivalries')}</h2>
+    ${rivalries.length ? rivalries.map(r => `<div style="padding:var(--s8) 0;border-bottom:1px solid #222c49">
+        <strong>${esc(r.name)}</strong>
+        <span class="muted small">${r.played} ${t('played')} · ${r.won} ${t('won')} · ${r.lost} ${t('lost')} · ${t('sets')} ${r.setsW}–${r.setsL}</span>
+        ${r.lastResults && r.lastResults.length ? `<div class="muted small">${t('lastMeetings')} :
+          ${r.lastResults.map(x => `${esc(x.score)} (${esc(x.comp)}, ${t('seasonWord')} ${x.season})`).join(' · ')}</div>` : ''}
+      </div>`).join('') : `<div class="empty">${t('noRivalry')}</div>`}
+  </div>
+
+  <div class="card" id="journalCard"><h2>${t('journalTitle')}</h2>
+    <p class="muted small" style="margin-bottom:var(--s8)">${t('lockerRoom')}</p>
+    ${journal.length ? `<ul class="news">${journal.map(e =>
+      `<li><span class="badge">${esc(e.type || '')}</span> ${esc(e.text)}
+       <span class="muted small" style="display:block">${fmtDateTime(e.at)}</span></li>`).join('')}</ul>`
+    : `<div class="empty">—</div>`}
+  </div>
+
+  <div class="card" id="settingsCard"><h2>${t('settingsTitle')}</h2>
+    <button class="btn block" id="replayTutorial">${t('helpTutorial')}</button>
+    <h3>${t('notifTitle')}</h3>
+    <p class="muted small">${t('notifD')}</p>
+    <p class="small" id="notifStatus" style="margin:var(--s8) 0">${notifPlugin()
+      ? (notifState.permission === 'granted' ? t('notifOn') + ' (' + notifState.scheduled + ')' : t('notifOff'))
+      : t('notifUnsupported')}</p>
+    <button class="btn block" id="notifEnable" ${notifPlugin() ? '' : 'disabled'}>${t('notifEnable')}</button>
+    <h3>${t('serverTitle')}</h3>
+    <p style="margin-bottom:var(--s8)">${modeBadgeHTML()} <span class="muted small">${appMode === 'online' ? t('sourceOnline') : appMode === 'offline' ? t('sourceOffline') : t('sourceLocal')}</span></p>
+    <p class="muted small" style="margin-bottom:var(--s8)">${t('serverD')}</p>
+    <label class="f"><span>${t('serverUrl')}</span>
+      <input type="text" id="serverUrlInput" placeholder="https://…" value="${esc(serverUrl())}"></label>
+    <button class="btn block" id="serverSave">${t('serverSave')}</button>
+    <h3>${t('accountTitle')}</h3>
+    ${accountUser
+      ? `<p class="small" style="margin-bottom:var(--s8)">${tpl(t('accountConnected'), {username: esc(accountUser.username)})}</p>
+         <button class="btn block" id="accountLogoutBtn">${t('accountLogout')}</button>
+         <p class="muted small" style="margin:var(--s13) 0 var(--s8)">${t('accountDeleteD')}</p>
+         <label class="f"><span>${t('password')}</span>
+           <input type="password" id="deletePassword" maxlength="128" autocomplete="current-password"></label>
+         <button class="btn block danger" id="accountDeleteBtn">${t('accountDelete')}</button>`
+      : `<p class="muted small" style="margin-bottom:var(--s8)">${t('loginFirst')}</p>
+         ${accountFormHTML('set')}`}
+    <button class="btn block" id="privacyBtn" style="margin-top:var(--s13)">${t('privacyBtn')}</button>
+    <div id="privacySlot"></div>
   </div>`;
+
+  const after = d => { state = d.state; render(); };
   $$('[data-sponsor]').forEach(b => b.onclick = async () => {
-    try {
-      const d = await post('/api/sponsor', {id: b.dataset.sponsor});
-      state = d.state; render();
-    } catch(e){}
+    try { after(await post('/api/sponsor', {id: b.dataset.sponsor})); } catch(e){}
   });
   $$('[data-axis]').forEach(b => b.onclick = async () => {
     try {
@@ -892,6 +1950,68 @@ function viewClub(){
       render();
     } catch(e){}
   });
+  $$('[data-promote]').forEach(b => b.onclick = async () => {
+    const y = (academy.youths || []).find(x => String(x.id) === String(b.dataset.promote));
+    if (!confirm(tpl(t('promoteConfirm'), {name: y ? y.name : ''}))) return;
+    try { after(await post('/api/academy/promote', {youthId: b.dataset.promote})); } catch(e){}
+  });
+  const au = $('#academyUpgrade');
+  if (au) au.onclick = async () => {
+    if (!confirm(tpl(t('upgradeConfirm'), {what: t('upgradeAcademy'), cost: fmtMoney(academy.upgradeCost)}))) return;
+    try { after(await post('/api/academy/upgrade')); } catch(e){}
+  };
+  const su = $('#stadiumUpgrade');
+  if (su) su.onclick = async () => {
+    if (!confirm(tpl(t('upgradeConfirm'), {what: t('upgradeStadium'), cost: fmtMoney(stadium.upgradeCost)}))) return;
+    try { after(await post('/api/stadium/upgrade')); } catch(e){}
+  };
+  $('#replayTutorial').onclick = () => startTutorial(0);
+  $('#notifEnable').onclick = async () => {
+    const r = await scheduleNotifications({request: true});
+    const el = $('#notifStatus');
+    if (el) el.textContent = !r.supported ? t('notifUnsupported')
+      : r.permission === 'granted' ? t('notifOn') + ' (' + r.scheduled + ')'
+      : t('notifDenied');
+    if (r.permission === 'granted') toast(t('notifOn'), true);
+  };
+  $('#serverSave').onclick = () => {
+    const v = $('#serverUrlInput').value.trim().replace(/\/+$/, '');
+    try {
+      if (v) localStorage.setItem('vp-server-url', v);
+      else localStorage.removeItem('vp-server-url');
+    } catch(e){}
+    serverFallbackWarned = false;
+    if (v) setPreferLocal(false);
+    toast(t('serverSaved'), true);
+    if (v && !accountUser) boot();
+    else render();
+  };
+  if (!accountUser) bindAccountForm('set');
+  const logoutBtn2 = $('#accountLogoutBtn');
+  if (logoutBtn2) logoutBtn2.onclick = async () => {
+    try { await post('/api/logout'); } catch(e){}
+    clearToken();
+    match = null; matchReport = null; state = null; tab = 'match';
+    bootScreen = serverUrl() ? 'account' : null;
+    if (!bootScreen) await loadLocalGame();
+    render();
+  };
+  const deleteBtn = $('#accountDeleteBtn');
+  if (deleteBtn) deleteBtn.onclick = async () => {
+    if (!confirm(t('accountDeleteConfirm'))) return;
+    try {
+      await post('/api/account/delete', {password: $('#deletePassword').value});
+      clearToken();
+      match = null; matchReport = null; state = null; tab = 'match';
+      bootScreen = serverUrl() ? 'account' : null;
+      if (!bootScreen) await loadLocalGame();
+      render();
+    } catch(e){ /* message déjà affiché */ }
+  };
+  $('#privacyBtn').onclick = () => {
+    const slot = $('#privacySlot');
+    slot.innerHTML = slot.innerHTML ? '' : privacyHTML();
+  };
 }
 
 /* ================= écran 4 : match en direct ================= */
@@ -910,6 +2030,7 @@ async function startMatch(type){
 }
 function enterMatch(m, autoRun){
   match = m; matchReport = null; matchFast = false; matchTacticsOpen = false;
+  initCourtState(m);
   matchJournal = (m.journal || []).map(line => ({text: line, cls: 'info'}));
   renderMatch();
   if (autoRun) runMatchLoop();
@@ -921,7 +2042,7 @@ function scoreboardHTML(){
   const sets = (m.sets || []).map((s, i) =>
     `<span class="st ${i === m.setIndex ? 'cur' : ''}">${s[0]}–${s[1]}</span>`).join('');
   return `<div class="card scoreboard">
-    <div class="badge gold">${t('live')} · ${m.type === 'league' ? t('tabLeague') : t('friendly')} · ${t('set')} ${(m.setIndex || 0) + 1}</div>
+    <div class="badge gold">${t('live')} · ${esc(m.compLabel || t('friendly'))} · ${t('set')} ${(m.setIndex || 0) + 1}</div>
     <div class="teams" style="margin-top:var(--s13)">
       <div>${jerseySVG(m.home.color1, m.home.color2, m.home.jersey, 52)}
         <div class="tn">${m.serving === 'home' ? '<span class="serve-dot"></span>' : ''}${esc(m.home.name)}</div></div>
@@ -946,14 +2067,14 @@ function matchTacticsHTML(){
   const m = match;
   const onCourt = (m.onCourt || []).map(playerById).filter(Boolean);
   const bench = (m.bench || []).map(playerById).filter(Boolean);
-  const cur = defaultSettings((state.tactics || {}).k1);
+  const cur = defaultSettings((m.settings && m.settings.k1) || (state.tactics || {}).k1);
   return `<div class="card" id="matchTacticsPanel">
     <h2>${t('btnTactics')}</h2>
     <div class="foreignbar ${m.foreigners > 3 ? 'over' : ''}">
       <span>${t('foreigners')} : ${m.foreigners != null ? m.foreigners : '?'}/3</span>
       <span class="muted small">${t('foreignersMax')}</span>
     </div>
-    <p class="muted small">${t('subsUsed')} : ${m.subsUsed || 0} · ${m.timeoutUsed ? t('timeoutUsed') : t('timeout') + ' : 1'}</p>
+    <p class="muted small">${t('subsUsed')} : ${m.subsUsed || 0}/6 · ${t('timeout')} : ${m.timeoutsUsed || 0}/2</p>
     <h3>${t('subs')}</h3>
     <div class="grid2">
       <label class="f"><span>${t('subOut')}</span>
@@ -977,7 +2098,7 @@ function matchTacticsHTML(){
     </div>
     <div class="row">
       <button class="btn sm" id="applySettings" style="flex:1">${t('applySettings')}</button>
-      <button class="btn sm" id="timeoutBtn" style="flex:1" ${m.timeoutUsed ? 'disabled' : ''}>${t('timeout')}</button>
+      <button class="btn sm" id="timeoutBtn" style="flex:1" ${(m.timeoutsUsed || 0) >= 2 ? 'disabled' : ''}>${t('timeout')}</button>
     </div>
   </div>`;
 }
@@ -1004,6 +2125,195 @@ function reportHTML(){
     <button class="btn primary block" id="backBtn" style="margin-top:var(--s21)">${t('backToClub')}</button>
   </div>`;
 }
+
+/* ================= terrain visuel en direct =================
+   Vue de dessus SVG : les deux moitiés du filet, 6 + libéro par équipe,
+   maillots aux couleurs des clubs, ballon animé action par action en
+   synchronisation avec le journal. Le moteur ne fournit ni les positions ni
+   l'effectif adverse : déduction côté client, cohérente avec le volley —
+   ordre de rotation = ordre du six (P1 service arrière-droit … P6), rotation
+   suivie localement à chaque side-out (point gagné par l'équipe en
+   réception), acteur retrouvé par son nom dans le texte de l'action pour
+   ton équipe, et par type d'action + poste pour l'adversaire (numéros et
+   postes affichés). Ton équipe est toujours en bas du terrain.
+   Perf : 14 marqueurs persistants, transitions CSS transform uniquement,
+   respect de prefers-reduced-motion, mode avance rapide simplifié. */
+let courtState = null;
+const COURT_W = 360, COURT_H = 540, NET_Y = 270;
+/* zones P1..P6 de l'équipe du bas (filet en haut de sa moitié) */
+const ZONE_XY = [[285,455],[285,332],[180,324],[75,332],[75,455],[180,468]];
+const LIBERO_XY = [126,482];
+function contrastText(hex){
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return '#fff';
+  const n = parseInt(m[1], 16);
+  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum > 0.62 ? '#171106' : '#ffffff';
+}
+function initCourtState(m){
+  const userSide = (state && m.home && m.home.name === state.club.name) ? 'home' : 'away';
+  courtState = {
+    userSide, serving: m.serving || 'home',
+    rot: {home: 0, away: 0}, setsSeen: (m.sets || []).length,
+    ball: null, actorKey: null,
+  };
+  courtState.ball = serveBallPos(courtState.serving);
+}
+function isBottom(side){ return courtState && side === courtState.userSide; }
+function zonePos(side, zone){
+  const [x, y] = ZONE_XY[zone];
+  return isBottom(side) ? {x, y} : {x: COURT_W - x, y: COURT_H - y};
+}
+function liberoPos(side){
+  const [x, y] = LIBERO_XY;
+  return isBottom(side) ? {x, y} : {x: COURT_W - x, y: COURT_H - y};
+}
+function serveBallPos(side){
+  return isBottom(side) ? {x: 308, y: 516} : {x: 52, y: 24};
+}
+function courtPlayers(side){
+  /* [{name, pos, number, libero}] dans l'ordre de rotation + libéro en 7e */
+  if (side === courtState.userSide){
+    return (match.onCourt || []).map((id, i) => {
+      const pl = playerById(id);
+      const num = pl ? (state.squad || []).findIndex(x => String(x.id) === String(id)) + 1 : i + 1;
+      return pl
+        ? {name: pl.name.split(' ').slice(-1)[0], fullName: pl.name, pos: pl.pos, number: num, libero: i === 6}
+        : {name: '', fullName: '', pos: i === 6 ? 'L' : '', number: i + 1, libero: i === 6};
+    });
+  }
+  const pattern = ['S','OH','MB','OPP','OH','MB'];
+  return pattern.map((pos, i) => ({name: pos, fullName: '', pos, number: i + 1, libero: false}))
+    .concat([{name: 'L', fullName: '', pos: 'L', number: 7, libero: true}]);
+}
+function markerPos(side, idx){
+  if (idx === 6) return liberoPos(side);
+  const zone = (idx - courtState.rot[side] + 6) % 6;
+  return zonePos(side, zone);
+}
+function courtSVGHTML(){
+  const sideHTML = side => {
+    const team = match[side] || {};
+    const c1 = esc(team.color1 || '#c9a227'), c2 = esc(team.color2 || '#0d1220');
+    return courtPlayers(side).map((pl, i) => {
+      const pos = markerPos(side, i);
+      const fill = pl.libero ? c2 : c1, stroke = pl.libero ? c1 : c2;
+      const label = pl.libero ? pl.name + ' · L' : pl.name;
+      return `<g class="court-player" data-side="${side}" data-idx="${i}"
+          transform="translate(${pos.x} ${pos.y})">
+        <circle class="halo" r="28"></circle>
+        <circle class="body" r="21" fill="${fill}" stroke="${stroke}" stroke-width="4"></circle>
+        <text class="pnum" y="6" fill="${contrastText(fill)}">${pl.number}</text>
+        <text class="pname" y="36">${esc(label)}</text>
+        <text class="ppos" y="-27">${esc(pl.pos)}</text>
+      </g>`;
+    }).join('');
+  };
+  const ball = courtState.ball || {x: 180, y: NET_Y};
+  const bottomTeam = match[courtState.userSide] || {};
+  const topTeam = match[courtState.userSide === 'home' ? 'away' : 'home'] || {};
+  return `<svg id="liveCourt" class="${matchFast ? 'fast' : ''} ${reducedMotion() ? 'reduced' : ''}"
+      viewBox="0 0 ${COURT_W} ${COURT_H}" role="img" aria-label="${esc(bottomTeam.name || '')} / ${esc(topTeam.name || '')}">
+    <rect x="18" y="18" width="324" height="504" rx="10" class="court-floor"></rect>
+    <line x1="18" y1="${NET_Y - 90}" x2="342" y2="${NET_Y - 90}" class="court-line"></line>
+    <line x1="18" y1="${NET_Y + 90}" x2="342" y2="${NET_Y + 90}" class="court-line"></line>
+    <rect x="10" y="${NET_Y - 5}" width="340" height="10" class="court-net"></rect>
+    <text class="court-team" x="180" y="42">${esc(topTeam.name || '')}</text>
+    <text class="court-team" x="180" y="512">${esc(bottomTeam.name || '')}</text>
+    ${sideHTML('away')}${sideHTML('home')}
+    <g id="courtBall" style="transform:translate(${ball.x}px,${ball.y}px)">
+      <circle r="11" class="ball-body"></circle>
+      <path d="M-11 0 Q0 -7 11 0 M-6 -9 Q2 0 -6 9 M7 -8 Q-1 1 7 8" class="ball-seam"></path>
+    </g>
+  </svg>
+  <p class="muted small" style="text-align:center">${t('courtYou')} · ${esc(match.compLabel || '')}</p>`;
+}
+function deduceActor(action){
+  /* -> {side, idx} | null */
+  const side = action.team === 'away' ? 'away' : 'home';
+  const text = action.text || '';
+  const players = courtPlayers(side);
+  if (side === courtState.userSide){
+    const idx = players.findIndex(pl => pl.fullName && text.includes(pl.fullName));
+    if (idx >= 0) return {side, idx};
+  }
+  const rot = courtState.rot[side];
+  const byZone = z => (rot + z) % 6;
+  switch (action.t){
+    case 'info': case 'serve': return {side, idx: rot};              // serveur en P1
+    case 'reception': return {side, idx: 6};                          // libéro en réception
+    case 'defense': return {side, idx: byZone(5)};                    // arrière-centre P6
+    case 'set': {
+      const i = players.findIndex(pl => pl.pos === 'S');
+      return {side, idx: i >= 0 ? i : byZone(1)};
+    }
+    case 'attack': return {side, idx: byZone(3)};                     // ailier avant-gauche P4
+    case 'block': return {side, idx: byZone(2)};                      // central avant P3
+    default: return null;
+  }
+}
+function ballTargetFor(action, actor){
+  const side = action.team === 'away' ? 'away' : 'home';
+  const other = side === 'home' ? 'away' : 'home';
+  const text = (action.text || '').toLowerCase();
+  const actorPos = actor ? markerPos(actor.side, actor.idx) : {x: 180, y: NET_Y};
+  switch (action.t){
+    case 'info': return serveBallPos(side);
+    case 'serve':
+      if (/faute|error/.test(text)) return isBottom(side) ? {x: 180, y: 24} : {x: 180, y: 516};
+      return zonePos(other, 4);                                       // fond du camp receveur (ace ou réception)
+    case 'reception': return actorPos;
+    case 'set': return {x: actorPos.x, y: actorPos.y + (isBottom(side) ? -52 : 52)};
+    case 'attack':
+      if (/gagnante|kill/.test(text)) return zonePos(other, 5);
+      if (/faute|error/.test(text)) return {x: actorPos.x < 180 ? 8 : 352, y: NET_Y + (isBottom(side) ? -70 : 70)};
+      return {x: actorPos.x, y: NET_Y + (isBottom(side) ? 10 : -10)};
+    case 'block': return {x: actorPos.x, y: NET_Y + (isBottom(side) ? -8 : 8)};
+    case 'defense': return actorPos;
+    case 'point': {
+      const winner = action.winner != null ? (action.winner === 0 ? 'home' : 'away') : side;
+      const loser = winner === 'home' ? 'away' : 'home';
+      return {x: 180, y: isBottom(loser) ? 432 : 108};                // ballon au sol chez le perdant
+    }
+    default: return actorPos;
+  }
+}
+function updateCourt(action){
+  if (!courtState || !match) return;
+  const actor = deduceActor(action);
+  const target = ballTargetFor(action, actor);
+  if (action.t === 'point'){
+    const winner = action.winner != null ? (action.winner === 0 ? 'home' : 'away')
+      : (action.team === 'away' ? 'away' : 'home');
+    if (winner !== courtState.serving) courtState.rot[winner] = (courtState.rot[winner] + 1) % 6;
+    courtState.serving = winner;
+    if ((match.sets || []).length > courtState.setsSeen){
+      courtState.setsSeen = match.sets.length;
+      courtState.rot = {home: 0, away: 0};                            // nouveau set : rotations à zéro
+    }
+  }
+  courtState.ball = target;
+  courtState.actorKey = actor ? actor.side + ':' + actor.idx : null;
+  const svg = $('#liveCourt');
+  if (!svg) return;
+  svg.classList.toggle('fast', !!matchFast);
+  $$('.court-player', svg).forEach(el => {
+    const pos = markerPos(el.dataset.side, Number(el.dataset.idx));
+    el.setAttribute('transform', `translate(${pos.x} ${pos.y})`);
+    el.classList.toggle('actor', courtState.actorKey === el.dataset.side + ':' + el.dataset.idx);
+    const isServer = el.dataset.side === courtState.serving
+      && Number(el.dataset.idx) === courtState.rot[courtState.serving];
+    el.classList.toggle('serving', isServer);
+  });
+  const ball = $('#courtBall', svg);
+  if (ball){
+    const dur = reducedMotion() ? 0 : matchFast ? 140
+      : Math.min(650, Math.max(220, (action.dur || 700) * 0.75));
+    ball.style.transitionDuration = dur + 'ms';
+    ball.style.transform = `translate(${target.x}px,${target.y}px)`;
+  }
+}
+
 function renderMatch(){
   clearTimers();
   $('#app').className = 'no-nav';
@@ -1011,13 +2321,17 @@ function renderMatch(){
   $('#app').innerHTML = `${topbarHTML()}
     <div id="scoreboard">${scoreboardHTML()}</div>
     ${done ? reportHTML() : `
+    ${match.replay ? `<div class="card"><p class="muted small">${t('replayNote')}</p></div>` : ''}
     <div class="matchbtns">
-      <button class="btn sm ${matchTacticsOpen ? 'on' : ''}" id="mtBtn">${t('btnTactics')}</button>
+      ${match.replay ? '' : `<button class="btn sm ${matchTacticsOpen ? 'on' : ''}" id="mtBtn">${t('btnTactics')}</button>`}
       <button class="btn sm ${matchFast ? 'on' : ''}" id="fastBtn">${t('btnFast')}</button>
       <button class="btn sm danger" id="skipBtn">${t('btnSkip')}</button>
     </div>
     ${matchRunning ? '' : `<button class="btn primary block" id="resumeMatch" style="margin-bottom:var(--s13)">${t('resume')}</button>`}
     <div id="mtPanel">${matchTacticsOpen ? matchTacticsHTML() : ''}</div>
+    ${tut.active && tut.guided ? `<div class="card tut-hint"><p class="small">${t('tutHint')}</p>
+      <button class="btn sm" id="tutSkipMatch" style="margin-top:var(--s8)">${t('skipTutorial')}</button></div>` : ''}
+    <div class="card court-card" id="courtWrap">${courtSVGHTML()}</div>
     <div class="card"><div class="journal" id="journal">
       ${matchJournal.slice(-120).map(l => `<div class="jl ${esc(l.cls)}">${esc(l.text)}</div>`).join('')}
     </div></div>`}
@@ -1026,13 +2340,18 @@ function renderMatch(){
   const j = $('#journal'); if (j) j.scrollTop = j.scrollHeight;
   if (done){
     $('#backBtn').onclick = async () => {
+      const wasGuided = tut.active && tut.guided;
       match = null; matchReport = null; tac = null; leagueData = null;
       try { await refreshState(); } catch(e){}
       tab = 'match'; render();
+      scheduleNotifications({request: false}).catch(() => {});
+      if (wasGuided){ tut.guided = false; tut.step = 4; showTutStep(); }
     };
     return;
   }
-  $('#mtBtn').onclick = () => { matchTacticsOpen = !matchTacticsOpen; renderMatch(); };
+  const tsm = $('#tutSkipMatch');
+  if (tsm) tsm.onclick = () => { endTutorial(); renderMatch(); };
+  const mtBtn = $('#mtBtn'); if (mtBtn) mtBtn.onclick = () => { matchTacticsOpen = !matchTacticsOpen; renderMatch(); };
   $('#fastBtn').onclick = () => { matchFast = !matchFast; renderMatch(); if (!matchRunning) runMatchLoop(); };
   $('#skipBtn').onclick = async () => {
     if (!confirm(t('skipConfirm'))) return;
@@ -1060,11 +2379,16 @@ function bindMatchTactics(){
   const sub = $('#makeSub');
   if (sub) sub.onclick = () => apply({subOut: $('#subOut').value, subIn: $('#subIn').value});
   const as = $('#applySettings');
-  if (as) as.onclick = () => apply({settings: {
-    serveRisk: Number($('#mt-risk').value), serveTarget: $('#mt-target').value,
-    tempo: Number($('#mt-tempo').value), block: $('#mt-block').value,
-    recFormation: Number($('#mt-rec').value)
-  }});
+  if (as) as.onclick = () => {
+    /* Le panneau règle les deux plans K1 et K2 d'un coup (ajustement rapide
+       en direct) ; le réglage fin séparé reste dans l'onglet Tactique. */
+    const plan = {
+      serveRisk: Number($('#mt-risk').value), serveTarget: $('#mt-target').value,
+      tempo: Number($('#mt-tempo').value), block: $('#mt-block').value,
+      recFormation: Number($('#mt-rec').value)
+    };
+    apply({settings: {k1: plan, k2: plan}});
+  };
   const to = $('#timeoutBtn');
   if (to) to.onclick = () => apply({timeout: true});
 }
@@ -1099,6 +2423,7 @@ async function runMatchLoop(){
     for (const a of actions){
       if (!matchRunning) break;
       appendJournal([a]);
+      updateCourt(a);
       const sb = $('#scoreboard'); if (sb) sb.innerHTML = scoreboardHTML();
       const os = $('#otherScores'); if (os) os.innerHTML = otherScoresHTML();
       await sleep(matchFast ? 1000 : (a.dur != null ? a.dur : 800));
@@ -1118,17 +2443,60 @@ async function runMatchLoop(){
 /* ================= routage / démarrage ================= */
 function render(){
   clearTimers();
+  if (bootScreen === 'account') return renderAccount();
+  if (bootScreen === 'offline') return renderOffline();
+  if (bootScreen === 'migrate') return renderMigrate();
   if (!state || !state.club) return renderCreateClub();
   if (match) return renderMatch();
   renderGame();
 }
-(async function boot(){
+async function boot(){
   document.documentElement.lang = lang;
   $('#app').innerHTML = `<div class="loading">${t('loading')}</div>`;
+  bootScreen = null;
   try {
     const me = await api('/api/me');
     user = me.user; state = me.state;
-    if (state) loadCountries().then(() => { if (!match) render(); }).catch(() => {});
-  } catch(e){ user = {username:'Manager'}; state = null; }
+    if (appMode === 'online' && accountUser && !state && localSave()){
+      bootScreen = 'migrate';
+    }
+    if (state) loadCountries().then(() => { if (!match && !tut.active) render(); }).catch(() => {});
+  } catch(e){
+    if (e && e.offline){
+      /* Compte en ligne, serveur injoignable : écran dédié, pas de repli. */
+      appMode = 'offline';
+      bootScreen = 'offline';
+      user = accountUser || {username: 'Manager'};
+      state = null;
+    } else if (e && e.status === 401 && serverUrl() && !preferLocal()){
+      /* Serveur configuré, pas connecté : écran compte (choix explicite). */
+      appMode = 'online';
+      bootScreen = 'account';
+      user = null; state = null;
+    } else {
+      user = {username:'Manager'}; state = null;
+    }
+  }
   render();
-})();
+  if (state && state.club){
+    const flag = tutFlag();
+    if (!flag){
+      /* Partie existante d'avant l'onboarding : ne pas imposer le tutoriel. */
+      tutSetFlag({done: true});
+    } else if (!flag.done){
+      startTutorial(Math.min(flag.step || 0, tutSteps().length - 1));
+    }
+    /* Reprogrammation des rappels si la permission est déjà accordée
+       (aucune demande au boot). */
+    scheduleNotifications({request: false}).catch(() => {});
+  }
+}
+boot();
+
+/* Hooks de test / débogage (aucun effet de bord). */
+window.VPApp = {
+  api, notificationPlan, scheduleNotifications, notifPlugin,
+  startTutorial, endTutorial, serverUrl, boot,
+  getState: () => state, getMatch: () => match, getCourtState: () => courtState,
+  getMode: () => appMode, getAccountUser: () => accountUser, getBootScreen: () => bootScreen,
+};

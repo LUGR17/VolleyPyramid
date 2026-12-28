@@ -10,5 +10,7 @@
 		"contentInset": "automatic"
 	},
 	"webDir": "www",
-	"packageClassList": []
+	"packageClassList": [
+		"LocalNotificationsPlugin"
+	]
 }

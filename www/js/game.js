@@ -15,6 +15,9 @@ function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
 function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
 /* Transformation d'attribut sans plafond, rendements décroissants. */
 function f(a) { return 60 * Math.log1p(Math.max(0, a) / 20); }
+/* Attribut effectif : moral et forme ont un effet modéré (±~3 points max),
+   sans plafond dur sur l'attribut de base. */
+function eff(p, a) { return p.attrs[a] + ((p.morale == null ? 60 : p.morale) - 60) * 0.07 + ((p.form == null ? 60 : p.form) - 60) * 0.05; }
 function hashSeed(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function seededRng(seed) { let s = seed >>> 0; return function () { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -41,7 +44,11 @@ function ratingOf(p) {
   return Math.round(sum / w);
 }
 function valueOf(p) { return Math.round(4000 * Math.pow(1.16, Math.max(0, p.rating - 40)) * (p.age < 24 ? 1.25 : p.age > 31 ? 0.6 : 1)); }
-function wageOf(p) { return Math.round(valueOf(p) * 0.012); }
+/* Salaires qui mordent, courbe propre (la valeur de transfert explose plus
+   vite) : note 50 ~200 €/journée de ligue, 55 ~335 €, 65 ~950 €,
+   75 ~2 700 €, 85 ~7 700 €. Un effectif D5 coûte ~4 500 €/journée,
+   un effectif D1 ~50 000 €/journée (billetterie/sponsor à la hauteur). */
+function wageOf(p) { return Math.round(70 * Math.pow(1.11, Math.max(0, p.rating - 40)) * (p.age < 24 ? 0.85 : p.age > 31 ? 0.9 : 1)); }
 
 function makePlayer(pos, base, natCode) {
   const nat = countryByCode(natCode) || pick(COUNTRIES);
@@ -52,6 +59,7 @@ function makePlayer(pos, base, natCode) {
     id: uid(), name: playerName(nat.continent), nat: nat.code,
     age: randi(17, 35), height: pos === 'MB' ? randi(198, 212) : pos === 'L' ? randi(172, 188) : randi(186, 205),
     pos, attrs, form: randi(45, 75), morale: randi(50, 80),
+    contractSeasons: randi(1, 4), boughtPoints: 0, matchesPlayed: 0, benchStreak: 0,
     faceSeed: randi(1, 999999),
     stats: { pts: 0, aces: 0, blocks: 0, att: 0, attKill: 0, attErr: 0, rec: 0, recPos: 0, recPerf: 0, recErr: 0, digs: 0, sets: 0, assists: 0, serveErr: 0 },
   };
@@ -129,9 +137,10 @@ function makeBotTeam(country, division, usedNames) {
   const a = assistantLineup(squad, country.code, '5-1');
   tactics.lineup = a.lineup; tactics.libero = a.libero;
   return {
-    name: botClubName(usedNames), country: country.code,
+    name: botClubName(usedNames), country: country.code, division,
     color1: randomColor(), color2: randomColor(), jersey: randi(0, 5),
-    squad, tactics, bot: true,
+    squad, tactics, bot: true, budget: randi(20000, 90000), trend: rand(-3, 3),
+    adaptation: null,
     teamStats: { aces: 0, blocks: 0, att: 0, attKill: 0, rec: 0, recPos: 0, ptsFor: 0, ptsAgainst: 0 },
   };
 }
@@ -159,13 +168,25 @@ function nextKickoffFrom(date) {
   if (k <= d) k.setUTCDate(k.getUTCDate() + 1);
   return k;
 }
-function sponsorOffers(division) {
-  const base = [0, 90000, 55000, 34000, 20000, 12000][division];
+/* Offres sponsor renégociées chaque saison : factor reflète résultats,
+   division et parcours en coupe/continental de la saison écoulée. */
+function sponsorOffers(division, factor) {
+  const base = [0, 90000, 55000, 34000, 20000, 12000][division] * (factor || 1);
   const names = ['NovaBank','HexaSport','Volta Énergie','KappaNet','Orbital','Pulsar Boissons','Atlas Assurance','Zéphyr Air'];
   return [0,1,2].map(i => ({
     id: 'sp' + i + '_' + uid(), name: pick(names),
     amount: Math.round(base * rand(0.8, 1.5)), perMatch: Math.round(base * rand(0.04, 0.09)),
   }));
+}
+function acceptSponsor(state, offerId) {
+  migrate(state);
+  const offer = state.sponsorOffers.find(o => o.id === offerId);
+  if (!offer) throw new Error('Offre sponsor introuvable');
+  state.sponsor = { ...offer, seasonsLeft: 1 };
+  state.sponsorOffers = [];
+  addFinance(state, `Sponsor ${offer.name} (signature)`, offer.amount);
+  addNews(state, `${offer.name} devient sponsor principal : ${offer.amount} € + ${offer.perMatch} €/journée.`);
+  return state.sponsor;
 }
 
 function createGame(input) {
@@ -175,6 +196,7 @@ function createGame(input) {
   const group = randi(1, GROUPS[division]);
   const used = new Set([input.name]);
   const squad = makeSquad(DIV_BASE[division] + 2, country.code, 0.62);
+  for (const p of squad) p.contractSeasons = randi(2, 4); /* pas de départ libre dès la saison 1 */
   const tactics = defaultTactics();
   const a = assistantLineup(squad, country.code, '5-1');
   tactics.lineup = a.lineup; tactics.libero = a.libero;
@@ -187,15 +209,17 @@ function createGame(input) {
   for (let i = 0; i < 9; i++) teams.push(makeBotTeam(country, division, used));
   const kickoff = nextKickoffFrom(new Date());
   const state = {
-    version: 1, createdAt: new Date().toISOString(),
+    version: 2, createdAt: new Date().toISOString(),
     club: { name: input.name, country: country.code, color1: input.color1, color2: input.color2, jersey: input.jersey, division, group },
-    budget: 60000, credits: 25, season: 1, matchday: 1,
+    budget: 60000, credits: 25, season: 1, matchday: 1, phase: 'league',
+    seasonStart: kickoff.toISOString(),
     nextKickoff: kickoff.toISOString(),
     teams, fixtures: makeFixtures(), results: {},
     sponsor: null, sponsorOffers: sponsorOffers(division),
-    auctions: [], news: [`Bienvenue à ${input.name} ! Départ en Division ${division}, poule ${group}. Premier match de ligue à 19h00 UTC.`],
+    auctions: [], news: [`Bienvenue à ${input.name} ! Départ en Division ${division}, poule ${group}. Premier match de ligue à 19h00 UTC, coupe nationale à 13h00 UTC les jours de tour.`],
     lastDaily: null, trainDoneToday: false, liveMatch: null,
   };
+  migrate(state); /* initialise coupe, continental, coefficients, académie, objectifs… */
   replenishAuctions(state);
   return state;
 }
@@ -205,19 +229,44 @@ function emptyMatchStats() { return { pts: 0, aces: 0, blocks: 0, att: 0, attKil
 
 function teamView(team) { return { name: team.name, color1: team.color1, color2: team.color2, jersey: team.jersey }; }
 
+/* Types de match : 'league' (19h00 UTC), 'cup' (13h00 UTC),
+   'continental1' / 'continental2' (16h00 UTC), 'playoff' (13h00 UTC,
+   intersaison), 'friendly' (libre). Voir le calendrier complet dans la
+   section compétitions plus bas. */
 function startMatch(state, type) {
+  migrate(state);
   const user = state.teams[0];
-  let opp, homeIdx;
+  let opp, homeIdx, compLabel = type;
   if (type === 'league') {
+    if (state.phase === 'intersaison' || state.matchday > 18) throw new Error('Saison de ligue terminée (intersaison)');
     const round = state.fixtures[state.matchday - 1];
     const fx = round.find(m => m.home === 0 || m.away === 0);
     homeIdx = fx.home; opp = state.teams[fx.home === 0 ? fx.away : fx.home];
     if (new Date() < new Date(state.nextKickoff)) throw new Error('Le match de ligue commence à 19h00 UTC');
+    compLabel = `Championnat — journée ${state.matchday}`;
+  } else if (type === 'cup') {
+    if (!state.cup.alive || !state.cup.opponentTeam) throw new Error('Aucun match de coupe à jouer (éliminé ou tour terminé)');
+    if (new Date() < new Date(state.cup.nextKickoff)) throw new Error('Le match de coupe commence à 13h00 UTC');
+    opp = state.cup.opponentTeam; homeIdx = state.cup.home ? 0 : 1;
+    compLabel = `Coupe nationale — ${CUP_ROUNDS[state.cup.roundIndex].name}`;
+  } else if (type === 'continental1' || type === 'continental2') {
+    const cont = state.continental;
+    if (!cont.alive || cont.comp !== type || !cont.opponentTeam) throw new Error('Aucun match continental à jouer');
+    if (new Date() < new Date(cont.nextKickoff)) throw new Error('Le match continental commence à 16h00 UTC');
+    opp = cont.opponentTeam; homeIdx = cont.home ? 0 : 1;
+    compLabel = `${type === 'continental1' ? 'Ligue continentale (élite)' : 'Coupe continentale'} — ${CONT_ROUNDS[cont.stageIndex].label}`;
+  } else if (type === 'playoff') {
+    if (!state.playoff.pending || !state.playoff.opponentTeam) throw new Error('Aucun barrage à jouer');
+    if (new Date() < new Date(state.playoff.nextKickoff)) throw new Error('Le barrage commence à 13h00 UTC');
+    opp = state.playoff.opponentTeam; homeIdx = state.playoff.home ? 0 : 1;
+    compLabel = state.playoff.kind === 'promotion' ? 'Barrage de montée' : 'Barrage de maintien';
   } else {
     const country = countryByCode(state.club.country);
     opp = makeBotTeam(country, state.club.division, new Set([user.name]));
     homeIdx = 0;
+    compLabel = 'Match amical';
   }
+  if (opp.bot) adaptBotTactics(state, opp); /* le bot s'adapte à tes forces/faiblesses */
   const homeTeam = homeIdx === 0 ? user : opp;
   const awayTeam = homeIdx === 0 ? opp : user;
   const mkSide = team => ({
@@ -225,7 +274,8 @@ function startMatch(state, type) {
     rotation: 0, subsUsed: 0, timeoutsUsed: 0, stats: {},
   });
   const match = {
-    id: uid(), type, homeIdx,
+    id: uid(), type, homeIdx, compLabel,
+    opponentInfo: { name: opp.name, country: opp.country, division: opp.division || state.club.division, level: botLevel(opp) },
     sides: [mkSide(homeTeam), mkSide(awayTeam)],
     sets: [], setIndex: 0, score: [0, 0], setsWon: [0, 0],
     serving: rng() < 0.5 ? 0 : 1, queue: [], journal: [], done: false,
@@ -283,9 +333,9 @@ function genRally(state, match) {
   let tot = weights.reduce((a, b) => a + b, 0), roll = rng() * tot, receiver = receivers[0];
   for (let i = 0; i < receivers.length; i++) { roll -= weights[i]; if (roll <= 0) { receiver = receivers[i]; break; } }
 
-  const servePower = (f(server.attrs.servePow) + f(server.attrs.serveAcc)) / 2 + (risk - 3) * 3;
-  const recSkill = f(receiver.attrs.reception);
-  const errP = clamp(0.075 + (risk - 3) * 0.018 - (f(server.attrs.serveAcc) - 80) * 0.0012, 0.02, 0.2);
+  const servePower = (f(eff(server,'servePow')) + f(eff(server,'serveAcc'))) / 2 + (risk - 3) * 3;
+  const recSkill = f(eff(receiver,'reception'));
+  const errP = clamp(0.075 + (risk - 3) * 0.018 - (f(eff(server,'serveAcc')) - 80) * 0.0012, 0.02, 0.2);
   const aceP = clamp(0.105 + (servePower - recSkill) * 0.006, 0.015, 0.3);
   const rollServe = rng();
   st(sSide, server);
@@ -336,7 +386,7 @@ function genRally(state, match) {
         .filter(p => p && (!firstToucher || p.id !== firstToucher.id));
       if (options.length) setter = options.sort((a, b) => b.attrs.setAcc - a.attrs.setAcc)[0];
     }
-    const setQ = clamp(firstTouchQ + (f(setter.attrs.setAcc) - 82) * 0.02 + rand(-0.5, 0.5), 0, 3.4);
+    const setQ = clamp(firstTouchQ + (f(eff(setter,'setAcc')) - 82) * 0.02 + rand(-0.5, 0.5), 0, 3.4);
     st(aSide, setter).sets++;
     act('set', atkSide, backup ? `Passe de secours de ${setter.name}` : `Passe de ${setter.name}`,
         backup ? `Emergency set by ${setter.name}` : `Set by ${setter.name}`, 650);
@@ -361,12 +411,12 @@ function genRally(state, match) {
     /* Bloc adverse : deux bloqueurs de première ligne */
     const dFront = frontRow(dSide).map(i => dP.court[i]).filter(p => p.pos !== 'L');
     const blockers = dFront.sort((a, b) => (b.attrs.blockRead + b.attrs.blockTime) - (a.attrs.blockRead + a.attrs.blockTime)).slice(0, 2);
-    const blockSkill = blockers.length ? blockers.reduce((a, b) => a + (f(b.attrs.blockRead) + f(b.attrs.blockTime)) / 2, 0) / blockers.length : 60;
-    const attSkill = (f(attacker.attrs.attPow) + f(attacker.attrs.attAcc)) / 2 + (setQ - 1.8) * 4 + (chosen.kind === 'MB' ? 4 : 0);
+    const blockSkill = blockers.length ? blockers.reduce((a, b) => a + (f(eff(b,'blockRead')) + f(eff(b,'blockTime'))) / 2, 0) / blockers.length : 60;
+    const attSkill = (f(eff(attacker,'attPow')) + f(eff(attacker,'attAcc'))) / 2 + (setQ - 1.8) * 4 + (chosen.kind === 'MB' ? 4 : 0);
     const diff = attSkill - blockSkill;
     const killP = clamp(0.47 + diff * 0.005, 0.14, 0.78);
     const blockP = clamp(0.125 - diff * 0.0028 + ((plan.block === 'commit') ? 0.01 : 0), 0.02, 0.22);
-    const attErrP = clamp(0.085 - (f(attacker.attrs.attAcc) - 80) * 0.0012 - (setQ - 1.8) * 0.012, 0.025, 0.2);
+    const attErrP = clamp(0.085 - (f(eff(attacker,'attAcc')) - 80) * 0.0012 - (setQ - 1.8) * 0.012, 0.025, 0.2);
     st(aSide, attacker).att++;
     const r2 = rng();
     if (r2 < killP) {
@@ -441,7 +491,9 @@ function matchReport(match) {
   players.sort((a, b) => b.pts - a.pts);
   return { sets: match.sets, setsWon: match.setsWon, teams, players };
 }
-function simulateInstant(teamA, teamB) {
+function simulateInstant(teamA, teamB, opts) {
+  const collectActions = !!(opts && opts.actions);
+  const allActions = [];
   const fakeState = { club: { country: teamA.country }, teams: [teamA, teamB], liveMatch: null, fixtures: [], matchday: 1, nextKickoff: new Date(0).toISOString() };
   const match = {
     id: uid(), type: 'instant', homeIdx: 0,
@@ -455,9 +507,12 @@ function simulateInstant(teamA, teamB) {
     const actions = genRally(fakeState, match);
     const winner = actions[actions.length - 1].winner;
     pointSeq.push(winner);
+    if (collectActions) allActions.push(...actions);
     applyPoint(fakeState, match, winner);
   }
-  return { sets: match.sets, setsWon: match.setsWon, pointSeq, report: matchReport(match), match };
+  const out = { sets: match.sets, setsWon: match.setsWon, pointSeq, report: matchReport(match), match };
+  if (collectActions) out.actions = allActions;
+  return out;
 }
 
 function addReportToSeason(team, report, sideIdx) {
@@ -476,42 +531,191 @@ function leaguePoints(setsWon) { return setsWon[0] === 3 ? (setsWon[1] === 2 ? 2
 
 function finalizeMatch(state, match) {
   match.report = matchReport(match);
-  if (match.type !== 'league') return;
-  const md = state.matchday;
-  const round = state.fixtures[md - 1];
-  const results = [];
-  for (const fx of round) {
-    if (fx.home === 0 || fx.away === 0) {
-      const sets = match.sets;
-      results.push({ home: fx.home, away: fx.away, sets });
-      addReportToSeason(state.teams[fx.home], match.report, 0);
-      addReportToSeason(state.teams[fx.away], match.report, 1);
-      state.teams[fx.home].teamStats.ptsFor += sets.reduce((a, s) => a + s[0], 0);
-      state.teams[fx.home].teamStats.ptsAgainst += sets.reduce((a, s) => a + s[1], 0);
-      state.teams[fx.away].teamStats.ptsFor += sets.reduce((a, s) => a + s[1], 0);
-      state.teams[fx.away].teamStats.ptsAgainst += sets.reduce((a, s) => a + s[0], 0);
-    } else {
-      const om = (match.otherMatches || []).find(o => o.home === fx.home && o.away === fx.away);
-      const sim = om ? { sets: om.sets, report: om.report } : simulateInstant(state.teams[fx.home], state.teams[fx.away]);
-      results.push({ home: fx.home, away: fx.away, sets: sim.sets });
-      addReportToSeason(state.teams[fx.home], sim.report, 0);
-      addReportToSeason(state.teams[fx.away], sim.report, 1);
+  if (match.type === 'instant') return;
+  migrate(state);
+  const userSide = match.homeIdx === 0 ? 0 : 1;
+  const oppSide = 1 - userSide;
+  const userSets = match.setsWon[userSide], oppSets = match.setsWon[oppSide];
+  const userWon = userSets > oppSets;
+  const oppName = match.sides[oppSide].team.name;
+  const userHome = userSide === 0;
+
+  /* Bookkeeping commun (hors amical pour palmarès/rivalités) */
+  progressObjective(state, 'play', 1);
+  if (userWon) progressObjective(state, 'win', 1);
+  progressObjective(state, 'sets', userSets);
+  if (match.type !== 'friendly') {
+    recordRivalry(state, oppName, userSets, oppSets, match.type);
+    state.manager.matches++;
+    if (userWon) { state.manager.wins++; state.records.totalWins++; state.records.currentWinStreak++; }
+    else { state.manager.losses++; state.records.totalLosses++; state.records.currentWinStreak = 0; }
+    state.records.longestWinStreak = Math.max(state.records.longestWinStreak, state.records.currentWinStreak);
+    const margin = match.sets.reduce((a, s2) => a + (userSide === 0 ? s2[0] - s2[1] : s2[1] - s2[0]), 0);
+    if (userWon && (!state.records.biggestWin || margin > state.records.biggestWin.margin)) {
+      state.records.biggestWin = { opponent: oppName, score: `${userSets}-${oppSets}`, margin, season: state.season, comp: match.type };
     }
+    addJournal(state, 'result', `${match.compLabel || match.type} : ${state.club.name} ${userSets}-${oppSets} ${oppName} (${match.sets.map(s2 => s2.join('-')).join(' ')}).`);
   }
-  state.results[md] = results;
-  /* Finances de la journée */
-  const userFx = round.find(m => m.home === 0 || m.away === 0);
-  const wages = state.teams[0].squad.reduce((a, p) => a + p.wage, 0);
-  let income = 0;
-  if (state.sponsor) income += state.sponsor.perMatch;
-  if (userFx.home === 0) income += Math.round(2500 * (6 - state.club.division) * rand(0.8, 1.3));
-  state.budget += income - wages;
-  state.news.unshift(`Journée ${md} terminée. Revenus ${income} €, salaires ${wages} €.`);
-  state.news = state.news.slice(0, 12);
-  state.matchday++;
-  state.nextKickoff = new Date(new Date(state.nextKickoff).getTime() + 24 * 3600 * 1000).toISOString();
-  if (state.matchday > 18) endSeason(state);
+  applyMoraleAfterMatch(state, match, userWon, match.type === 'cup' || match.type.startsWith('continental') ? 2 : 0);
+
+  if (match.type === 'league') {
+    const md = state.matchday;
+    const round = state.fixtures[md - 1];
+    const results = [];
+    for (const fx of round) {
+      if (fx.home === 0 || fx.away === 0) {
+        const sets = match.sets;
+        results.push({ home: fx.home, away: fx.away, sets });
+        addReportToSeason(state.teams[fx.home], match.report, 0);
+        addReportToSeason(state.teams[fx.away], match.report, 1);
+        state.teams[fx.home].teamStats.ptsFor += sets.reduce((a, s2) => a + s2[0], 0);
+        state.teams[fx.home].teamStats.ptsAgainst += sets.reduce((a, s2) => a + s2[1], 0);
+        state.teams[fx.away].teamStats.ptsFor += sets.reduce((a, s2) => a + s2[1], 0);
+        state.teams[fx.away].teamStats.ptsAgainst += sets.reduce((a, s2) => a + s2[0], 0);
+      } else {
+        const om = (match.otherMatches || []).find(o => o.home === fx.home && o.away === fx.away);
+        const sim = om ? { sets: om.sets, report: om.report } : simulateInstant(state.teams[fx.home], state.teams[fx.away]);
+        results.push({ home: fx.home, away: fx.away, sets: sim.sets });
+        addReportToSeason(state.teams[fx.home], sim.report, 0);
+        addReportToSeason(state.teams[fx.away], sim.report, 1);
+      }
+    }
+    state.results[md] = results;
+    /* Finances de la journée : billetterie (domicile), sponsor, salaires */
+    const wages = state.teams[0].squad.reduce((a, p) => a + p.wage, 0);
+    let income = 0;
+    if (state.sponsor) { income += state.sponsor.perMatch; addFinance(state, `Sponsor ${state.sponsor.name} (journée ${md})`, state.sponsor.perMatch); }
+    if (userHome) {
+      const gate = gateIncome(state, oppName);
+      income += gate.income;
+      addFinance(state, `Billetterie vs ${oppName} (${gate.attendance} spectateurs)`, gate.income);
+    }
+    addFinance(state, `Salaires journée ${md}`, -wages);
+    addJournal(state, 'finance', `Journée ${md} : revenus ${income} €, salaires ${wages} €, budget ${state.budget} €.`);
+    evolveBotsInSeason(state); /* les bots recrutent/progressent aussi en saison */
+    lockerEvent(state);
+    state.matchday++;
+    state.nextKickoff = new Date(new Date(state.nextKickoff).getTime() + 24 * 3600 * 1000).toISOString();
+    checkDeficit(state);
+    if (state.matchday > 18) beginIntersaison(state);
+    return;
+  }
+
+  if (match.type === 'cup') {
+    const cup = state.cup;
+    const roundIndex = cup.roundIndex;
+    cup.history.push({ round: CUP_ROUNDS[roundIndex].name, opponent: oppName, opponentDivision: match.opponentInfo.division, sets: match.sets, won: userWon, home: userHome });
+    simulateOtherCupResults(state);
+    if (userHome) { const gate = gateIncome(state, oppName); addFinance(state, `Billetterie coupe vs ${oppName} (${gate.attendance} spectateurs)`, gate.income); }
+    const winPrize = [2000, 3000, 5000, 8000, 12000, 20000, 40000][roundIndex];
+    if (userWon && roundIndex >= CUP_ROUNDS.length - 1) {
+      cup.alive = false; cup.champion = state.club.name; cup.championDivision = state.club.division;
+      addFinance(state, 'Prime vainqueur de la coupe nationale', winPrize);
+      state.trophies.push({ season: state.season, type: 'cup', label: `Coupe nationale — saison ${state.season}`, division: state.club.division });
+      state.manager.cupWins++;
+      addNews(state, `🏆 ${state.club.name} REMPORTE LA COUPE NATIONALE ! Prime ${winPrize} €.`);
+    } else if (userWon) {
+      addFinance(state, `Prime coupe (${CUP_ROUNDS[roundIndex].name})`, winPrize);
+      cup.roundIndex++;
+      const opp = drawCupOpponent(state, cup.roundIndex);
+      cup.opponentTeam = opp;
+      cup.opponentInfo = { name: opp.name, country: opp.country, division: opp.division, level: botLevel(opp) };
+      cup.home = rng() < 0.5;
+      cup.nextKickoff = kickoffForMd(state, CUP_ROUNDS[cup.roundIndex].md, CUP_HOUR);
+      addNews(state, `Coupe : qualification pour les ${CUP_ROUNDS[cup.roundIndex].name} contre ${opp.name} (Division ${opp.division}), prime ${winPrize} €.`);
+    } else {
+      cup.alive = false; cup.eliminatedRound = CUP_ROUNDS[roundIndex].name;
+      addFinance(state, 'Prime de participation coupe', 1000);
+      addNews(state, `Coupe nationale : élimination en ${CUP_ROUNDS[roundIndex].name} contre ${oppName}.`);
+    }
+    checkDeficit(state);
+    maybeFinishSeason(state);
+    return;
+  }
+
+  if (match.type === 'continental1' || match.type === 'continental2') {
+    const cont = state.continental;
+    const stage = CONT_ROUNDS[cont.stageIndex];
+    const elite = cont.comp === 'continental1';
+    cont.history.push({ stage: stage.label, opponent: oppName, opponentCountry: match.opponentInfo.country, sets: match.sets, won: userWon, home: userHome });
+    if (userHome) { const gate = gateIncome(state, oppName); addFinance(state, `Billetterie continentale vs ${oppName} (${gate.attendance} spectateurs)`, gate.income); }
+    if (stage.stage === 'group') {
+      contPoints(state, userWon ? 2 : (userSets === 2 ? 1 : 0));
+      updateGroupTable(cont, state.club.name, oppName, userSets, oppSets);
+      /* L'autre match de poule, simulé en détail (2 clubs bots) */
+      const others = cont.groupTeams.filter(t => t.name !== oppName);
+      if (others.length === 2) {
+        const sim = simulateInstant(others[0], others[1]);
+        updateGroupTable(cont, others[0].name, others[1].name, sim.setsWon[0], sim.setsWon[1]);
+        addJournal(state, 'continental', `Poule continentale : ${others[0].name} ${sim.setsWon[0]}-${sim.setsWon[1]} ${others[1].name}.`);
+      }
+      if (userWon) addFinance(state, 'Prime victoire de poule continentale', elite ? 6000 : 3000);
+      if (cont.stageIndex < 2) {
+        cont.stageIndex++;
+        cont.opponentTeam = cont.groupTeams[cont.stageIndex];
+        cont.opponentInfo = { name: cont.opponentTeam.name, country: cont.opponentTeam.country, division: cont.opponentTeam.division, level: botLevel(cont.opponentTeam) };
+        cont.home = cont.stageIndex % 2 === 0;
+        cont.nextKickoff = kickoffForMd(state, CONT_ROUNDS[cont.stageIndex].md, CONT_HOUR);
+      } else {
+        const table = sortedGroup(cont);
+        const rank = table.findIndex(g => g.me) + 1;
+        if (rank <= 2) {
+          contPoints(state, 3);
+          cont.stageIndex = 3;
+          const opp = drawContinentalOpponent(state, cont.comp);
+          cont.opponentTeam = opp;
+          cont.opponentInfo = { name: opp.name, country: opp.country, division: opp.division, level: botLevel(opp) };
+          cont.home = rank === 1;
+          cont.nextKickoff = kickoffForMd(state, CONT_ROUNDS[3].md, CONT_HOUR);
+          addNews(state, `Poule continentale terminée ${rank}e : quart de finale contre ${opp.name} (${opp.country}) !`);
+        } else {
+          cont.alive = false; cont.eliminatedStage = 'poule';
+          addNews(state, `Élimination continentale en poule (${rank}e de la poule).`);
+        }
+      }
+    } else if (userWon && stage.stage === 'finale') {
+      contPoints(state, 8);
+      cont.alive = false; cont.champion = state.club.name;
+      const prize = elite ? 60000 : 30000;
+      addFinance(state, `Prime vainqueur ${elite ? 'Ligue continentale' : 'Coupe continentale'}`, prize);
+      state.trophies.push({ season: state.season, type: cont.comp, label: `${elite ? 'Ligue continentale (élite)' : 'Coupe continentale'} — saison ${state.season}`, division: state.club.division });
+      state.manager.continentalTitles++;
+      addNews(state, `🏆 ${state.club.name} REMPORTE ${elite ? 'LA LIGUE CONTINENTALE' : 'LA COUPE CONTINENTALE'} ! Prime ${prize} €.`);
+    } else if (userWon) {
+      contPoints(state, stage.stage === 'quart' ? 4 : 5);
+      addFinance(state, `Prime continentale (${stage.label})`, elite ? (stage.stage === 'quart' ? 15000 : 25000) : (stage.stage === 'quart' ? 8000 : 12000));
+      cont.stageIndex++;
+      const opp = drawContinentalOpponent(state, cont.comp);
+      cont.opponentTeam = opp;
+      cont.opponentInfo = { name: opp.name, country: opp.country, division: opp.division, level: botLevel(opp) };
+      cont.home = rng() < 0.5;
+      cont.nextKickoff = kickoffForMd(state, CONT_ROUNDS[cont.stageIndex].md, CONT_HOUR);
+      addNews(state, `Continental : qualification pour la ${CONT_ROUNDS[cont.stageIndex].label.toLowerCase()} contre ${opp.name} (${opp.country}) !`);
+    } else {
+      cont.alive = false; cont.eliminatedStage = stage.label;
+      addNews(state, `Élimination continentale en ${stage.label.toLowerCase()} contre ${oppName}.`);
+    }
+    checkDeficit(state);
+    maybeFinishSeason(state);
+    return;
+  }
+
+  if (match.type === 'playoff') {
+    state.playoff.pending = false;
+    state.playoff.result = { won: userWon, opponent: oppName, sets: match.sets, kind: state.playoff.kind };
+    if (userHome) { const gate = gateIncome(state, oppName); addFinance(state, `Billetterie barrage vs ${oppName} (${gate.attendance} spectateurs)`, gate.income); }
+    if (userWon) {
+      addFinance(state, 'Prime de barrage gagné', 10000);
+      state.manager.playoffsWon++;
+      addNews(state, `Barrage gagné contre ${oppName} !`);
+    } else addNews(state, `Barrage perdu contre ${oppName}.`);
+    checkDeficit(state);
+    maybeFinishSeason(state);
+    return;
+  }
+  /* friendly : rien d'autre */
 }
+
 function standingsOf(state) {
   const table = state.teams.map((t, i) => ({ idx: i, name: t.name, color1: t.color1, color2: t.color2, jersey: t.jersey, me: i === 0, pts: 0, w: 0, l: 0, setsW: 0, setsL: 0, ptsFor: 0, ptsAgainst: 0 }));
   for (const md in state.results) {
@@ -528,45 +732,178 @@ function standingsOf(state) {
       if (sw[0] > sw[1]) { table[r.home].w++; table[r.away].l++; } else { table[r.away].w++; table[r.home].l++; }
     }
   }
+  const penalty = state.finance ? (state.finance.pointsPenalty || 0) : 0;
+  if (penalty) { table[0].pts -= penalty; table[0].penalty = penalty; }
+  /* Monde en ligne : pénalités financières des autres clubs humains de la poule */
+  if (Array.isArray(state.pointsPenalties)) {
+    state.pointsPenalties.forEach((pen, i) => {
+      if (pen && table[i] && i !== 0) { table[i].pts -= pen; table[i].penalty = pen; }
+    });
+  }
   table.sort((a, b) => b.pts - a.pts || (b.setsW - b.setsL) - (a.setsW - a.setsL) || (b.ptsFor - b.ptsAgainst) - (a.ptsFor - a.ptsAgainst));
   table.forEach((t, i) => t.pos = i + 1);
   return table;
 }
 function endSeason(state) {
-  const table = standingsOf(state);
-  const myPos = table.find(t => t.me).pos;
+  migrate(state);
+  /* Appel direct avec des matchs d'intersaison en attente : on les simule
+     d'abord (coupe/continental/barrage) pour ne rien perdre. */
+  if (!state._forcingSeasonEnd) {
+    const pending = pendingUserMatches(state).filter(m => m.type !== 'league');
+    if (pending.length && state.phase === 'intersaison') {
+      state._forcingSeasonEnd = true;
+      try {
+        for (const m of pending) {
+          const still = pendingUserMatches(state).find(x => x.type === m.type);
+          if (!still) continue;
+          /* contourner l'heure de coup d'envoi pour la simulation forcée */
+          if (m.type === 'cup') state.cup.nextKickoff = new Date(0).toISOString();
+          if (m.type.startsWith('continental')) state.continental.nextKickoff = new Date(0).toISOString();
+          if (m.type === 'playoff') state.playoff.nextKickoff = new Date(0).toISOString();
+          const match = startMatch(state, m.type);
+          skipMatch(state, match);
+          state.liveMatch = null;
+        }
+      } finally { delete state._forcingSeasonEnd; }
+    }
+  }
+  const finishedSeason = state.season;
+  const table = state.seasonOutcome ? state.seasonOutcome.table : standingsOf(state);
+  const myPos = state.seasonOutcome ? state.seasonOutcome.pos : table.find(t => t.me).pos;
+  const playedDivision = state.seasonOutcome ? state.seasonOutcome.division : state.club.division;
   const country = countryByCode(state.club.country);
-  let division = state.club.division;
-  let msg;
-  if (myPos === 1 && division > 1) { division--; msg = `CHAMPION ! ${state.club.name} monte en Division ${division} !`; }
+  forceFinishCup(state);
+  const cupWon = state.cup.champion === state.club.name;
+  const cupFinalist = state.cup.history.some(h => h.round === 'finale');
+  const playoff = state.playoff.result;
+
+  let division = playedDivision;
+  let msg, promoted = false, relegated = false;
+  if (state.bankruptcyPending) {
+    division = country.divisions; relegated = division !== playedDivision;
+    msg = `Reprise après faillite : ${state.club.name} repart en Division ${division}, en bas de la pyramide.`;
+    state.bankruptcyPending = false;
+  } else if (myPos === 1 && division > 1) { division--; promoted = true; msg = `CHAMPION ! ${state.club.name} monte en Division ${division} !`; }
   else if (myPos === 1) msg = `CHAMPION de Division 1 ! ${state.club.name} est au sommet de la pyramide !`;
-  else if (myPos >= 8 && division < country.divisions) { division++; msg = `Relégation en Division ${division}. Il faudra rebondir.`; }
+  else if (myPos === 2 && playoff && playoff.kind === 'promotion' && playoff.won && division > 1) { division--; promoted = true; msg = `Barrage gagné : ${state.club.name} monte en Division ${division} !`; }
+  else if (myPos >= 8 && division < country.divisions) { division++; relegated = true; msg = `Relégation en Division ${division}. Il faudra rebondir.`; }
+  else if (myPos === 7 && playoff && playoff.kind === 'maintien' && !playoff.won && division < country.divisions) { division++; relegated = true; msg = `Barrage de maintien perdu : relégation en Division ${division}.`; }
   else msg = `Saison terminée à la ${myPos}e place en Division ${division}.`;
-  const prize = Math.round([0, 120000, 70000, 42000, 24000, 14000][division] * (11 - myPos) / 10);
-  state.budget += prize;
-  state.news.unshift(`${msg} Prime de fin de saison : ${prize} €.`);
-  state.season++;
-  state.club.division = division;
-  state.club.group = randi(1, GROUPS[division]);
-  /* Vieillissement et progression */
+
+  const prize = Math.round([0, 120000, 70000, 42000, 24000, 14000][playedDivision] * (11 - myPos) / 10);
+  addFinance(state, `Prime de fin de saison (${myPos}e de Division ${playedDivision})`, prize);
+  addNews(state, `${msg} Prime de fin de saison : ${prize} €.`);
+
+  /* Trophées, records, palmarès manager */
+  if (myPos === 1) {
+    state.trophies.push({ season: finishedSeason, type: 'league', label: `Champion de Division ${playedDivision} — saison ${finishedSeason}`, division: playedDivision });
+    state.manager.titles++;
+  }
+  if (promoted) { state.manager.promotions++; state.trophies.push({ season: finishedSeason, type: 'promotion', label: `Montée en Division ${division} — saison ${finishedSeason}`, division }); }
+  if (relegated) state.manager.relegations++;
+  state.manager.seasons++;
+  state.records.bestLeaguePos = state.records.bestLeaguePos == null ? myPos : Math.min(state.records.bestLeaguePos, myPos);
+  const leagueWins = table.find(t => t.me) && state.results ? Object.values(state.results).flat().filter(r => (r.home === 0 || r.away === 0)).filter(r => {
+    const sw = [r.sets.filter(s => s[0] > s[1]).length, r.sets.filter(s => s[1] > s[0]).length];
+    return (r.home === 0 && sw[0] > sw[1]) || (r.away === 0 && sw[1] > sw[0]);
+  }).length : 0;
+  state.records.mostWinsSeason = Math.max(state.records.mostWinsSeason, leagueWins);
+
+  /* Coefficients pays (saison écoulée) puis qualification de la suivante */
+  updateCoefficients(state, finishedSeason);
+  state.qualificationNext = computeQualification(state, myPos, playedDivision, cupWon, cupFinalist);
+
+  /* Sponsor renégocié selon résultats / division / coupe / continental */
+  const sponsorFactor = clamp(1 + (5.5 - myPos) * 0.07 + (cupWon ? 0.35 : cupFinalist ? 0.15 : 0)
+    + (state.continental.champion === state.club.name ? 0.4 : state.continental.comp ? 0.1 : 0)
+    + (promoted ? 0.2 : relegated ? -0.2 : 0), 0.55, 2.1);
+
+  /* Vie du club : vieillissement, déclin, retraite, fins de contrat */
+  const survivors = [];
   for (const p of state.teams[0].squad) {
     p.age++;
-    const growth = p.age < 24 ? rand(0, 3) : p.age > 32 ? rand(-3, 0) : rand(-1, 1.5);
-    for (const a of ATTRS) p.attrs[a] = Math.max(5, Math.round(p.attrs[a] + growth + rand(-1, 1)));
+    p.contractSeasons = (p.contractSeasons == null ? 1 : p.contractSeasons) - 1;
+    const growth = p.age < 24 ? rand(0, 3) : p.age > 32 ? rand(-3.5, -0.5) : rand(-1, 1.5);
+    for (const a of ATTRS) p.attrs[a] = Math.max(5, Math.round((p.attrs[a] + growth + rand(-1, 1)) * 10) / 10);
     p.rating = ratingOf(p); p.value = valueOf(p); p.wage = wageOf(p);
     p.stats = emptyMatchStats();
+    p.morale = clamp(Math.round(p.morale + (65 - p.morale) * 0.5), 0, 100);
+    p.form = clamp(p.form + randi(-5, 5), 30, 85);
+    p.benchStreak = 0;
+    const retireChance = p.age >= 38 ? 1 : p.age >= 36 ? 0.75 : p.age >= 34 ? 0.35 : p.age >= 33 ? 0.12 : 0;
+    if (rng() < retireChance) {
+      addNews(state, `${p.name} (${p.age} ans) prend sa retraite sportive. Merci pour tout !`);
+      addJournal(state, 'retirement', `${p.name} prend sa retraite à ${p.age} ans (note ${p.rating}).`);
+      continue;
+    }
+    if (p.contractSeasons <= 0) {
+      addNews(state, `Fin de contrat : ${p.name} quitte ${state.club.name} librement.`);
+      addJournal(state, 'contract', `${p.name} part libre en fin de contrat.`);
+      continue;
+    }
+    survivors.push(p);
   }
+  state.teams[0].squad = survivors;
+  /* Les jeunes du centre progressent ; nouvelle promotion chaque saison */
+  for (const y of state.academy.youths) {
+    y.age++;
+    for (const a of ATTRS) y.attrs[a] = Math.round((y.attrs[a] + rand(1, 3.5)) * 10) / 10;
+    y.rating = ratingOf(y); y.value = valueOf(y); y.wage = Math.max(30, Math.round(wageOf(y) * 0.5));
+    if (y.age > 21) addJournal(state, 'academy', `${y.name} (${y.age} ans) quitte le centre de formation sans avoir été promu.`);
+  }
+  state.academy.youths = state.academy.youths.filter(y => y.age <= 21);
+  state.season = finishedSeason + 1;
+  state.club.division = division;
+  fillSquad(state); /* d'abord compléter avec les jeunes existants… */
+  generateYouths(state, 3); /* …puis nouvelle promotion du centre */
   state.teams[0].teamStats = { aces: 0, blocks: 0, att: 0, attKill: 0, rec: 0, recPos: 0, ptsFor: 0, ptsAgainst: 0 };
-  const used = new Set([state.club.name]);
-  state.teams = [state.teams[0]];
-  for (let i = 0; i < 9; i++) state.teams.push(makeBotTeam(country, division, used));
+
+  /* Bots vivants : 7 clubs persistent (rivalités), 2 sont remplacés par des
+     clubs promus/relégués ; tous évoluent vers le niveau de la division. */
+  const oldBots = state.teams.slice(1);
+  const shuffled = oldBots.slice().sort(() => rng() - 0.5);
+  const kept = shuffled.slice(0, 7);
+  const used = new Set([state.club.name, ...kept.map(t => t.name)]);
+  for (const bot of kept) {
+    bot.division = division;
+    for (const p of bot.squad) { p.age++; p.contractSeasons = (p.contractSeasons || 2) - 1; p.stats = emptyMatchStats(); }
+    bot.squad = bot.squad.filter(p => p.age < 37 && p.contractSeasons > 0);
+    while (bot.squad.length < 14) {
+      const comp = ['S', 'OH', 'MB', 'OPP', 'L'];
+      const pos = comp.find(x => bot.squad.filter(p => p.pos === x).length < (x === 'OH' || x === 'MB' ? 4 : 2)) || pick(comp);
+      bot.squad.push(makePlayer(pos, DIV_BASE[division] + (bot.trend || 0) + rand(-2, 4), rng() < 0.72 ? bot.country : pick(COUNTRIES).code));
+    }
+    bot.teamStats = { aces: 0, blocks: 0, att: 0, attKill: 0, rec: 0, recPos: 0, ptsFor: 0, ptsAgainst: 0 };
+    evolveBotTeam(state, bot, 2);
+  }
+  const freshBots = [makeBotTeam(country, division, used), makeBotTeam(country, division, used)];
+  state.teams = [state.teams[0], ...kept, ...freshBots];
+  state.club.group = randi(1, GROUPS[division]);
+
+  /* Nouvelle saison : calendrier 21 jours à partir du jour 1 suivant */
+  const prevStart = seasonStartDate(state);
+  const newStart = new Date(Date.UTC(prevStart.getUTCFullYear(), prevStart.getUTCMonth(), prevStart.getUTCDate() + 21, LEAGUE_HOUR, 0, 0));
+  state.seasonStart = newStart.toISOString();
+  state.nextKickoff = newStart.toISOString();
   state.fixtures = makeFixtures();
   state.results = {};
   state.matchday = 1;
+  state.phase = 'league';
+  state.seasonOutcome = null;
+  state.playoff = { pending: false, kind: null, opponentTeam: null, opponentInfo: null, home: true, nextKickoff: null, result: null };
   state.sponsor = null;
-  state.sponsorOffers = sponsorOffers(division);
+  state.sponsorOffers = sponsorOffers(division, sponsorFactor);
+  state.finance.pointsPenalty = 0;
+  state.finance.penaltySeason = null;
+  state.boughtPoints = { season: state.season, count: 0, cap: STAT_CAP_PER_SEASON };
+  setupCup(state, false);
+  setupContinental(state, state.qualificationNext);
+  state.qualificationNext = null;
   const a = assistantLineup(state.teams[0].squad, state.club.country, state.teams[0].tactics.system);
   state.teams[0].tactics.lineup = a.lineup; state.teams[0].tactics.libero = a.libero;
+  replenishAuctions(state);
+  addJournal(state, 'season', `Saison ${state.season} : Division ${division}, poule ${state.club.group}. Coupe à 13h00 UTC, continental à 16h00 UTC, ligue à 19h00 UTC.`);
+  checkDeficit(state);
 }
 
 /* ---------------- Marché aux enchères ---------------- */
@@ -579,7 +916,10 @@ function replenishAuctions(state) {
     const base = DIV_BASE[state.club.division] + rand(-4, 9);
     const player = makePlayer(pos, base, rng() < 0.55 ? state.club.country : pick(COUNTRIES).code);
     const seller = botClubName(new Set());
-    const start = Math.round(player.value * rand(0.45, 0.7));
+    /* Prix de départ plafonné par rapport au budget : une enchère doit
+       toujours être au moins théoriquement accessible au manager. */
+    const start = Math.min(Math.round(player.value * rand(0.45, 0.7)),
+      Math.max(500, Math.round((state.budget || 60000) * 0.35)));
     const auction = {
       id: uid(), player, seller, price: start, currentBid: 0, leader: null,
       endsAt: new Date(Date.now() + rand(5, 20) * 3600 * 1000).toISOString(),
@@ -616,7 +956,7 @@ function resolveAuction(state, a) {
     if (a.leader && a.leader !== 'you' && a.currentBid > 0) {
       state.budget += a.currentBid;
       state.teams[0].squad = state.teams[0].squad.filter(p => p.id !== a.player.id);
-      state.news.unshift(`${a.player.name} vendu à ${a.leader} pour ${a.currentBid} €.`);
+      addNews(state, `${a.player.name} vendu à ${a.leader} pour ${a.currentBid} €.`);
       const t = state.teams[0].tactics;
       if (t.lineup.includes(a.player.id) || t.libero === a.player.id) {
         const as = assistantLineup(state.teams[0].squad, state.club.country, t.system);
@@ -628,33 +968,67 @@ function resolveAuction(state, a) {
       state.budget -= a.currentBid;
       a.player.stats = emptyMatchStats();
       state.teams[0].squad.push(a.player);
-      state.news.unshift(`${a.player.name} rejoint ${state.club.name} pour ${a.currentBid} € !`);
+      a.player.contractSeasons = randi(2, 3); addNews(state, `${a.player.name} rejoint ${state.club.name} pour ${a.currentBid} € !`);
     } else state.news.unshift(`Budget insuffisant pour finaliser le transfert de ${a.player.name}.`);
   }
   state.news = state.news.slice(0, 12);
 }
 
 /* ---------------- Quotidien / rattrapage ---------------- */
-function ensureDaily(state) {
-  const today = new Date().toISOString().slice(0, 10);
+function ensureDaily(state, opts) {
+  const shared = !!(opts && opts.shared); /* monde en ligne : le serveur simule, pas le quotidien solo */
+  migrate(state);
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
+  /* Résumé « pendant ton absence » : événements journalisés depuis la
+     dernière visite si elle date de plus de 12 h. */
+  if (state.lastSeenAt && now.getTime() - new Date(state.lastSeenAt).getTime() > 12 * 3600 * 1000) {
+    state.absenceSummary = {
+      since: state.lastSeenAt, until: now.toISOString(),
+      events: (state.journal || []).filter(e => e.at > state.lastSeenAt),
+    };
+  }
   if (state.lastDaily !== today) {
-    if (state.lastDaily) { state.credits += 5; state.news.unshift('+5 crédits quotidiens.'); }
+    if (state.lastDaily) {
+      const yesterday = new Date(now.getTime() - 24 * 3600 * 1000).toISOString().slice(0, 10);
+      state.loginStreak = state.lastDaily === yesterday ? (state.loginStreak || 0) + 1 : 1;
+      const reward = DAILY_CREDITS + (state.loginStreak >= 7 ? 5 : state.loginStreak >= 3 ? 2 : 0);
+      state.credits += reward;
+      addJournal(state, 'login', `Récompense de connexion quotidienne : +${reward} crédits (série de ${state.loginStreak} jour(s)).`);
+      state.news.unshift(`+${reward} crédits quotidiens (série de ${state.loginStreak} jour(s)).`);
+      state.news = state.news.slice(0, 12);
+    } else state.loginStreak = 1;
     state.lastDaily = today;
     state.trainDoneToday = false;
+    state.objectives.dailyDate = today;
+    state.objectives.daily = dailyObjectives();
+    const wk = weekKeyOf(now);
+    if (state.objectives.weekKey !== wk) { state.objectives.weekKey = wk; state.objectives.weekly = weeklyObjectives(); }
   }
-  botBidStep(state);
-  /* Matchs de ligue non joués depuis plus de 20h : simulés automatiquement */
+  if (!shared) botBidStep(state); /* enchères partagées résolues par le serveur */
+  /* Matchs non joués depuis plus de 20 h (ligue 19h, coupe 13h, continental
+     16h, barrage 13h) : simulés automatiquement, dans l'ordre chronologique. */
   let guard = 0;
-  while (state.matchday <= 18 && new Date(state.nextKickoff).getTime() + 20 * 3600 * 1000 < Date.now() && guard++ < 25) {
-    if (state.liveMatch && state.liveMatch.type === 'league' && !state.liveMatch.done) break;
-    const match = startMatch(state, 'league');
-    let g2 = 0;
-    while (!match.done && g2++ < 400) {
-      const actions = genRally(state, match);
-      applyPoint(state, match, actions[actions.length - 1].winner);
-    }
+  while (!shared && guard++ < 60) {
+    if (state.liveMatch && !state.liveMatch.done) break;
+    const overdue = pendingUserMatches(state)
+      .filter(m => new Date(m.date).getTime() + 20 * 3600 * 1000 < Date.now());
+    if (!overdue.length) break;
+    const next = overdue[0];
+    const match = startMatch(state, next.type);
+    skipMatch(state, match);
     state.liveMatch = null;
-    state.news.unshift('Match de ligue simulé automatiquement (absence).');
+    addJournal(state, 'absence', `${match.compLabel} simulé automatiquement (absence) : ${match.sets.map(s => s.join('-')).join(' ')}.`);
+    state.news.unshift(`${match.compLabel} simulé automatiquement (absence).`);
+    state.news = state.news.slice(0, 12);
+  }
+  if (!shared) advanceBackgroundCup(state);
+  checkDeficit(state);
+  state.lastSeenAt = now.toISOString();
+  /* Le résumé d'absence inclut les événements qui viennent d'être simulés */
+  if (state.absenceSummary) {
+    state.absenceSummary.events = (state.journal || []).filter(e => e.at > state.absenceSummary.since);
+    state.absenceSummary.until = new Date().toISOString();
   }
 }
 
@@ -678,27 +1052,73 @@ function train(state, axis) {
     p.rating = ratingOf(p); p.value = valueOf(p); p.wage = wageOf(p);
   }
   state.trainDoneToday = true;
+  progressObjective(state, 'train', 1);
+  addJournal(state, 'train', `Entraînement ${axis} effectué.`);
   return 'Entraînement terminé : +' + axis;
 }
+/* Assainit un plan K1/K2 venu du client : champs connus seulement,
+   valeurs bornées. Toute valeur hors domaine est rejetée (anti-triche). */
+function sanitizePlan(plan, base) {
+  if (plan == null) return base;
+  if (typeof plan !== 'object' || Array.isArray(plan)) throw new Error('Plan tactique invalide');
+  const out = { ...base, distribution: { ...(base.distribution || {}) } };
+  if (plan.serveRisk != null) {
+    if (!Number.isInteger(plan.serveRisk) || plan.serveRisk < 1 || plan.serveRisk > 5) throw new Error('Risque au service invalide (1 à 5)');
+    out.serveRisk = plan.serveRisk;
+  }
+  if (plan.serveTarget != null) {
+    if (!['weak', 'libero', 'oh'].includes(plan.serveTarget)) throw new Error('Cible du service invalide');
+    out.serveTarget = plan.serveTarget;
+  }
+  if (plan.recFormation != null) {
+    if (![3, 4].includes(plan.recFormation)) throw new Error('Formation de réception invalide (3 ou 4)');
+    out.recFormation = plan.recFormation;
+  }
+  if (plan.tempo != null) {
+    if (!Number.isInteger(plan.tempo) || plan.tempo < 1 || plan.tempo > 3) throw new Error('Tempo invalide (1 à 3)');
+    out.tempo = plan.tempo;
+  }
+  if (plan.block != null) {
+    if (!['read', 'commit'].includes(plan.block)) throw new Error('Mode de bloc invalide');
+    out.block = plan.block;
+  }
+  if (plan.distribution != null) {
+    if (typeof plan.distribution !== 'object' || Array.isArray(plan.distribution)) throw new Error('Distribution invalide');
+    for (const k of ['oh', 'mb', 'opp', 'pipe']) {
+      if (plan.distribution[k] == null) continue;
+      const v = plan.distribution[k];
+      if (typeof v !== 'number' || !isFinite(v) || v < 0 || v > 100) throw new Error('Distribution invalide (0 à 100)');
+      out.distribution[k] = v;
+    }
+    const total = ['oh','mb','opp','pipe'].reduce((a, k) => a + (out.distribution[k] || 0), 0);
+    if (total <= 0) throw new Error('Distribution invalide (total nul)');
+  }
+  return out;
+}
 function applyTactics(state, input) {
+  if (!input || typeof input !== 'object') throw new Error('Tactique invalide');
   const squad = state.teams[0].squad;
   const ids = new Set(squad.map(p => p.id));
   if (!Array.isArray(input.lineup) || input.lineup.length !== 6 || !input.lineup.every(id => ids.has(id))) throw new Error('Six de départ invalide');
-  if (!ids.has(input.libero) || input.lineup.includes(input.libero)) throw new Error('Libéro invalide');
+  if (!ids.has(input.libero)) throw new Error('Libéro invalide');
+  if (input.system != null && !['5-1', '6-2'].includes(input.system)) throw new Error('Système invalide (5-1 ou 6-2)');
   const t = state.teams[0].tactics;
   const trial = { lineup: input.lineup, libero: input.libero };
   if (foreignersOnCourt(squad, trial, state.club.country) > 3) throw new Error('Quota dépassé : 3 étrangers maximum parmi les 7 sur le terrain');
-  t.lineup = input.lineup; t.libero = input.libero;
+  if (new Set(input.lineup).size !== 6) throw new Error('Six de départ invalide (doublon)');
+  if (input.lineup.includes(input.libero)) throw new Error('Libéro invalide');
+  const k1 = sanitizePlan(input.k1, t.k1), k2 = sanitizePlan(input.k2, t.k2);
+  t.lineup = input.lineup.slice(); t.libero = input.libero;
   if (input.system) t.system = input.system;
-  if (input.k1) t.k1 = { ...t.k1, ...input.k1 };
-  if (input.k2) t.k2 = { ...t.k2, ...input.k2 };
+  t.k1 = k1; t.k2 = k2;
 }
 function matchTactics(state, match, input) {
   const userSideIdx = match.homeIdx === 0 ? 0 : 1;
   const side = match.sides[userSideIdx];
   if (input.settings) {
-    if (input.settings.k1) match.settings.k1 = { ...match.settings.k1, ...input.settings.k1 };
-    if (input.settings.k2) match.settings.k2 = { ...match.settings.k2, ...input.settings.k2 };
+    if (input.settings.system != null && !['5-1', '6-2'].includes(input.settings.system)) throw new Error('Système invalide (5-1 ou 6-2)');
+    match.settings.k1 = sanitizePlan(input.settings.k1, match.settings.k1);
+    match.settings.k2 = sanitizePlan(input.settings.k2, match.settings.k2);
     if (input.settings.system) match.settings.system = input.settings.system;
   }
   if (input.timeout) {
@@ -784,6 +1204,784 @@ function browseLeague(state, countryCode, division, group) {
   return { country: countryCode, division, group, divisions: country.divisions, groups, standings: rows };
 }
 
+/* =====================================================================
+   CALENDRIER DE SAISON (3 semaines = 21 jours, tout en UTC)
+   - Championnat : journées 1..18, un match par jour à 19h00 UTC.
+   - Coupe nationale (élimination directe, 7 tours) à 13h00 UTC les jours
+     de championnat 2, 5, 8, 11, 14, 17 (64es -> demi-finale), finale le
+     jour 19 (intersaison) à 13h00 UTC. Le championnat du même jour reste
+     à 19h00 UTC : aucun conflit.
+   - Compétitions continentales (élite + seconde coupe) à 16h00 UTC :
+     poule de 4 (aller simple) jours 3, 6, 9 ; quart jour 12 ; demi
+     jour 15 ; finale jour 20 (intersaison) à 16h00 UTC.
+   - Barrages montée/maintien : jour 20 à 13h00 UTC (avant la finale
+     continentale de 16h00, aucun conflit).
+   - Jour 21 : repos / mercato, nouvelle saison le lendemain (jour 1).
+   ===================================================================== */
+const SCHEMA_VERSION = 2;
+const CUP_ROUNDS = [
+  { md: 2, name: '64es de finale' }, { md: 5, name: '32es de finale' },
+  { md: 8, name: '16es de finale' }, { md: 11, name: '8es de finale' },
+  { md: 14, name: 'quart de finale' }, { md: 17, name: 'demi-finale' },
+  { md: 19, name: 'finale' },
+];
+const CUP_HOUR = 13, LEAGUE_HOUR = 19, CONT_HOUR = 16, PLAYOFF_HOUR = 13;
+const CONT_ROUNDS = [
+  { md: 3, stage: 'group', label: 'Poule — match 1' },
+  { md: 6, stage: 'group', label: 'Poule — match 2' },
+  { md: 9, stage: 'group', label: 'Poule — match 3' },
+  { md: 12, stage: 'quart', label: 'Quart de finale' },
+  { md: 15, stage: 'demi', label: 'Demi-finale' },
+  { md: 20, stage: 'finale', label: 'Finale' },
+];
+const STADIUM_LEVELS = [1500, 3000, 5000, 8000, 12000, 18000, 25000];
+const TICKET_PRICE = [0, 18, 15, 12, 10, 8]; /* par division */
+const STAT_CAP_PER_SEASON = 40; /* points d'attribut achetables max / saison */
+const DAILY_CREDITS = 5;
+
+function seasonStartDate(state) {
+  if (state.seasonStart) return new Date(state.seasonStart);
+  const d = new Date(state.nextKickoff);
+  d.setUTCDate(d.getUTCDate() - (state.matchday - 1));
+  return d;
+}
+/* Coup d'envoi du jour `md` de la saison (md 19/20 = intersaison) à `hour` UTC. */
+function kickoffForMd(state, md, hour) {
+  const base = seasonStartDate(state);
+  const d = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() + (md - 1), hour, 0, 0));
+  return d.toISOString();
+}
+
+/* ---------------- Journal daté, news, finances ---------------- */
+function addJournal(state, type, text) {
+  if (!state.journal) state.journal = [];
+  state.journal.push({ at: new Date().toISOString(), type, text });
+  if (state.journal.length > 120) state.journal = state.journal.slice(-120);
+}
+function addNews(state, text) {
+  state.news.unshift(text);
+  state.news = state.news.slice(0, 12);
+  addJournal(state, 'news', text);
+}
+function addFinance(state, label, amount) {
+  state.budget += Math.round(amount);
+  if (!state.finance) state.finance = { history: [], debtLevel: 0, pointsPenalty: 0 };
+  state.finance.history.push({ at: new Date().toISOString(), label, amount: Math.round(amount), balance: state.budget });
+  if (state.finance.history.length > 60) state.finance.history = state.finance.history.slice(-60);
+  return state.budget;
+}
+/* Déficit : conséquences graduées.
+   > -20 000 € : avertissement. <= -20 000 : vente forcée du mieux payé
+   (70 % de sa valeur). <= -50 000 : -3 points au classement (1x/saison).
+   <= -100 000 : faillite, budget relancé à 25 000 € et reprise en bas de
+   pyramide à la fin de la saison. */
+function checkDeficit(state) {
+  migrate(state);
+  const fin = state.finance;
+  if (state.budget >= 0) { fin.debtLevel = 0; return 0; }
+  let level = state.budget <= -100000 ? 4 : state.budget <= -50000 ? 3 : state.budget <= -20000 ? 2 : 1;
+  if (level > fin.debtLevel) {
+    if (level === 1) addNews(state, `Avertissement financier : budget négatif (${state.budget} €). Redresse la barre !`);
+    if (level >= 2 && fin.forcedSaleSeason !== state.season && state.teams[0].squad.length > 10) {
+      fin.forcedSaleSeason = state.season;
+      const best = state.teams[0].squad.slice().sort((a, b) => b.wage - a.wage)[0];
+      const price = Math.round(best.value * 0.7);
+      state.teams[0].squad = state.teams[0].squad.filter(p => p.id !== best.id);
+      addFinance(state, `Vente forcée de ${best.name} (déficit)`, price);
+      addNews(state, `Vente forcée : ${best.name}, le mieux payé, part pour ${price} € pour éponger le déficit.`);
+      const t = state.teams[0].tactics;
+      if (t.lineup.includes(best.id) || t.libero === best.id) {
+        const as = assistantLineup(state.teams[0].squad, state.club.country, t.system);
+        t.lineup = as.lineup; t.libero = as.libero;
+      }
+    }
+    if (level >= 3 && fin.penaltySeason !== state.season) {
+      fin.penaltySeason = state.season;
+      fin.pointsPenalty = (fin.pointsPenalty || 0) + 3;
+      addNews(state, 'Pénalité financière : -3 points au classement de ligue cette saison.');
+    }
+    if (level >= 4) {
+      state.bankruptcyPending = true;
+      state.sponsor = null;
+      addFinance(state, 'Faillite : reprise du club par la ligue', 25000 - state.budget);
+      addNews(state, 'FAILLITE ! La ligue reprend le club : budget relancé à 25 000 €, reprise en bas de la pyramide en fin de saison.');
+    }
+  }
+  fin.debtLevel = state.budget >= 0 ? 0 : level;
+  return fin.debtLevel;
+}
+
+/* ---------------- Stade / billetterie ---------------- */
+function stadiumUpgradeCost(state) {
+  const lvl = state.stadium.level;
+  if (lvl >= STADIUM_LEVELS.length) return null;
+  return Math.round((STADIUM_LEVELS[lvl] - STADIUM_LEVELS[lvl - 1]) * 14 * (1 + (lvl - 1) * 0.25));
+}
+function upgradeStadium(state) {
+  migrate(state);
+  const cost = stadiumUpgradeCost(state);
+  if (cost == null) throw new Error('Stade déjà au niveau maximum');
+  if (state.budget < cost) throw new Error(`Budget insuffisant : agrandissement ${cost} €`);
+  addFinance(state, 'Agrandissement du stade', -cost);
+  state.stadium.level++;
+  state.stadium.capacity = STADIUM_LEVELS[state.stadium.level - 1];
+  addNews(state, `Stade agrandi : capacité ${state.stadium.capacity} places.`);
+  return { capacity: state.stadium.capacity, level: state.stadium.level, cost, nextCost: stadiumUpgradeCost(state) };
+}
+function gateIncome(state, oppName) {
+  const div = state.club.division;
+  const rivalry = state.rivalries && oppName ? state.rivalries[oppName] : null;
+  const formBonus = clamp((state.records ? state.records.currentWinStreak : 0) * 0.02, 0, 0.12);
+  const fill = clamp(0.45 + (5 - div) * 0.09 + formBonus + (rivalry && rivalry.played >= 3 ? 0.08 : 0) + rand(-0.05, 0.05), 0.15, 0.98);
+  const attendance = Math.round(state.stadium.capacity * fill);
+  const income = attendance * TICKET_PRICE[div];
+  return { attendance, fill: Math.round(fill * 100) / 100, ticketPrice: TICKET_PRICE[div], income };
+}
+
+/* ---------------- Objectifs quotidiens / hebdomadaires ---------------- */
+function dailyObjectives() {
+  return [
+    { id: 'd_train', type: 'train', label: 'Faire un entraînement', target: 1, progress: 0, reward: 3, done: false },
+    { id: 'd_play', type: 'play', label: 'Jouer un match', target: 1, progress: 0, reward: 3, done: false },
+    { id: 'd_win', type: 'win', label: 'Gagner un match', target: 1, progress: 0, reward: 5, done: false },
+  ];
+}
+function weeklyObjectives() {
+  return [
+    { id: 'w_win3', type: 'win', label: 'Gagner 3 matchs cette semaine', target: 3, progress: 0, reward: 15, done: false },
+    { id: 'w_train3', type: 'train', label: 'S\'entraîner 3 fois cette semaine', target: 3, progress: 0, reward: 10, done: false },
+    { id: 'w_sets9', type: 'sets', label: 'Remporter 9 sets cette semaine', target: 9, progress: 0, reward: 12, done: false },
+  ];
+}
+function weekKeyOf(date) {
+  const d = new Date(date);
+  const jan1 = Date.UTC(d.getUTCFullYear(), 0, 1);
+  return d.getUTCFullYear() + '-W' + Math.floor((d.getTime() - jan1) / (7 * 24 * 3600 * 1000));
+}
+function progressObjective(state, type, amount) {
+  if (!state.objectives) return;
+  for (const list of [state.objectives.daily, state.objectives.weekly]) {
+    for (const o of list || []) {
+      if (o.type !== type || o.done) continue;
+      o.progress = Math.min(o.target, o.progress + (amount || 1));
+      if (o.progress >= o.target) {
+        o.done = true;
+        state.credits += o.reward;
+        addJournal(state, 'objective', `Objectif réussi : ${o.label} (+${o.reward} crédits).`);
+        state.news.unshift(`Objectif réussi : ${o.label} (+${o.reward} crédits).`);
+        state.news = state.news.slice(0, 12);
+      }
+    }
+  }
+}
+
+/* ---------------- Migration / initialisation schéma v2 ----------------
+   Idempotente, sans perte : ajoute tous les champs v2 aux anciennes
+   parties (budget, effectif, classement, enchères inchangés). */
+function migrate(state) {
+  if (!state || state._migrating) return state;
+  state._migrating = true;
+  try {
+    const country = countryByCode(state.club.country);
+    if (!state.seasonStart) state.seasonStart = seasonStartDate(state).toISOString();
+    if (!state.phase) state.phase = state.matchday > 18 ? 'intersaison' : 'league';
+    if (!state.stadium) state.stadium = { capacity: STADIUM_LEVELS[0], level: 1 };
+    if (!state.finance) state.finance = { history: [], debtLevel: 0, pointsPenalty: 0, penaltySeason: null };
+    if (state.finance.pointsPenalty == null) state.finance.pointsPenalty = 0;
+    if (!state.journal) state.journal = [];
+    if (!state.rivalries) state.rivalries = {};
+    if (!state.trophies) state.trophies = [];
+    if (!state.records) state.records = { bestLeaguePos: null, mostWinsSeason: 0, longestWinStreak: 0, currentWinStreak: 0, totalWins: 0, totalLosses: 0, biggestWin: null };
+    if (!state.manager) state.manager = { seasons: 0, matches: 0, wins: 0, losses: 0, titles: 0, promotions: 0, relegations: 0, cupWins: 0, continentalTitles: 0, playoffsWon: 0 };
+    if (!state.academy) state.academy = { level: 1, youths: [] };
+    if (!state.boughtPoints) state.boughtPoints = { season: state.season, count: 0, cap: STAT_CAP_PER_SEASON };
+    if (state.boughtPoints.season !== state.season) state.boughtPoints = { season: state.season, count: 0, cap: STAT_CAP_PER_SEASON };
+    if (!state.objectives) state.objectives = { dailyDate: null, weekKey: null, daily: dailyObjectives(), weekly: weeklyObjectives() };
+    if (state.loginStreak == null) state.loginStreak = 0;
+    if (state.bankruptcyPending == null) state.bankruptcyPending = false;
+    if (!state.continentalChampions) state.continentalChampions = [];
+    /* Joueurs : contrats et compteurs */
+    for (const team of state.teams) {
+      if (team.bot) {
+        if (team.budget == null) team.budget = randi(20000, 90000);
+        if (team.trend == null) team.trend = rand(-3, 3);
+        if (!team.division) team.division = state.club.division;
+      }
+      for (const p of team.squad) {
+        if (p.contractSeasons == null) p.contractSeasons = randi(1, 4);
+        if (p.boughtPoints == null) p.boughtPoints = 0;
+        if (p.matchesPlayed == null) p.matchesPlayed = 0;
+        if (p.benchStreak == null) p.benchStreak = 0;
+        if (p.morale == null) p.morale = 65;
+      }
+    }
+    if (!state.coefficients) state.coefficients = initCoefficients(country.continent, state.season);
+    if (!state.cup) setupCup(state, true);
+    if (!state.continental) setupContinental(state, state.qualificationNext || null);
+    if (!state.playoff) state.playoff = { pending: false, kind: null, opponentTeam: null, opponentInfo: null, home: true, nextKickoff: null, result: null };
+    if (!state.academy.youths.length && !state.academy._seeded) {
+      state.academy._seeded = true;
+      for (let i = 0; i < 3; i++) state.academy.youths.push(makeYouth(state));
+    }
+    state.version = SCHEMA_VERSION;
+  } finally { delete state._migrating; }
+  return state;
+}
+function markSeen(state) {
+  state.absenceSummary = null;
+  state.lastSeenAt = new Date().toISOString();
+}
+
+/* ---------------- Contrats, académie, stats achetables ---------------- */
+function renewalCost(player, seasons) { return Math.round(player.wage * (seasons || 2) * 3); }
+function renewContract(state, playerId, seasons) {
+  migrate(state);
+  seasons = clamp(parseInt(seasons) || 2, 1, 4);
+  const p = state.teams[0].squad.find(x => x.id === playerId);
+  if (!p) throw new Error('Joueur introuvable dans l\'effectif');
+  if (p.contractSeasons + seasons > 6) throw new Error('Contrat maximum : 6 saisons restantes');
+  const cost = renewalCost(p, seasons);
+  if (state.budget < cost) throw new Error(`Budget insuffisant : prime de renouvellement ${cost} €`);
+  addFinance(state, `Renouvellement ${p.name} (+${seasons} saison${seasons > 1 ? 's' : ''})`, -cost);
+  p.contractSeasons += seasons;
+  p.wage = Math.round(p.wage * (1 + 0.06 * seasons));
+  p.morale = clamp(p.morale + 6, 0, 100);
+  addNews(state, `${p.name} prolonge de ${seasons} saison(s) (prime ${cost} €, salaire ${p.wage} €/journée).`);
+  return { playerId: p.id, name: p.name, cost, contractSeasons: p.contractSeasons, wage: p.wage };
+}
+function makeYouth(state) {
+  const pos = pick(['S', 'OH', 'OH', 'MB', 'MB', 'OPP', 'L']);
+  const base = DIV_BASE[state.club.division] - 14 + (state.academy ? state.academy.level * 2 : 2);
+  const p = makePlayer(pos, base, rng() < 0.8 ? state.club.country : pick(COUNTRIES).code);
+  p.age = randi(16, 19);
+  p.rating = ratingOf(p);
+  p.potential = p.rating + randi(12, 30);
+  p.contractSeasons = 3;
+  p.value = valueOf(p); p.wage = Math.max(30, Math.round(wageOf(p) * 0.5));
+  return p;
+}
+function generateYouths(state, count) {
+  migrate(state);
+  const out = [];
+  for (let i = 0; i < (count || 3); i++) { const y = makeYouth(state); state.academy.youths.push(y); out.push(y); }
+  if (state.academy.youths.length > 8) state.academy.youths = state.academy.youths.slice(-8);
+  return out;
+}
+function promoteYouth(state, youthId) {
+  migrate(state);
+  const idx = state.academy.youths.findIndex(y => y.id === youthId);
+  if (idx < 0) throw new Error('Jeune introuvable au centre de formation');
+  if (state.teams[0].squad.length >= 18) throw new Error('Effectif plein (18 joueurs maximum)');
+  const [y] = state.academy.youths.splice(idx, 1);
+  y.stats = emptyMatchStats();
+  state.teams[0].squad.push(y);
+  y.morale = clamp(y.morale + 10, 0, 100);
+  addNews(state, `${y.name} (${y.age} ans, ${y.pos}) est promu du centre de formation dans l'effectif pro !`);
+  return y;
+}
+function upgradeAcademy(state) {
+  migrate(state);
+  if (state.academy.level >= 5) throw new Error('Centre de formation déjà au niveau maximum');
+  const cost = 15000 * state.academy.level;
+  if (state.budget < cost) throw new Error(`Budget insuffisant : centre de formation ${cost} €`);
+  addFinance(state, 'Amélioration du centre de formation', -cost);
+  state.academy.level++;
+  addNews(state, `Centre de formation amélioré au niveau ${state.academy.level} : les jeunes seront meilleurs.`);
+  return { level: state.academy.level, cost };
+}
+/* Garantit un effectif jouable (postes minimums) après départs/retraites. */
+function fillSquad(state) {
+  const squad = state.teams[0].squad;
+  const need = { S: 2, OH: 3, MB: 3, OPP: 2, L: 2 };
+  for (const pos in need) {
+    while (squad.filter(p => p.pos === pos).length < need[pos]) {
+      if (state.academy.youths.length) {
+        const y = state.academy.youths.find(y2 => y2.pos === pos) || state.academy.youths[0];
+        state.academy.youths = state.academy.youths.filter(y2 => y2 !== y);
+        y.stats = emptyMatchStats(); squad.push(y);
+        addJournal(state, 'academy', `${y.name} promu automatiquement pour compléter l'effectif.`);
+      } else {
+        const p = makePlayer(pos, DIV_BASE[state.club.division] - 6, state.club.country);
+        p.contractSeasons = 2; squad.push(p);
+        addJournal(state, 'academy', `${p.name} signe libre pour compléter l'effectif.`);
+      }
+    }
+  }
+}
+/* Achat d'un point d'attribut en crédits (aucun argent réel).
+   Coût exponentiel selon le niveau actuel : round(2 * 1,09^(valeur-40)).
+   Ex. valeur 50 -> 5 crédits, 70 -> 27, 90 -> 148, 110 -> 826.
+   Plafond d'accélération : 40 points achetés par saison (tout l'effectif).
+   Aucun maximum dur : les rendements décroissent via f() logarithmique. */
+function statPointCost(player, attr) {
+  if (!ATTRS.includes(attr)) throw new Error('Attribut invalide');
+  return Math.max(1, Math.round(2 * Math.pow(1.09, player.attrs[attr] - 40)));
+}
+function buyStatPoint(state, playerId, attr, points) {
+  migrate(state);
+  if (points == null) points = 1;
+  if (!Number.isInteger(points) || points < 1 || points > 10) throw new Error('Points invalides (entier de 1 à 10)');
+  const p = state.teams[0].squad.find(x => x.id === playerId);
+  if (!p) throw new Error('Joueur introuvable dans l\'effectif');
+  if (!ATTRS.includes(attr)) throw new Error('Attribut invalide');
+  const remaining = state.boughtPoints.cap - state.boughtPoints.count;
+  if (points > remaining) throw new Error(`Plafond saison atteint : ${remaining} point(s) achetable(s) restant(s) sur ${state.boughtPoints.cap}`);
+  let cost = 0;
+  const trial = { attrs: { ...p.attrs } };
+  for (let i = 0; i < points; i++) { cost += statPointCost(trial, attr); trial.attrs[attr]++; }
+  if (state.credits < cost) throw new Error(`Crédits insuffisants : ${cost} crédits requis, ${state.credits} disponibles`);
+  state.credits -= cost;
+  p.attrs[attr] += points;
+  p.boughtPoints += points;
+  state.boughtPoints.count += points;
+  p.rating = ratingOf(p); p.value = valueOf(p); p.wage = wageOf(p);
+  addJournal(state, 'statshop', `${p.name} : +${points} en ${attr} pour ${cost} crédits (nouvelle valeur ${p.attrs[attr]}).`);
+  progressObjective(state, 'buyStat', points);
+  return { playerId: p.id, attr, points, cost, newValue: p.attrs[attr], credits: state.credits, boughtThisSeason: state.boughtPoints.count, remainingCap: state.boughtPoints.cap - state.boughtPoints.count, nextCost: statPointCost(p, attr) };
+}
+/* Enchères : actions explicites pour la couche UI/serveur. */
+function placeBid(state, auctionId, amount) {
+  migrate(state);
+  const a = state.auctions.find(x => x.id === auctionId && !x.done);
+  if (!a) throw new Error('Enchère introuvable ou terminée');
+  amount = Math.round(amount);
+  const min = Math.max(a.price, a.currentBid + 1);
+  if (!amount || amount < min) throw new Error(`Enchère minimum : ${min} €`);
+  if (amount > state.budget) throw new Error('Enchère supérieure au budget');
+  a.currentBid = amount; a.leader = 'you';
+  a.bids.push({ by: 'you', amount, at: new Date().toISOString() });
+  progressObjective(state, 'bid', 1);
+  addJournal(state, 'auction', `Enchère de ${amount} € sur ${a.player.name}.`);
+  return a;
+}
+function sellPlayer(state, playerId) {
+  migrate(state);
+  const p = state.teams[0].squad.find(x => x.id === playerId);
+  if (!p) throw new Error('Joueur introuvable dans l\'effectif');
+  if (state.auctions.some(a => a.mine && !a.done && a.player.id === p.id)) throw new Error('Déjà en vente');
+  const auction = {
+    id: uid(), player: p, seller: state.club.name,
+    price: Math.round(p.value * 0.5), currentBid: 0, leader: null,
+    endsAt: new Date(Date.now() + 12 * 3600 * 1000).toISOString(), bids: [], mine: true, done: false,
+  };
+  state.auctions.push(auction);
+  addJournal(state, 'auction', `${p.name} mis aux enchères (prix de départ ${auction.price} €).`);
+  return auction;
+}
+
+/* ---------------- Bots vivants, adaptation, rivalités ---------------- */
+function botLevel(team) {
+  const top = team.squad.slice().sort((a, b) => b.rating - a.rating).slice(0, 7);
+  return Math.round(top.reduce((a, p) => a + p.rating, 0) / Math.max(1, top.length));
+}
+/* Le bot observe ton équipe : service ciblé sur ta réception faible,
+   distribution évitant ton bloc fort, risque de service ajusté. */
+function adaptBotTactics(state, bot) {
+  const user = state.teams[0];
+  const avg = (players, attr) => players.length ? players.reduce((a, p) => a + p.attrs[attr], 0) / players.length : 50;
+  const userOh = user.squad.filter(p => p.pos === 'OH');
+  const userLib = user.squad.filter(p => p.pos === 'L');
+  const userMb = user.squad.filter(p => p.pos === 'MB');
+  const recOh = avg(userOh, 'reception'), recLib = avg(userLib, 'reception');
+  const blockMb = avg(userMb, 'blockRead');
+  const t = bot.tactics;
+  t.k2.serveTarget = recLib < recOh - 6 ? 'libero' : 'weak';
+  const recAvg = (recOh + recLib) / 2;
+  t.k2.serveRisk = recAvg < 55 ? 5 : recAvg > 78 ? 2 : 3;
+  t.k1.serveRisk = clamp(t.k2.serveRisk - 1, 1, 5);
+  if (blockMb > 72) { /* éviter le centre, jouer les ailes */
+    t.k1.distribution = { oh: 48, mb: 12, opp: 30, pipe: 10 };
+    t.k2.distribution = { oh: 50, mb: 10, opp: 30, pipe: 10 };
+  } else if (blockMb < 55) { /* attaquer le centre faible */
+    t.k1.distribution = { oh: 34, mb: 34, opp: 22, pipe: 10 };
+    t.k2.distribution = { oh: 36, mb: 30, opp: 24, pipe: 10 };
+  }
+  const userAtt = avg(user.squad.filter(p => p.pos === 'OH' || p.pos === 'OPP'), 'attPow');
+  t.k1.block = userAtt > 72 ? 'commit' : 'read';
+  t.k2.block = userAtt > 65 ? 'commit' : 'read';
+  bot.adaptation = { serveTarget: t.k2.serveTarget, serveRisk: t.k2.serveRisk, vsBlock: Math.round(blockMb), vsReception: Math.round(recAvg) };
+  return bot.adaptation;
+}
+/* Progression/recrutement d'un club bot. intensity ~0,4 en saison,
+   ~2 entre saisons. Le niveau converge vers DIV_BASE[division] + trend. */
+function evolveBotTeam(state, bot, intensity) {
+  const division = bot.division || state.club.division;
+  const target = DIV_BASE[division] + (bot.trend || 0);
+  for (const p of bot.squad) {
+    const growth = p.age < 25 ? rand(0, intensity) : p.age > 32 ? rand(-intensity, 0) : rand(-intensity / 3, intensity / 2);
+    for (const a of ATTRS) p.attrs[a] = Math.max(5, Math.round((p.attrs[a] + growth + rand(-0.5, 0.5)) * 10) / 10);
+    p.morale = clamp((p.morale || 65) + randi(-3, 3), 20, 95);
+    p.form = clamp((p.form || 60) + randi(-4, 4), 20, 95);
+    p.rating = ratingOf(p); p.value = valueOf(p); p.wage = wageOf(p);
+  }
+  /* Recrutement : remplacer le plus faible si le club est sous sa cible */
+  const level = botLevel(bot);
+  const recruitChance = intensity >= 1 ? 0.9 : 0.25;
+  if (rng() < recruitChance && level < target + 4) {
+    const weakest = bot.squad.slice().sort((a, b) => a.rating - b.rating)[0];
+    const recruit = makePlayer(weakest.pos, target + rand(-1, 5), rng() < 0.7 ? bot.country : pick(COUNTRIES).code);
+    bot.squad = bot.squad.map(p => p.id === weakest.id ? recruit : p);
+    bot.budget = Math.max(0, (bot.budget || 50000) - Math.round(recruit.value * 0.6));
+  }
+  bot.trend = clamp((bot.trend || 0) + rand(-1.2, 1.2) * (intensity >= 1 ? 1 : 0.3), -6, 8);
+  bot.budget = (bot.budget || 50000) + Math.round(rand(2000, 9000) * (6 - division));
+  const as = assistantLineup(bot.squad, bot.country, bot.tactics.system);
+  bot.tactics.lineup = as.lineup; bot.tactics.libero = as.libero;
+}
+function evolveBotsInSeason(state) {
+  for (const bot of state.teams.slice(1)) if (rng() < 0.6) evolveBotTeam(state, bot, 0.4);
+}
+function recordRivalry(state, oppName, userSets, oppSets, comp) {
+  if (!state.rivalries) state.rivalries = {};
+  const r = state.rivalries[oppName] || (state.rivalries[oppName] = { name: oppName, played: 0, won: 0, lost: 0, setsW: 0, setsL: 0, close: 0, lastResults: [] });
+  r.played++; r.setsW += userSets; r.setsL += oppSets;
+  if (userSets > oppSets) r.won++; else r.lost++;
+  if (Math.abs(userSets - oppSets) === 1) r.close++;
+  r.lastResults.push({ season: state.season, comp, score: `${userSets}-${oppSets}` });
+  if (r.lastResults.length > 5) r.lastResults = r.lastResults.slice(-5);
+  r.intensity = r.played * 2 + r.close * 3;
+  return r;
+}
+/* Moral/temps de jeu après un match du joueur. */
+function applyMoraleAfterMatch(state, match, userWon, bonus) {
+  const userSideIdx = match.homeIdx === 0 ? 0 : 1;
+  const side = match.sides[userSideIdx];
+  const onCourt = new Set([...side.lineup, side.libero]);
+  for (const p of state.teams[0].squad) {
+    if (onCourt.has(p.id)) {
+      p.matchesPlayed = (p.matchesPlayed || 0) + 1;
+      p.benchStreak = 0;
+      p.morale = clamp(p.morale + (userWon ? 4 : -4) + (bonus || 0), 0, 100);
+      p.form = clamp(p.form + (userWon ? 2 : -2), 0, 100);
+    } else {
+      p.benchStreak = (p.benchStreak || 0) + 1;
+      if (p.benchStreak >= 3) p.morale = clamp(p.morale - 3, 0, 100);
+    }
+  }
+  const opp = match.sides[1 - userSideIdx].team;
+  if (opp.bot) for (const p of opp.squad) p.morale = clamp((p.morale || 65) + (userWon ? -3 : 3), 0, 100);
+}
+const LOCKER_EVENTS = [
+  { good: true, text: 'Soirée d\'équipe réussie : le vestiaire est soudé.', morale: 5, form: 2 },
+  { good: true, text: 'Un cadre prend le groupe en main à l\'entraînement, tout le monde suit.', morale: 4, form: 3 },
+  { good: true, text: 'Le staff vidéo trouve une faille chez les prochains adversaires, confiance en hausse.', morale: 3, form: 2 },
+  { good: false, text: 'Tension dans le vestiaire après une dispute sur les temps de jeu.', morale: -5, form: -2 },
+  { good: false, text: 'Un joueur se plaint publiquement de son rôle, ambiance plombée.', morale: -4, form: -1 },
+  { good: false, text: 'Semaine d\'entraînement hachée par les petits bobos, le groupe doute.', morale: -3, form: -3 },
+];
+function lockerEvent(state) {
+  if (rng() > 0.3) return null;
+  const ev = pick(LOCKER_EVENTS);
+  for (const p of state.teams[0].squad) {
+    p.morale = clamp(p.morale + ev.morale, 0, 100);
+    p.form = clamp(p.form + ev.form, 0, 100);
+  }
+  addNews(state, `Vestiaire : ${ev.text} (moral ${ev.morale > 0 ? '+' : ''}${ev.morale})`);
+  return ev;
+}
+
+/* ---------------- Coefficients pays & places continentales ----------------
+   Deux compétitions par continent : 'continental1' (élite) et
+   'continental2' (seconde coupe). Chaque saison, les clubs de chaque pays
+   marquent des points (victoire de poule 2, défaite 2-3 : 1, quart +3,
+   demi +4, finale +5, titre +8 ; élite x1,5), divisés par le nombre de
+   clubs du pays engagés (moyenne type UEFA, anti-écrasement). Coefficient
+   = somme des 5 dernières saisons. Les places de la saison suivante
+   viennent du rang dans le continent, bornées (élite 1..4, coupe2 1..3)
+   et lissées (±1 par saison maximum). Les autres pays/clubs sont simulés
+   en agrégats probabilistes déterministes (graine pays+saison), pondérés
+   par la force du pays (divisions + coefficient), sans simuler des
+   milliers de matchs en détail. */
+function placesForRank(rank, total) {
+  const pct = rank / Math.max(1, total);
+  if (pct <= 0.08) return { elite: 4, cup2: 2 };
+  if (pct <= 0.20) return { elite: 3, cup2: 3 };
+  if (pct <= 0.40) return { elite: 2, cup2: 3 };
+  if (pct <= 0.65) return { elite: 2, cup2: 2 };
+  if (pct <= 0.85) return { elite: 1, cup2: 2 };
+  return { elite: 1, cup2: 1 };
+}
+function initCoefficients(continent, season) {
+  const countries = {};
+  for (const c of COUNTRIES.filter(x => x.continent === continent)) {
+    const jitter = (hashSeed('coef-' + c.code) % 100) / 50; /* 0..2 déterministe */
+    const seasonPts = Math.round((2 + (c.divisions - 3) * 1.2 + jitter) * 100) / 100;
+    const history = [-3, -2, -1].map(off => ({ season: season + off, points: seasonPts }));
+    countries[c.code] = {
+      code: c.code, coefficient: Math.round(seasonPts * 3 * 100) / 100,
+      placesElite: 1, placesCup2: 1, rank: null, history,
+    };
+  }
+  const coef = { continent, countries, lastSeasonComputed: season - 1 };
+  rankCoefficients(coef, false);
+  return coef;
+}
+function rankCoefficients(coef, smooth) {
+  const list = Object.values(coef.countries).sort((a, b) => b.coefficient - a.coefficient || a.code.localeCompare(b.code));
+  list.forEach((entry, i) => {
+    entry.rank = i + 1;
+    const tier = placesForRank(i + 1, list.length);
+    if (smooth) {
+      entry.placesElite = clamp(tier.elite, entry.placesElite - 1, entry.placesElite + 1);
+      entry.placesCup2 = clamp(tier.cup2, entry.placesCup2 - 1, entry.placesCup2 + 1);
+    } else { entry.placesElite = tier.elite; entry.placesCup2 = tier.cup2; }
+    entry.placesElite = clamp(entry.placesElite, 1, 4);
+    entry.placesCup2 = clamp(entry.placesCup2, 1, 3);
+  });
+  return list;
+}
+function coefficientTable(state) {
+  migrate(state);
+  return Object.values(state.coefficients.countries)
+    .sort((a, b) => a.rank - b.rank)
+    .map(e => {
+      const c = countryByCode(e.code);
+      return { code: e.code, fr: c.fr, en: c.en, rank: e.rank, coefficient: e.coefficient, placesElite: e.placesElite, placesCup2: e.placesCup2, history: e.history.slice(-6) };
+    });
+}
+/* Points agrégés d'un pays pour une saison (hors club du joueur). */
+function simulateCountrySeason(state, entry, clubsToSimulate, season) {
+  const country = countryByCode(entry.code);
+  const r = seededRng(hashSeed(`coef-${state.coefficients.continent}-${season}-${entry.code}`));
+  const strength = 0.72 + entry.coefficient / 45 + (country.divisions - 3) * 0.07;
+  let total = 0;
+  for (let i = 0; i < clubsToSimulate; i++) {
+    const elite = i < entry.placesElite;
+    const winP = clamp(0.5 + (strength - 1) * 0.38 + (elite ? -0.03 : 0.03), 0.14, 0.86);
+    let wins = 0;
+    for (let m = 0; m < 3; m++) if (r() < winP) wins++;
+    let pts = wins * 2 + (wins === 1 && r() < 0.4 ? 1 : 0); /* défaite 2-3 bonifiée */
+    const qualified = wins >= 2 || (wins === 1 && r() < 0.3);
+    if (qualified) {
+      pts += 3;
+      if (r() < winP) { pts += 4; if (r() < winP * 0.92) { pts += 5; if (r() < winP * 0.85) pts += 8; } }
+    }
+    total += pts * (elite ? 1.5 : 1);
+  }
+  return total;
+}
+/* Clôture coefficient de la saison écoulée + champions continentaux agrégés. */
+function updateCoefficients(state, finishedSeason) {
+  const coef = state.coefficients;
+  if (coef.lastSeasonComputed >= finishedSeason) return;
+  const userCont = state.continental;
+  for (const entry of Object.values(coef.countries)) {
+    const clubs = entry.placesElite + entry.placesCup2;
+    const isUserCountry = entry.code === state.club.country;
+    const userPlayed = isUserCountry && userCont && userCont.comp && userCont.season === finishedSeason;
+    const simClubs = userPlayed ? Math.max(0, clubs - 1) : clubs;
+    let total = simulateCountrySeason(state, entry, simClubs, finishedSeason);
+    if (userPlayed) total += userCont.pointsEarned || 0;
+    const points = Math.round((total / Math.max(1, clubs)) * 100) / 100;
+    entry.history.push({ season: finishedSeason, points });
+    if (entry.history.length > 10) entry.history = entry.history.slice(-10);
+    entry.coefficient = Math.round(entry.history.slice(-5).reduce((a, h) => a + h.points, 0) * 100) / 100;
+  }
+  rankCoefficients(coef, true);
+  for (const entry of Object.values(coef.countries)) {
+    const h = entry.history[entry.history.length - 1];
+    if (h) { h.coefficient = entry.coefficient; h.rank = entry.rank; h.placesElite = entry.placesElite; h.placesCup2 = entry.placesCup2; }
+  }
+  coef.lastSeasonComputed = finishedSeason;
+  /* Champions agrégés (si ce n'est pas toi) : tirage pondéré par force x places */
+  const pickChampion = comp => {
+    if (userCont && userCont.comp === comp && userCont.champion === state.club.name && userCont.season === finishedSeason) {
+      return { club: state.club.name, country: state.club.country };
+    }
+    const r = seededRng(hashSeed(`champ-${coef.continent}-${finishedSeason}-${comp}`));
+    const entries = Object.values(coef.countries);
+    const weights = entries.map(e => (0.4 + e.coefficient / 30) * (comp === 'continental1' ? e.placesElite : e.placesCup2));
+    let roll = r() * weights.reduce((a, b) => a + b, 0), chosen = entries[0];
+    for (let i = 0; i < entries.length; i++) { roll -= weights[i]; if (roll <= 0) { chosen = entries[i]; break; } }
+    const save = rng; rng = r;
+    const name = botClubName(new Set([state.club.name]));
+    rng = save;
+    return { club: name, country: chosen.code };
+  };
+  const champions = { season: finishedSeason, continental1: pickChampion('continental1'), continental2: pickChampion('continental2') };
+  state.continentalChampions.push(champions);
+  if (state.continentalChampions.length > 10) state.continentalChampions = state.continentalChampions.slice(-10);
+  const mine = coef.countries[state.club.country];
+  addJournal(state, 'coefficient', `Coefficient ${coef.continent} saison ${finishedSeason} : ton pays est ${mine.rank}e (${mine.coefficient} pts), places continentales : ${mine.placesElite} en élite, ${mine.placesCup2} en coupe continentale.`);
+  return champions;
+}
+/* Qualification continentale de la saison suivante.
+   - Division 1, place <= places élite du pays -> élite.
+   - Vainqueur de coupe : élite si le pays a >= 2 places élite et club en
+     D1/D2, sinon coupe continentale (voie d'accès depuis les divisions
+     basses).
+   - Division 1 dans les places restantes -> coupe continentale.
+   - Finaliste de coupe en D1/D2, ou champion de D2 si le pays a >= 3
+     places en coupe continentale -> coupe continentale. */
+function computeQualification(state, pos, division, cupWon, cupFinalist) {
+  const entry = state.coefficients.countries[state.club.country] || { placesElite: 1, placesCup2: 1 };
+  if (division === 1 && pos <= entry.placesElite) return 'continental1';
+  if (cupWon) return entry.placesElite >= 2 && division <= 2 ? 'continental1' : 'continental2';
+  if (division === 1 && pos <= entry.placesElite + entry.placesCup2) return 'continental2';
+  if (cupFinalist && division <= 2) return 'continental2';
+  if (division === 2 && pos === 1 && entry.placesCup2 >= 3) return 'continental2';
+  return null;
+}
+
+/* ---------------- Coupe nationale ---------------- */
+function drawCupOpponent(state, roundIndex) {
+  const country = countryByCode(state.club.country);
+  /* Tours précoces : divisions basses ; fin de coupe : élite du pays. */
+  const target = clamp(Math.round(country.divisions - roundIndex * (country.divisions - 1) / 6 + rand(-1, 1)), 1, country.divisions);
+  const used = new Set([state.club.name, ...state.teams.map(t => t.name)]);
+  const opp = makeBotTeam(country, target, used);
+  return opp;
+}
+function setupCup(state, midSeason) {
+  let roundIndex = 0;
+  if (midSeason) { /* ancienne partie : entrer au premier tour à venir */
+    roundIndex = CUP_ROUNDS.findIndex(r => r.md >= state.matchday);
+    if (roundIndex < 0) roundIndex = CUP_ROUNDS.length - 1;
+  }
+  const opp = drawCupOpponent(state, roundIndex);
+  state.cup = {
+    season: state.season, roundIndex, alive: true, champion: null, eliminatedRound: null,
+    opponentTeam: opp, opponentInfo: { name: opp.name, country: opp.country, division: opp.division, level: botLevel(opp) },
+    home: rng() < 0.5, nextKickoff: kickoffForMd(state, CUP_ROUNDS[roundIndex].md, CUP_HOUR),
+    history: [], otherResults: [],
+  };
+  return state.cup;
+}
+/* Autres matchs du tour, en agrégat (échantillon exposé à l'UI). */
+function simulateOtherCupResults(state) {
+  const used = new Set([state.club.name]);
+  const out = [];
+  for (let i = 0; i < 4; i++) {
+    const a = botClubName(used), b = botClubName(used);
+    const sw = pick([[3, 0], [3, 1], [3, 1], [3, 2], [2, 3], [1, 3]]);
+    out.push({ home: a, away: b, setsWon: sw });
+  }
+  state.cup.otherResults = out;
+  return out;
+}
+/* Si tu es éliminé, la coupe continue en fond jusqu'au vainqueur. */
+function advanceBackgroundCup(state) {
+  const cup = state.cup;
+  if (!cup || cup.alive || cup.champion) return;
+  let guard = 0;
+  while (!cup.champion && guard++ < 8) {
+    const round = CUP_ROUNDS[cup.roundIndex];
+    if (new Date(kickoffForMd(state, round.md, CUP_HOUR)).getTime() + 20 * 3600 * 1000 > Date.now() && state.phase !== 'intersaison') break;
+    simulateOtherCupResults(state);
+    if (cup.roundIndex >= CUP_ROUNDS.length - 1) {
+      const winner = drawCupOpponent(state, CUP_ROUNDS.length - 1);
+      cup.champion = winner.name;
+      cup.championDivision = winner.division;
+      addJournal(state, 'cup', `Coupe nationale : ${winner.name} (Division ${winner.division}) remporte le trophée.`);
+    } else cup.roundIndex++;
+    cup.nextKickoff = kickoffForMd(state, CUP_ROUNDS[cup.roundIndex].md, CUP_HOUR);
+  }
+}
+function forceFinishCup(state) {
+  const cup = state.cup;
+  if (!cup || cup.champion) return;
+  if (cup.alive) return; /* le match du joueur doit être joué/simulé d'abord */
+  let guard = 0;
+  while (!cup.champion && guard++ < 8) {
+    simulateOtherCupResults(state);
+    if (cup.roundIndex >= CUP_ROUNDS.length - 1) {
+      const winner = drawCupOpponent(state, CUP_ROUNDS.length - 1);
+      cup.champion = winner.name; cup.championDivision = winner.division;
+    } else cup.roundIndex++;
+  }
+}
+
+/* ---------------- Compétitions continentales (club du joueur) ---------------- */
+function drawContinentalOpponent(state, comp) {
+  const continent = countryByCode(state.club.country).continent;
+  const pool = COUNTRIES.filter(c => c.continent === continent && c.code !== state.club.country);
+  const entries = state.coefficients.countries;
+  const weights = pool.map(c => 0.5 + ((entries[c.code] || {}).coefficient || 5) / 12);
+  let roll = rng() * weights.reduce((a, b) => a + b, 0), chosen = pool[0];
+  for (let i = 0; i < pool.length; i++) { roll -= weights[i]; if (roll <= 0) { chosen = pool[i]; break; } }
+  const division = comp === 'continental1' ? 1 : Math.min(2, chosen.divisions);
+  const opp = makeBotTeam(chosen, division, new Set([state.club.name]));
+  if (comp === 'continental1') { /* l'élite continentale est au-dessus de la D1 moyenne */
+    for (const p of opp.squad) { for (const a of ATTRS) p.attrs[a] = Math.round((p.attrs[a] + 3) * 10) / 10; p.rating = ratingOf(p); p.value = valueOf(p); p.wage = wageOf(p); }
+    const as = assistantLineup(opp.squad, opp.country, '5-1');
+    opp.tactics.lineup = as.lineup; opp.tactics.libero = as.libero;
+  }
+  return opp;
+}
+function setupContinental(state, comp) {
+  if (!comp) {
+    state.continental = { season: state.season, comp: null, alive: false, champion: null, stageIndex: 0, group: [], groupTeams: [], opponentTeam: null, opponentInfo: null, home: true, nextKickoff: null, history: [], pointsEarned: 0, eliminatedStage: null };
+    return state.continental;
+  }
+  const groupTeams = [drawContinentalOpponent(state, comp), drawContinentalOpponent(state, comp), drawContinentalOpponent(state, comp)];
+  const group = [
+    { name: state.club.name, country: state.club.country, me: true, pts: 0, w: 0, l: 0, setsW: 0, setsL: 0 },
+    ...groupTeams.map(t => ({ name: t.name, country: t.country, me: false, pts: 0, w: 0, l: 0, setsW: 0, setsL: 0 })),
+  ];
+  state.continental = {
+    season: state.season, comp, alive: true, champion: null, stageIndex: 0,
+    group, groupTeams, opponentTeam: groupTeams[0],
+    opponentInfo: { name: groupTeams[0].name, country: groupTeams[0].country, division: groupTeams[0].division, level: botLevel(groupTeams[0]) },
+    home: true, nextKickoff: kickoffForMd(state, CONT_ROUNDS[0].md, CONT_HOUR),
+    history: [], pointsEarned: 0, eliminatedStage: null,
+  };
+  addNews(state, `Qualification continentale : ${state.club.name} disputera ${comp === 'continental1' ? 'la Ligue continentale (élite)' : 'la Coupe continentale'} cette saison (matchs à 16h00 UTC).`);
+  return state.continental;
+}
+function contPoints(state, raw) {
+  const factor = state.continental.comp === 'continental1' ? 1.5 : 1;
+  state.continental.pointsEarned = Math.round(((state.continental.pointsEarned || 0) + raw * factor) * 100) / 100;
+}
+function updateGroupTable(cont, nameA, nameB, setsWonA, setsWonB) {
+  const a = cont.group.find(g => g.name === nameA), b = cont.group.find(g => g.name === nameB);
+  if (!a || !b) return;
+  a.pts += leaguePoints([setsWonA, setsWonB]); b.pts += leaguePoints([setsWonB, setsWonA]);
+  a.setsW += setsWonA; a.setsL += setsWonB; b.setsW += setsWonB; b.setsL += setsWonA;
+  if (setsWonA > setsWonB) { a.w++; b.l++; } else { b.w++; a.l++; }
+}
+function sortedGroup(cont) {
+  return cont.group.slice().sort((x, y) => y.pts - x.pts || (y.setsW - y.setsL) - (x.setsW - x.setsL));
+}
+
+/* ---------------- Intersaison / barrages ---------------- */
+function pendingUserMatches(state) {
+  const out = [];
+  if (state.phase === 'league' && state.matchday <= 18) out.push({ type: 'league', date: state.nextKickoff });
+  if (state.cup && state.cup.alive && state.cup.opponentTeam) out.push({ type: 'cup', date: state.cup.nextKickoff });
+  if (state.continental && state.continental.alive && state.continental.opponentTeam) out.push({ type: state.continental.comp, date: state.continental.nextKickoff });
+  if (state.playoff && state.playoff.pending) out.push({ type: 'playoff', date: state.playoff.nextKickoff });
+  return out.sort((a, b) => new Date(a.date) - new Date(b.date));
+}
+function maybeFinishSeason(state) {
+  if (state.phase !== 'intersaison' || state._forcingSeasonEnd) return false;
+  const pending = pendingUserMatches(state).filter(m => m.type !== 'league');
+  if (pending.length) return false;
+  endSeason(state);
+  return true;
+}
+function beginIntersaison(state) {
+  const table = standingsOf(state);
+  const myPos = table.find(t => t.me).pos;
+  const country = countryByCode(state.club.country);
+  state.phase = 'intersaison';
+  state.seasonOutcome = { pos: myPos, division: state.club.division, table: table.map(t => ({ name: t.name, pts: t.pts, pos: t.pos, me: t.me })) };
+  state.playoff = { pending: false, kind: null, opponentTeam: null, opponentInfo: null, home: true, nextKickoff: null, result: null };
+  if (myPos === 2 && state.club.division > 1) {
+    const opp = makeBotTeam(country, state.club.division - 1, new Set([state.club.name, ...state.teams.map(t => t.name)]));
+    state.playoff = { pending: true, kind: 'promotion', opponentTeam: opp, opponentInfo: { name: opp.name, country: opp.country, division: opp.division, level: botLevel(opp) }, home: false, nextKickoff: kickoffForMd(state, 20, PLAYOFF_HOUR), result: null };
+    addNews(state, `2e place : barrage de montée contre ${opp.name} (Division ${opp.division}) le jour 20 à 13h00 UTC !`);
+  } else if (myPos === 7 && state.club.division < country.divisions) {
+    const opp = makeBotTeam(country, state.club.division + 1, new Set([state.club.name, ...state.teams.map(t => t.name)]));
+    state.playoff = { pending: true, kind: 'maintien', opponentTeam: opp, opponentInfo: { name: opp.name, country: opp.country, division: opp.division, level: botLevel(opp) }, home: true, nextKickoff: kickoffForMd(state, 20, PLAYOFF_HOUR), result: null };
+    addNews(state, `7e place : barrage de maintien contre ${opp.name} (Division ${opp.division}) le jour 20 à 13h00 UTC.`);
+  }
+  const pending = pendingUserMatches(state).filter(m => m.type !== 'league');
+  if (pending.length) {
+    addJournal(state, 'season', `Intersaison : il reste ${pending.map(m => m.type).join(', ')} à jouer avant la nouvelle saison.`);
+  } else endSeason(state);
+}
+
+
 /* ---------------- Vue publique de l'état ---------------- */
 function matchView(state, match) {
   if (!match) return null;
@@ -801,7 +1999,8 @@ function matchView(state, match) {
     return { home: state.teams[om.home].name, away: state.teams[om.away].name, score: cur, sets, setsWon: sw };
   });
   return {
-    id: match.id, type: match.type,
+    id: match.id, type: match.type, compLabel: match.compLabel || match.type,
+    opponentInfo: match.opponentInfo || null,
     home: teamView(match.sides[0].team), away: teamView(match.sides[1].team),
     sets: match.sets, setIndex: match.setIndex, score: match.score, setsWon: match.setsWon,
     serving: match.serving === 0 ? 'home' : 'away',
@@ -814,6 +2013,7 @@ function matchView(state, match) {
   };
 }
 function publicState(state) {
+  migrate(state);
   const user = state.teams[0];
   const calendar = state.fixtures.map((round, i) => {
     const fx = round.find(m => m.home === 0 || m.away === 0);
@@ -821,7 +2021,7 @@ function publicState(state) {
     const myRes = res ? res.find(r => r.home === 0 || r.away === 0) : null;
     return {
       md: i + 1,
-      date: new Date(new Date(state.nextKickoff).getTime() + (i + 1 - state.matchday) * 24 * 3600 * 1000).toISOString(),
+      date: kickoffForMd(state, i + 1, LEAGUE_HOUR),
       home: state.teams[fx.home].name, away: state.teams[fx.away].name,
       score: myRes ? myRes.sets.map(s => s.join('-')).join(' ') : null,
     };
@@ -838,12 +2038,29 @@ function publicState(state) {
     }
   }
   allPlayers.sort((a, b) => b.pts - a.pts);
+  /* Effectif cloné + coût du prochain point par attribut + renouvellement */
+  const squad = user.squad.map(p => ({
+    ...p,
+    nextCosts: Object.fromEntries(ATTRS.map(a => [a, statPointCost(p, a)])),
+    renewalCost2Seasons: renewalCost(p, 2),
+  }));
+  const cup = state.cup, cont = state.continental;
+  const upcomingEvents = pendingUserMatches(state).map(m => ({
+    type: m.type, date: m.date,
+    label: m.type === 'league' ? `Championnat — journée ${state.matchday} (19h00 UTC)`
+      : m.type === 'cup' ? `Coupe nationale — ${CUP_ROUNDS[cup.roundIndex].name} vs ${cup.opponentInfo.name} (13h00 UTC)`
+      : m.type === 'playoff' ? `${state.playoff.kind === 'promotion' ? 'Barrage de montée' : 'Barrage de maintien'} vs ${state.playoff.opponentInfo.name} (13h00 UTC)`
+      : `${m.type === 'continental1' ? 'Ligue continentale' : 'Coupe continentale'} — ${CONT_ROUNDS[cont.stageIndex].label} vs ${cont.opponentInfo.name} (16h00 UTC)`,
+    due: new Date() >= new Date(m.date),
+  }));
   return {
+    version: state.version,
     club: state.club, budget: state.budget, credits: state.credits,
-    season: state.season, matchday: state.matchday, nextKickoff: state.nextKickoff,
-    leagueDue: state.matchday <= 18 && new Date() >= new Date(state.nextKickoff),
-    squad: user.squad, tactics: user.tactics,
-    standings: standingsOf(state), calendar,
+    season: state.season, matchday: state.matchday, phase: state.phase,
+    seasonStart: state.seasonStart, nextKickoff: state.nextKickoff,
+    leagueDue: state.phase === 'league' && state.matchday <= 18 && new Date() >= new Date(state.nextKickoff),
+    squad, tactics: user.tactics,
+    standings: standingsOf(state), calendar, upcomingEvents,
     stats: {
       players: allPlayers.slice(0, 30),
       teams: state.teams.map(t => ({
@@ -858,13 +2075,73 @@ function publicState(state) {
     news: state.news,
     liveMatch: state.liveMatch && !state.liveMatch.done ? matchView(state, state.liveMatch) : null,
     wages: user.squad.reduce((a, p) => a + p.wage, 0),
+    /* --- Nouveautés v2 --- */
+    stadium: { ...state.stadium, upgradeCost: stadiumUpgradeCost(state), nextCapacity: state.stadium.level < STADIUM_LEVELS.length ? STADIUM_LEVELS[state.stadium.level] : null, ticketPrice: TICKET_PRICE[state.club.division] },
+    finance: { history: state.finance.history.slice(-20), debtLevel: state.finance.debtLevel, pointsPenalty: state.finance.pointsPenalty || 0, bankruptcyPending: state.bankruptcyPending },
+    cup: {
+      season: cup.season, roundIndex: cup.roundIndex, roundName: CUP_ROUNDS[cup.roundIndex].name,
+      alive: cup.alive, champion: cup.champion, eliminatedRound: cup.eliminatedRound,
+      opponent: cup.alive ? cup.opponentInfo : null, home: cup.home, nextKickoff: cup.alive ? cup.nextKickoff : null,
+      due: cup.alive && new Date() >= new Date(cup.nextKickoff),
+      history: cup.history, otherResults: cup.otherResults,
+      schedule: CUP_ROUNDS.map(r => ({ md: r.md, name: r.name, date: kickoffForMd(state, r.md, CUP_HOUR) })),
+    },
+    continental: {
+      season: cont.season, comp: cont.comp, alive: cont.alive, champion: cont.champion,
+      stageIndex: cont.stageIndex, stageLabel: cont.comp ? CONT_ROUNDS[cont.stageIndex].label : null,
+      opponent: cont.alive ? cont.opponentInfo : null, home: cont.home,
+      nextKickoff: cont.alive ? cont.nextKickoff : null,
+      due: cont.alive && new Date() >= new Date(cont.nextKickoff),
+      group: cont.group ? sortedGroup(cont) : [], history: cont.history,
+      pointsEarned: cont.pointsEarned, eliminatedStage: cont.eliminatedStage,
+      schedule: CONT_ROUNDS.map(r => ({ md: r.md, label: r.label, date: kickoffForMd(state, r.md, CONT_HOUR) })),
+    },
+    coefficients: { continent: state.coefficients.continent, table: coefficientTable(state), champions: state.continentalChampions },
+    playoff: {
+      pending: state.playoff.pending, kind: state.playoff.kind,
+      opponent: state.playoff.pending ? state.playoff.opponentInfo : null,
+      home: state.playoff.home, nextKickoff: state.playoff.nextKickoff,
+      due: state.playoff.pending && new Date() >= new Date(state.playoff.nextKickoff),
+      result: state.playoff.result,
+    },
+    seasonOutcome: state.seasonOutcome || null,
+    rivalries: Object.values(state.rivalries).sort((a, b) => b.intensity - a.intensity).slice(0, 10),
+    trophies: state.trophies, records: state.records, manager: state.manager,
+    academy: { level: state.academy.level, youths: state.academy.youths, upgradeCost: state.academy.level >= 5 ? null : 15000 * state.academy.level },
+    objectives: state.objectives, loginStreak: state.loginStreak, dailyCredits: DAILY_CREDITS,
+    journal: state.journal.slice(-50),
+    absenceSummary: state.absenceSummary || null,
+    statShop: {
+      capPerSeason: state.boughtPoints.cap, boughtThisSeason: state.boughtPoints.count,
+      remainingCap: state.boughtPoints.cap - state.boughtPoints.count,
+      costFormula: 'round(2 * 1.09^(valeur-40)) crédits par point',
+    },
+    /* Monde en ligne (serveur uniquement) : mode, replays, humains de la poule.
+       Absent en partie locale solo : l'UI affiche alors le mode local. */
+    online: state.online || null,
   };
 }
 
+
 window.VPGame = {
-  COUNTRIES, createGame, ensureDaily, publicState, matchView, startMatch, advanceMatch, skipMatch,
+  COUNTRIES, ATTRS, CUP_ROUNDS, CONT_ROUNDS, SCHEMA_VERSION, STAT_CAP_PER_SEASON, GROUPS, DIV_BASE,
+  createGame, ensureDaily, migrate, publicState, matchView, startMatch, advanceMatch, skipMatch,
   matchTactics, applyTactics, assistantLineup, train, browseLeague, simulateInstant, setRng,
-  foreignersOnCourt, standingsOf, _internals: { makePlayer, makeSquad, ratingOf, f },
+  foreignersOnCourt, standingsOf, finalizeMatch, endSeason,
+  /* v2 : vie de club, économie, stats achetables, enchères, sponsor */
+  renewContract, renewalCost, promoteYouth, generateYouths, upgradeAcademy,
+  upgradeStadium, stadiumUpgradeCost, gateIncome, checkDeficit, acceptSponsor,
+  statPointCost, buyStatPoint, placeBid, sellPlayer,
+  /* v2 : compétitions, coefficients, rétention */
+  coefficientTable, computeQualification, pendingUserMatches, markSeen,
+  botLevel, adaptBotTactics, kickoffForMd,
+  _internals: { makePlayer, makeSquad, ratingOf, f, eff, placesForRank, updateCoefficients, simulateCountrySeason, beginIntersaison, lockerEvent, evolveBotTeam,
+    /* serveur monde en ligne : mêmes briques que le solo, aucune divergence */
+    makeBotTeam, makeFixtures, defaultTactics, emptyMatchStats, botClubName, randomColor,
+    addFinance, addJournal, addNews, leaguePoints, addReportToSeason, applyMoraleAfterMatch,
+    recordRivalry, progressObjective, drawCupOpponent, drawContinentalOpponent,
+    setupCup, setupContinental, initCoefficients, rankCoefficients, contPoints,
+    updateGroupTable, sortedGroup, sanitizePlan, countryByCode, valueOf, wageOf, fillSquad, simulateOtherCupResults }, 
 };
 
 })();

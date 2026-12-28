@@ -95,7 +95,7 @@ ul.news{list-style:none} ul.news li{padding:var(--s8) 0;border-bottom:var(--s1) 
 .bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(13,18,32,.96);backdrop-filter:blur(8px);
   border-top:var(--s1) solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 .bottomnav button{flex:1;background:none;border:none;color:var(--muted);padding:var(--s8) var(--s2) var(--s13);
-  font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;display:flex;flex-direction:column;align-items:center;gap:var(--s3)}
+  font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;display:flex;flex-direction:column;align-items:center;gap:var(--s3)}
 .bottomnav button svg{width:22px;height:22px}
 .bottomnav button.on{color:var(--gold2)}
 .bottomnav button .dot{position:absolute}
@@ -188,3 +188,60 @@ ul.news{list-style:none} ul.news li{padding:var(--s8) 0;border-bottom:var(--s1) 
   width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;padding:var(--s21)}
 @media(min-width:640px){.overlay{align-items:center}.sheet{border-radius:var(--s21)}}
 .loading{text-align:center;color:var(--muted);padding:var(--s55) 0;text-transform:uppercase;letter-spacing:.1em;font-size:13px}
+
+/* ---------- accueil : rendez-vous & objectifs ---------- */
+.eventrow{display:flex;align-items:center;gap:var(--s13);padding:var(--s8) 0;border-bottom:var(--s1) solid #222c49}
+.eventrow:last-child{border-bottom:none}
+.eventcd{font-size:20px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.objrow{padding:var(--s8) 0;border-bottom:var(--s1) solid #222c49}
+.objrow:last-child{border-bottom:none}
+.objhead{display:flex;justify-content:space-between;gap:var(--s13);font-weight:600;font-size:14px}
+.objbar{height:8px;background:var(--bg2);border-radius:999px;overflow:hidden;margin:var(--s5) 0}
+.objbar span{display:block;height:100%;background:linear-gradient(90deg,#7a6414,var(--gold2));border-radius:999px;transition:width .4s}
+.objrow.done .objhead{color:var(--green)}
+.attr.withbuy{grid-template-columns:104px 1fr 40px auto}
+.attr .buyattr{padding:var(--s3) var(--s8);font-size:12px;white-space:nowrap}
+
+/* ---------- onboarding / tutoriel ---------- */
+.tut-progress{display:flex;gap:var(--s5);justify-content:center;margin-bottom:var(--s8)}
+.tut-progress span{width:34px;height:5px;border-radius:999px;background:var(--line)}
+.tut-progress span.on{background:var(--gold)}
+.cc-progress{margin-top:var(--s13)}
+#tutorialOverlay{position:fixed;left:0;right:0;bottom:calc(var(--nav) + var(--s13));z-index:55;
+  display:flex;justify-content:center;padding:0 var(--s13);pointer-events:none}
+.tut-card{pointer-events:auto;background:linear-gradient(180deg,var(--surface2),var(--surface));
+  border:var(--s2) solid var(--gold);border-radius:var(--s13);padding:var(--s21);
+  width:100%;max-width:560px;box-shadow:0 var(--s13) var(--s34) rgba(0,0,0,.55)}
+.tut-card h3{color:var(--gold2);font-size:17px;margin-bottom:var(--s8)}
+.tut-card p{color:var(--text);font-size:14px;line-height:1.5;margin-bottom:var(--s13)}
+.tut-btns{display:flex;gap:var(--s8);margin-top:var(--s13)}
+.tut-btns .btn{flex:1}
+.tut-highlight{outline:var(--s3) solid var(--gold);outline-offset:var(--s3);border-radius:var(--s8)}
+.tut-hint{border-color:var(--gold)}
+
+/* ---------- terrain visuel en direct ---------- */
+.court-card{padding:var(--s13)}
+#liveCourt{display:block;width:100%;max-width:440px;height:auto;margin:0 auto}
+#liveCourt .court-floor{fill:#1d2a4a;stroke:#3c4c78;stroke-width:2}
+#liveCourt .court-line{stroke:rgba(255,255,255,.35);stroke-width:2}
+#liveCourt .court-net{fill:rgba(238,241,248,.85)}
+#liveCourt .court-team{fill:var(--muted);font-size:13px;font-weight:800;text-anchor:middle;
+  text-transform:uppercase;letter-spacing:.08em}
+#liveCourt .court-player{transition:transform .45s ease}
+#liveCourt .court-player .halo{fill:none;stroke:transparent;stroke-width:3}
+#liveCourt .court-player.actor .halo{stroke:var(--gold2)}
+#liveCourt .court-player.serving .body{stroke-dasharray:5 4}
+#liveCourt .pnum{font-size:15px;font-weight:800;text-anchor:middle}
+#liveCourt .pname{fill:#eef1f8;font-size:11.5px;font-weight:700;text-anchor:middle;
+  paint-order:stroke;stroke:rgba(13,18,32,.85);stroke-width:3.5px}
+#liveCourt .ppos{fill:var(--gold2);font-size:10px;font-weight:800;text-anchor:middle;
+  paint-order:stroke;stroke:rgba(13,18,32,.85);stroke-width:3px}
+#liveCourt.fast .pname,#liveCourt.fast .ppos{display:none}
+#courtBall{transition:transform .5s ease;will-change:transform}
+#courtBall .ball-body{fill:#f5f0dc;stroke:var(--gold);stroke-width:2}
+#courtBall .ball-seam{fill:none;stroke:var(--gold);stroke-width:1.6}
+@media(prefers-reduced-motion:reduce){
+  #liveCourt .court-player,#courtBall,.objbar span{transition:none}
+  #toast{transition:none}
+}
+#liveCourt.reduced .court-player,#liveCourt.reduced #courtBall{transition:none}

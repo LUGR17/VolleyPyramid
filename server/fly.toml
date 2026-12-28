@@ -1,0 +1,39 @@
+# Volley Pyramid — monde en ligne permanent.
+# Machine minimale, auto-stop/auto-start : quand la machine dort, les
+# matchs officiels (coupe 13h, continental 16h, ligue 19h UTC) sont
+# simulés en rattrapage au premier réveil/connexion, résultat garanti.
+# Pour une simulation strictement à l'heure dite sans visiteur, passer
+# min_machines_running = 1 (machine allumée en permanence, coût supérieur).
+app = "volley-pyramid"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "8080"
+  DB_PATH = "/data/volley.db"
+  # VP_SEASON_START = "2027-01-04"  # optionnel, création du monde uniquement (jour 1)
+
+[mounts]
+  source = "volley_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

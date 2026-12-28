@@ -2,7 +2,8 @@
   "dependencies": {
     "@capacitor/android": "^9.2.1",
     "@capacitor/core": "^9.2.1",
-    "@capacitor/ios": "^9.2.1"
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1"
   },
   "description": "Volley Pyramid — application mobile de management de volley (solo contre bots, hors ligne)",
   "devDependencies": {

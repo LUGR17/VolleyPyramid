@@ -1,41 +1,70 @@
 # Volley Pyramid — application mobile
 
-Jeu de management de volley **solo contre bots, 100 % hors ligne** : aucun compte,
-aucun serveur, la partie est sauvegardée sur l'appareil (localStorage de la WebView).
+Jeu de management de volley, **deux modes clairement séparés** (badge de mode
+affiché en permanence, source de vérité indiquée dans Club > Compte) :
+
+- **Local** : solo contre bots, 100 % hors ligne, aucun compte, partie
+  sauvegardée sur l'appareil (localStorage de la WebView).
+- **En ligne** : compte pseudo + mot de passe, monde permanent partagé avec
+  les autres managers sur le serveur `../volley-pyramid-web/` (mêmes
+  endpoints `/api/*`, jeton Bearer), matchs officiels simulés par le serveur
+  à heure fixe UTC (coupe 13h, continental 16h, ligue 19h) et revus en
+  replay, partie retrouvée sur tous les appareils. Migration de la partie
+  locale vers le compte proposée explicitement (bornée côté serveur, copie
+  locale conservée). Serveur injoignable avec un compte existant : écran
+  hors ligne dédié, jamais de bascule silencieuse sur la partie locale.
+  Le serveur est prêt mais **non déployé** (blocage limite d'essai Fly.io,
+  voir le README du serveur) : l'URL se règle dans Club > Compte, ou via
+  `window.VP_SERVER_URL` dans la coquille native avant publication.
+
 Capacitor 9, Android (min API 26, cible 37) et iOS (min 16).
 App ID **provisoire** : `fr.volleypyramid.app` — à valider avant toute publication store.
 
 ## Contenu du jeu
 
 195 pays (continent → pays, 3 à 5 divisions, poules de 10 : 1/3/9/27/81),
-départ en bas de la pyramide, saison aller-retour de 18 journées, points 3/2/1,
-montée/descente, création de club (2 couleurs RGB libres + 6 styles de maillot
-affichés partout), noms de clubs bots diversifiés, effectif de 14 joueurs,
-12 attributs **sans maximum**, fiches joueurs avec visage et nationalité,
-comparaison de deux joueurs, feuille de match drag & drop, systèmes 5-1/6-2,
-plans K1/K2, assistant automatique, quota de 3 étrangers maximum parmi les 7
-sur le terrain (libéro inclus, bloqué aussi en changements), pas de fatigue.
+départ en bas de la pyramide, saison de 21 jours aller-retour 18 journées,
+points 3/2/1, montée/descente et barrages, coupe nationale 13h UTC,
+compétitions continentales 16h UTC et coefficients pays, création de club
+(2 couleurs RGB libres + 6 styles de maillot affichés partout), noms de
+clubs bots diversifiés, effectif de 14 joueurs, 12 attributs **sans
+maximum** (points achetables en crédits, plafond par saison), fiches
+joueurs avec visage et nationalité, comparaison de deux joueurs, feuille de
+match drag & drop, systèmes 5-1/6-2, plans K1/K2, assistant automatique,
+quota de 3 étrangers maximum parmi les 7 sur le terrain (libéro inclus,
+bloqué aussi en changements), pas de fatigue.
 Matchs simulés action par action selon les statistiques de chaque joueur
 (réceptions réparties entre les deux R4 et le libéro, passes de secours),
-bouton Tactique en direct, avance rapide, passer le match, bilans par équipe
-et par joueur, match de ligue quotidien à 19h UTC avec rattrapage,
-amical à toute heure, enchères de transferts avec bots rationnels (pas de
-joueurs libres), entraînement quotidien, finances, crédits gratuits, FR/EN.
+bouton Tactique en direct (amicaux et partie locale), avance rapide, passer
+le match, bilans par équipe et par joueur, match de ligue quotidien à 19h
+UTC avec rattrapage, amical à toute heure, enchères de transferts (bots en
+local, marché partagé entre managers en ligne), entraînement quotidien,
+finances/stade/académie/contrats, objectifs et récompenses de connexion,
+résumé d'absence, rappels de match par notifications locales, FR/EN.
 Identité premium graphite/or, espacements Fibonacci, onglets en bas.
 
 ## Structure
 
 - `src/` — moteur de jeu et données pays (CommonJS, testés sous Node).
-  Source de vérité, repris du site abandonné `../volley-pyramid-web/`.
+  **Source unique du moteur** : le serveur le synchronise depuis ici
+  (`../volley-pyramid-web/scripts/sync-engine.js`, contrôle anti-divergence).
 - `www/` — bundle embarqué par Capacitor. `www/js/countries.js` et
   `www/js/game.js` sont **générés** depuis `src/` par `scripts/build-www.js`
-  (ne pas les éditer). `www/js/local-api.js` remplace le serveur : les anciens
-  appels `/api/*` sont servis localement, partie en localStorage.
-  `www/js/app.js` + `www/style.css` : interface.
-- `android/`, `ios/` — projets natifs Capacitor.
+  (ne pas les éditer). `www/js/local-api.js` sert les endpoints `/api/*`
+  localement en mode local ; `www/js/app.js` contient la couche `api()`
+  (local / en ligne Bearer / hors ligne sans divergence), l'écran compte,
+  la migration, la confidentialité et l'interface. `www/style.css` : styles.
+- `android/`, `ios/` — projets natifs Capacitor, synchronisés
+  (`npm run sync`) avec le plugin `@capacitor/local-notifications`
+  (Android : module Gradle + `capacitor.plugins.json` ; iOS : Package.swift
+  SPM + `packageClassList`). Permission Android `INTERNET` déclarée pour le
+  mode en ligne ; permissions notifications déclarées par le plugin.
 - `resources/` — icône et splash sources (pyramide dorée sur graphite),
   régénérés dans les projets natifs par `scripts/make-icons.py` (Pillow).
-- `test/` — tests moteur, couche locale et parcours complet du bundle (jsdom).
+- `test/` — tests moteur, couche locale et parcours complet du bundle
+  (jsdom). Le test app contre vrai serveur vit dans
+  `../volley-pyramid-web/test/app-online.test.js` (pour garder la CI de
+  l'app autonome).
 
 ## Commandes
 
@@ -48,20 +77,29 @@ npm run android:debug # APK debug (requiert JDK 21 + Android SDK, ANDROID_HOME)
 
 APK debug produit dans `android/app/build/outputs/apk/debug/app-debug.apk`,
 installable directement sur un téléphone Android (autoriser les sources
-inconnues). Aucune permission demandée, pas même Internet.
+inconnues).
 
 ## CI GitHub (préparée, non poussée)
 
 `.github/workflows/mobile.yml` build l'APK debug Android et vérifie le projet
-iOS (build simulateur sans signature) à chaque push. Si le projet est poussé
-sur GitHub, ce fichier doit être créé par le propriétaire du compte si l'app
-GitHub utilisée n'a pas la permission `workflows`.
+iOS (build simulateur sans signature) à chaque push : `npm ci`, `npm test`,
+icônes, `npx cap sync android|ios`, puis Gradle/Xcode. Le plugin
+local-notifications est dans `package.json`/`package-lock.json` et les
+projets natifs synchronisés : **aucune modification du workflow n'est
+requise** pour cette phase. Si le projet est poussé sur GitHub, ce fichier
+doit être créé par le propriétaire du compte si l'app GitHub utilisée n'a
+pas la permission `workflows`.
 
 ## Limites actuelles
 
-- Solo local contre bots : pas de monde en ligne multijoueur, pas de compte,
-  la partie vit sur l'appareil (désinstaller = perdre la partie).
-- Pas de notifications push, pas d'achats intégrés (crédits gratuits seulement).
+- Serveur en ligne prêt mais non déployé (blocage Fly.io) : le mode en ligne
+  ne fonctionne qu'avec un serveur joignable réglé dans Club > Compte. Son
+  code est préservé dans `server/` (voir `server/README.md`) ; la CI mobile
+  build à la racine et n'est pas affectée par ce dossier.
+- Pas de mot de passe oublié (choix produit), pas d'e-mail.
+- Pas de notifications push distantes (rappels locaux uniquement), pas
+  d'achats intégrés (crédits gratuits seulement).
+- Matchs officiels en ligne en replay (résultat figé au coup d'envoi).
 - Journal de match en français même en interface EN.
 - iOS : projet prêt, mais build/publication exigent un Mac ou la CI et un
   compte Apple Developer (99 USD/an). Google Play : 25 USD une fois,
@@ -69,8 +107,10 @@ GitHub utilisée n'a pas la permission `workflows`.
 
 ## Prochaines étapes stores
 
-1. Valider l'App ID définitif et vérifier marque/domaine « Volley Pyramid ».
-2. Tester l'APK debug sur téléphone réel, corriger les retours.
+1. Déployer le serveur dès déblocage Fly.io, embarquer son URL
+   (`window.VP_SERVER_URL`), tester le mode en ligne sur téléphone réel.
+2. Valider l'App ID définitif et vérifier marque/domaine « Volley Pyramid ».
 3. Comptes Google Play / Apple, fiche store FR/EN, captures, politique de
-   confidentialité (simple : aucune donnée ne quitte l'appareil).
+   confidentialité hébergée (`/privacy.html` du serveur, texte aussi dans
+   l'app Club > Compte ; contact à compléter avant publication).
 4. Build release signé (AAB Android, archive iOS), test fermé, publication.

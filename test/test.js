@@ -93,3 +93,5 @@ game.train(state, 'attack');
 assert.ok(state.teams[0].squad[0].attrs.attPow > before);
 console.log('entraînement OK');
 console.log('TOUS LES TESTS PASSENT');
+
+require('./engine.test.js');
