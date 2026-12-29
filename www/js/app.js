@@ -176,7 +176,7 @@ fr:{
   sector_block:"Bloc", sector_defense:"Défense", sector_physical:"Physique", sector_mental:"Mental",
   effTraining:"Entraînement ×{v}", effScout:"Potentiel estimé à ±{v}", effPreparer:"+{v} aux attributs du secteur en match, entraînement du secteur ×{w}",
   effAnalyst:"Analyse niveau {v} : {w}", hireConfirm:"Recruter {name} ({role}, niveau {level}) ? Prime : {fee}. Il remplacera le titulaire actuel.",
-  filters:"Filtres", filterPos:"Poste", filterNat:"Nationalité", all:"Tous", minAge:"Âge min", maxAge:"Âge max",
+  alertsWord:"alertes", filters:"Filtres", filterPos:"Poste", filterNat:"Nationalité", all:"Tous", minAge:"Âge min", maxAge:"Âge max",
   minPrice:"Prix min (€)", maxPrice:"Prix max (€)", keyAttr:"Attribut clé", minKeyAttr:"Valeur min",
   sortBy:"Trier par", sort_endsAt:"Fin d'enchère", sort_priceAsc:"Prix croissant", sort_priceDesc:"Prix décroissant",
   sort_rating:"Note", sort_age:"Âge", sort_keyAttr:"Attribut clé", search:"Recherche", watchingOnly:"Surveillés seulement",
@@ -383,7 +383,7 @@ en:{
   sector_block:"Block", sector_defense:"Defense", sector_physical:"Physical", sector_mental:"Mental",
   effTraining:"Training ×{v}", effScout:"Potential estimated within ±{v}", effPreparer:"+{v} to sector attributes in matches, sector training ×{w}",
   effAnalyst:"Analysis level {v}: {w}", hireConfirm:"Hire {name} ({role}, level {level})? Fee: {fee}. He will replace the current holder.",
-  filters:"Filters", filterPos:"Position", filterNat:"Nationality", all:"All", minAge:"Min age", maxAge:"Max age",
+  alertsWord:"alerts", filters:"Filters", filterPos:"Position", filterNat:"Nationality", all:"All", minAge:"Min age", maxAge:"Max age",
   minPrice:"Min price (€)", maxPrice:"Max price (€)", keyAttr:"Key attribute", minKeyAttr:"Min value",
   sortBy:"Sort by", sort_endsAt:"Auction end", sort_priceAsc:"Price ascending", sort_priceDesc:"Price descending",
   sort_rating:"Rating", sort_age:"Age", sort_keyAttr:"Key attribute", search:"Search", watchingOnly:"Watched only",
@@ -612,7 +612,7 @@ function jerseySVG(color1, color2, style, size){
   else if (s === 4) inner = `<rect x="0" y="0" width="50" height="100" fill="${c1}"/><rect x="50" y="0" width="50" height="100" fill="${c2}"/>`;
   else inner = `<rect x="0" y="0" width="100" height="100" fill="${c1}"/><polygon points="24,26 50,58 76,26 76,44 50,76 24,44" fill="${c2}"/>`;
   const w = size || 40;
-  return `<svg width="${w}" height="${w}" viewBox="0 0 100 100" role="img" aria-hidden="true"><defs><clipPath id="${id}"><path d="${body}"/></clipPath></defs><g clip-path="url(#${id})">${inner}</g><path d="${body}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="2.5"/></svg>`;
+  return `<svg width="${w}" height="${w}" viewBox="0 0 100 100" role="img" aria-hidden="true"><defs><clipPath id="${id}"><path d="${body}"/></clipPath></defs><g clip-path="url(#${id})">${inner}</g><path d="${body}" fill="none" stroke="rgba(13,18,32,.28)" stroke-width="1.5"/></svg>`;
 }
 
 
@@ -651,9 +651,10 @@ function crestSVG(crest, size, fallbackName){
     <defs><clipPath id="${id}"><path d="${crestPath(c.shape)}"/></clipPath></defs>
     <path d="${crestPath(c.shape)}" fill="${primary}"/>
     <g clip-path="url(#${id})"><rect x="0" y="62" width="100" height="38" fill="${secondary}" opacity=".85"/>
-    ${crestSymbolSVG(c.symbol, accent)}</g>
+    <g transform="translate(9 -7) scale(.82)">${crestSymbolSVG(c.symbol, accent)}</g>
+    <rect x="20" y="75" width="60" height="19" rx="4" fill="${secondary}" stroke="${accent}" stroke-width="1.6"/>
+    <text x="50" y="89" text-anchor="middle" font-size="14" font-weight="800" letter-spacing="1" fill="${accent}">${initials}</text></g>
     <path d="${crestPath(c.shape)}" fill="none" stroke="${accent}" stroke-width="3.5"/>
-    <text x="50" y="90" text-anchor="middle" font-size="17" font-weight="800" fill="${accent}">${initials}</text>
   </svg>`;
 }
 const identityOf = (obj) => (obj && (obj.identity || (obj.crest ? {crest: obj.crest} : null))) || null;
@@ -680,7 +681,11 @@ const potentialLabel = player =>
   (player && player.potential != null ? String(player.potential) : '—');
 function formCurveSVG(player){
   const hist = ((player && player.formHistory) || []).filter(h => h.form != null);
-  if (hist.length < 2) return `<p class="muted small">${t('formCurveEmpty')}</p>`;
+  if (hist.length < 2) return `<svg class="formcurve ghost" viewBox="0 0 520 130" role="img" aria-label="${esc(t('formCurveEmpty'))}">
+    ${[25,50,75].map(v => `<line x1="26" y1="${112 - v * .94}" x2="494" y2="${112 - v * .94}" class="fc-grid"/>`).join('')}
+    <polyline points="26,82 120,64 214,74 308,48 402,58 494,40" fill="none" stroke="rgba(230,198,90,.45)" stroke-width="3" stroke-dasharray="7 7" stroke-linecap="round"/>
+    <polyline points="26,94 140,86 260,90 380,72 494,78" fill="none" stroke="rgba(74,127,201,.45)" stroke-width="2" stroke-dasharray="5 6" stroke-linecap="round"/>
+  </svg><p class="muted small">${t('formCurveEmpty')}</p>`;
   const W = 520, H = 130, pad = 26;
   const xs = i => pad + i * (W - 2 * pad) / (hist.length - 1);
   const ys = v => H - 18 - (Math.max(0, Math.min(100, v)) / 100) * (H - 36);
@@ -695,7 +700,7 @@ function formCurveSVG(player){
 }
 
 /* ================= SVG : visage déterministe ================= */
-function faceSVG(seed, size){
+function faceSVG(seed, size, colors){
   let h = 2166136261;
   const str = String(seed == null ? '0' : seed);
   for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -714,9 +719,14 @@ function faceSVG(seed, size){
   else if (hairStyle === 2) hairPath = `<path d="M22 58 Q18 14 50 13 Q82 14 78 58 L70 58 Q74 28 50 26 Q26 28 30 58Z" fill="${hair}"/>`;
   else hairPath = `<path d="M38 30 Q40 8 52 7 Q62 9 62 30 Q50 22 38 30Z" fill="${hair}"/>`;
   const beardPath = beard ? `<path d="M30 62 Q32 ${84 + jaw * 0.2} 50 86 Q68 ${84 + jaw * 0.2} 70 62 Q66 78 50 79 Q34 78 30 62Z" fill="${hair}" opacity=".9"/>` : '';
+  const bg1 = esc((colors && colors[0]) || '#232f4f'), bg2 = esc((colors && colors[1]) || '#141d33');
+  const fid = 'fc' + (++svgUid);
   return `<svg class="face" width="${w}" height="${w}" viewBox="0 0 100 100" role="img" aria-hidden="true">
-    <rect width="100" height="100" fill="#1d2742"/>
-    <path d="M18 100 Q22 84 50 83 Q78 84 82 100Z" fill="#2a3554"/>
+    <defs><radialGradient id="${fid}" cx=".5" cy=".34" r=".85">
+      <stop offset="0" stop-color="${bg1}"/><stop offset="1" stop-color="${bg2}"/></radialGradient></defs>
+    <rect width="100" height="100" fill="url(#${fid})"/>
+    <path d="M14 100 Q20 82 50 81 Q80 82 86 100Z" fill="${bg2}"/>
+    <path d="M14 100 Q20 82 50 81 Q80 82 86 100" fill="none" stroke="${bg1}" stroke-width="3"/>
     <rect x="43" y="72" width="14" height="14" rx="4" fill="${skin}"/>
     <ellipse cx="50" cy="50" rx="26" ry="32" fill="${skin}"/>
     <ellipse cx="24" cy="52" rx="4" ry="7" fill="${skin}"/><ellipse cx="76" cy="52" rx="4" ry="7" fill="${skin}"/>
@@ -876,7 +886,7 @@ function tutFlag(){
 function tutSetFlag(v){ try { localStorage.setItem(TUT_KEY, JSON.stringify(v)); } catch(e){} }
 function tutSteps(){
   return [
-    {tab:'home',        title:t('tutWelcomeT'), text:t('tutWelcomeD'), sel:'#homeTiles'},
+    {tab:'home',        title:t('tutWelcomeT'), text:t('tutWelcomeD'), sel:'[data-go="club"]'},
     {tab:'team', sub:'squad',    title:t('tutSquadT'),   text:t('tutSquadD'),   sel:'#view .player'},
     {tab:'team', sub:'tactics',  title:t('tutTacticsT'), text:t('tutTacticsD'), sel:'#court', action:'assistant', actionLabel:t('tutAssistant')},
     {tab:'tournaments', sub:'matches', title:t('tutMatchT'), text:t('tutMatchD'), sel:'#playFriendly', action:'friendly', actionLabel:t('tutFriendly')},
@@ -910,7 +920,7 @@ function showTutStep(){
   let ov = $('#tutorialOverlay');
   if (!ov){ ov = document.createElement('div'); ov.id = 'tutorialOverlay'; document.body.appendChild(ov); }
   ov.innerHTML = `<div class="tut-card" role="dialog" aria-label="${esc(st.title)}">
-    <div class="tut-progress">${steps.map((_, i) => `<span class="${i <= tut.step ? 'on' : ''}"></span>`).join('')}</div>
+    <div class="tut-progress">${steps.map((_, i) => `<span class="${i <= tut.step ? 'on' : ''}">${i + 1}</span>`).join('')}</div>
     <h3>${esc(st.title)}</h3>
     <p>${esc(st.text)}</p>
     ${st.action ? `<button class="btn primary block" id="tutAction">${esc(st.actionLabel)}</button>` : ''}
@@ -1012,13 +1022,17 @@ function menuArtSVG(kind){
     <linearGradient id="${id}-floor" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#233457"/><stop offset="1" stop-color="#141d33"/></linearGradient>
     <pattern id="${id}-crowd" width="34" height="17" patternUnits="userSpaceOnUse">
-      <circle cx="6" cy="6" r="3.2" fill="#8fa3cc" fill-opacity=".55"/>
-      <circle cx="20" cy="5" r="3" fill="#c9a227" fill-opacity=".5"/>
-      <circle cx="30" cy="8" r="2.8" fill="#5d6f9c" fill-opacity=".6"/>
-      <circle cx="13" cy="13" r="3" fill="#e8ecf7" fill-opacity=".4"/>
-      <circle cx="26" cy="14" r="2.6" fill="#7c8db5" fill-opacity=".5"/></pattern>
+      <circle cx="6" cy="6" r="3.2" fill="#8fa3cc" fill-opacity=".16"/>
+      <circle cx="20" cy="5" r="3" fill="#c9a227" fill-opacity=".14"/>
+      <circle cx="30" cy="8" r="2.8" fill="#5d6f9c" fill-opacity=".18"/>
+      <circle cx="13" cy="13" r="3" fill="#e8ecf7" fill-opacity=".12"/>
+      <circle cx="26" cy="14" r="2.6" fill="#7c8db5" fill-opacity=".14"/></pattern>
     <pattern id="${id}-mesh" width="26" height="26" patternUnits="userSpaceOnUse">
       <path d="M0 0H26M0 0V26" stroke="#eef1f8" stroke-opacity=".5" stroke-width="1.6"/></pattern>
+    <filter id="${id}-soft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1.15"/></filter>
+    <radialGradient id="${id}-vig" cx=".5" cy=".46" r=".78">
+      <stop offset=".55" stop-color="#0d1220" stop-opacity="0"/>
+      <stop offset="1" stop-color="#05080f" stop-opacity=".62"/></radialGradient>
     <pattern id="${id}-win" width="46" height="34" patternUnits="userSpaceOnUse">
       <rect x="5" y="5" width="34" height="22" fill="#e6c65a" fill-opacity=".16"/>
       <rect x="5" y="5" width="34" height="22" fill="none" stroke="#2a3554" stroke-width="2"/></pattern>
@@ -1048,7 +1062,7 @@ function menuArtSVG(kind){
     scene = stands(88, 120, .8) + stands(228, 104, .62) + stands(352, 84, .45)
       + [180, 520, 860, 1120].map((x, i) =>
           `<rect x="${x}" y="150" width="150" height="196" fill="${i % 2 ? '#c9a227' : '#1d2742'}" fill-opacity="${i % 2 ? .34 : .8}" stroke="#e6c65a" stroke-opacity=".4" stroke-width="3"/>`).join('')
-      + `<path d="M640 470l120 44v86c0 74-52 112-120 138-68-26-120-64-120-138v-86z" fill="#11182b" fill-opacity=".55" stroke="#c9a227" stroke-opacity=".55" stroke-width="6"/>`
+      + `<path d="M640 470l120 44v86c0 74-52 112-120 138-68-26-120-64-120-138v-86z" fill="#11182b" fill-opacity=".16" stroke="#c9a227" stroke-opacity=".55" stroke-width="6"/>`
       + ball(640, 585, 46, .8)
       + `<rect x="0" y="612" width="1280" height="108" fill="url(#${id}-win)" opacity=".8"/>`
       + lights([110, 1170], 62);
@@ -1077,7 +1091,7 @@ function menuArtSVG(kind){
            <path d="M1010 118h150v52c0 62-34 102-75 102s-75-40-75-102z"/>
            <path d="M1010 138h-52c0 58 30 92 66 100M1160 138h52c0 58-30 92-66 100" fill="none" stroke="#c9a227" stroke-width="17"/>
            <rect x="1066" y="272" width="38" height="58"/><rect x="1018" y="330" width="134" height="26" rx="6"/></g>`
-      + ball(238, 210, 86) + lights([180, 640, 1100], 58);
+      + ball(238, 210, 86, .5) + lights([180, 640, 1100], 58);
   } else if (kind === 'transfers'){
     /* Bureau du marché : baie vitrée sur la salle, bureau, contrats, flèches d'échange. */
     scene = `<rect x="90" y="70" width="1100" height="400" fill="#101a30" stroke="#2a3554" stroke-width="6"/>
@@ -1099,11 +1113,13 @@ function menuArtSVG(kind){
       + [0, 1, 2, 3].map(i =>
           `<rect x="${52 + i * 62}" y="${612 - i * 66}" width="56" height="${108 + i * 66}" fill="#c9a227" fill-opacity="${.1 + i * .09}" stroke="#e6c65a" stroke-opacity=".4" stroke-width="3"/>
            <rect x="${52 + i * 62}" y="${612 - i * 66}" width="56" height="9" fill="${i === 3 ? '#e6c65a' : '#f5f7ff'}" fill-opacity=".9"/>`).join('')
-      + ball(1052, 300, 74) + lights([150, 490, 790, 1130], 56);
+      + ball(1052, 300, 74, .32) + lights([150, 490, 790, 1130], 56);
   }
   return `<svg class="menu-art" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-    ${defs}<rect width="1280" height="720" fill="url(#${id}-sky)"/>${scene}
-    <rect width="1280" height="720" fill="url(#${id}-glow)"/></svg>`;
+    ${defs}<rect width="1280" height="720" fill="url(#${id}-sky)"/>
+    <g opacity=".86" filter="url(#${id}-soft)">${scene}</g>
+    <rect width="1280" height="720" fill="url(#${id}-glow)"/>
+    <rect width="1280" height="720" fill="url(#${id}-vig)"/></svg>`;
 }
 function backdropHTML(kind, dim){
   const k = ['home','club','team','tournaments','transfers'].includes(kind) ? kind : 'home';
@@ -1121,7 +1137,7 @@ function setShell(kind, inner, opts){
   const app = $('#app');
   app.className = opts.back ? 'has-back' : '';
   app.innerHTML = backdropHTML(kind, opts.dim) + (opts.back ? backBtnHTML() : '')
-    + `<main id="view">${inner}</main>`;
+    + `<main id="view" class="${opts.noAnim ? '' : 'view-enter'}">${inner}</main>`;
   const bb = $('#navBack');
   if (bb) bb.onclick = () => handleBack();
   syncHistory();
@@ -1438,7 +1454,7 @@ async function renderCreateClub(){
   const inContinent = countries.filter(c => c.continent === continent)
     .sort((a, b) => (lang === 'fr' ? a.fr : a.en).localeCompare(lang === 'fr' ? b.fr : b.en));
   const stepsHead = `<div class="tut-progress cc-progress">${[0,1,2].map(i =>
-    `<span class="${i <= step ? 'on' : ''}"></span>`).join('')}</div>
+    `<span class="${i <= step ? 'on' : ''}">${i + 1}</span>`).join('')}</div>
     <p class="muted small" style="text-align:center">${t('step')} ${step + 1}/3 · ${t('ccStep' + (step + 1))}</p>`;
   let body = '';
   if (step === 0){
@@ -1485,7 +1501,9 @@ async function renderCreateClub(){
     </div>`;
   }
   setShell('home', `${brandHeadHTML()}
-  <div class="card">
+  <div class="create-hero">${netAscentSVG(88)}<div class="create-brand">Net <em>Ascent</em></div>
+    <div class="muted small">${t('createClubSub')}</div></div>
+  <div class="card create-card">
     <h2>${t('createClub')}</h2>
     <p class="muted small" style="margin-bottom:var(--s13)">${t('createClubSub')}</p>
     ${stepsHead}
@@ -1586,6 +1604,42 @@ function subBadges(){
 }
 /* Menu d'un pôle : fond d'ambiance plein, grosses entrées vers ses pages.
    Retour ramène à l'accueil ; depuis une page, retour ramène ici. */
+const SUB_ICONS = {
+  finances:'<circle cx="12" cy="12" r="8"/><path d="M12 7v10M15 9.2c-.7-1-4.6-1.2-4.6 1.1 0 2.8 5.2 1.4 5.2 3.8 0 2.4-4.2 2.2-5.2.9"/>',
+  stadium:'<path d="M4 18h16M6 18v-5h12v5M4 13l8-6 8 6M10 18v-4h4v4"/>',
+  staff:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M16 5.5a3.5 3.5 0 0 1 0 6"/>',
+  identity:'<path d="M12 3l8 4v5c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7z"/><circle cx="12" cy="11" r="3"/>',
+  social:'<circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.4"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M15.5 15.4c2.4.2 4.5 1.9 4.5 4.6"/>',
+  journal:'<path d="M6 3h13v18H6zM9 8h7M9 12h7M9 16h5"/>',
+  settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+  squad:'<circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M2.5 20c0-3.4 2.5-5.4 5.5-5.4s5.5 2 5.5 5.4M15 15c2.8-.3 5.5 1.5 5.5 5"/>',
+  tactics:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14M3 12h18"/><circle cx="8" cy="9" r="1.4"/><circle cx="16" cy="15" r="1.4"/>',
+  training:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+  academy:'<path d="M12 20v-7M12 13c0-4 3-7 8-7 0 5-3 8-8 7zM12 13c0-4-3-7-8-7 0 5 3 8 8 7z"/>',
+  matches:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  league:'<path d="M5 20V9M12 20V4M19 20v-7M3 20h18"/>',
+  cups:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
+  stats:'<path d="M4 20V12M9.5 20V6M15 20v-9M20.5 20V9"/>',
+  palmares:'<circle cx="12" cy="9" r="5"/><path d="M9 13.5L7 21l5-2.6L17 21l-2-7.5"/>',
+  auctions:'<path d="M14 4l6 6M12 6l6 6-3 3-6-6zM10 12L4 18l2 2 6-6"/>',
+  watch:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  loans:'<path d="M4 8h12M12 4l4 4-4 4M20 16H8M12 12l-4 4 4 4"/>',
+};
+function subInfo(id){
+  const n = a => (a || []).length;
+  switch(id){
+    case 'finances': return fmtMoney(state.budget);
+    case 'stadium': return fmtNum((state.stadium || {}).capacity) + ' ' + t('places');
+    case 'squad': return n(state.squad) + ' ' + t('player').toLowerCase() + 's';
+    case 'academy': return n(((state.academy || {}).youths)) + ' / 3';
+    case 'league': { const p = clubPosition(); return 'D' + state.club.division + (p ? ' · ' + p + (lang === 'fr' ? 'e' : '') : ''); }
+    case 'watch': return String(n(state.watchlist));
+    case 'loans': return String(n(state.loanOffers));
+    case 'social': return String(subBadges().social || '');
+    case 'auctions': return fmtMoney(state.budget);
+    default: return '';
+  }
+}
 function viewPole(pole){
   const [, titleKey, descKey, icon] = poleMeta(pole);
   const badges = subBadges();
@@ -1613,7 +1667,9 @@ function viewPole(pole){
     </div>
     <nav class="polegrid" aria-label="${esc(t(titleKey))}">
       ${SUBS[pole].map(([id, key]) => `<button class="polebtn" data-sub="${id}">
-        <span class="pb-title">${t(key)}</span>
+        <span class="pb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SUB_ICONS[id] || ''}</svg></span>
+        <span class="pb-main"><span class="pb-title">${t(key)}</span>
+        ${subInfo(id) ? `<span class="pb-info">${esc(subInfo(id))}</span>` : ''}</span>
         ${badges[id] ? `<span class="navbadge pb-badge">${badges[id]}</span>` : ''}
         <span class="pb-arrow" aria-hidden="true">›</span>
       </button>`).join('')}
@@ -1752,6 +1808,7 @@ function bindCountdowns(){
     els.forEach(el => {
       const ms = new Date(el.dataset.countdown) - Date.now();
       el.textContent = ms > 0 ? fmtCountdown(ms) : t('dueNow');
+      el.classList.toggle('urgent', ms > 0 && ms < 3600000);
       if (ms <= 0) expired = true;
     });
     if (expired){ clearTimers(); refreshState().then(render).catch(() => {}); }
@@ -1888,8 +1945,8 @@ function playerRow(p){
   const contract = p.contractSeasons != null
     ? ` · <span class="${p.contractSeasons <= 1 ? 'red' : ''}">${t('contract')} ${p.contractSeasons} ${t('seasonWord').toLowerCase()}</span>` : '';
   return `<button class="player" data-pid="${esc(p.id)}">
-    ${faceSVG(p.faceSeed, 46)}
-    <span><span class="nm">${esc(p.name)}</span> <span class="pos ${esc(p.pos)}">${esc(p.pos)}</span>
+    ${faceSVG(p.faceSeed, 46, state.club ? [state.club.color1, state.club.color2] : null)}
+    <span class="player-main"><span class="nm">${esc(p.name)}</span> <span class="pos ${esc(p.pos)}">${esc(p.pos)}</span>
     <span class="meta" style="display:block">${esc(countryName(p.nat) || p.nat)} · ${p.age} ${t('age')} · ${p.height ? p.height + ' cm' : ''}${contract}</span>
     <span class="meta" style="display:block">${moraleBadge(p)}${p.form != null ? ' · ' + t('form') + ' ' + Math.round(p.form) : ''} · ${t('potentialEst')} ${esc(potentialLabel(p))}</span>
     <span style="display:block">${traitsHTML(p)}</span></span>
@@ -1904,6 +1961,21 @@ function viewSquad(){
 }
 function attrBars(p, other, buyable){
   const shop = state.statShop || {};
+  if (other && !buyable){
+    const cA = esc(p.color1 || (state.club && state.club.color1) || '#c9a227');
+    const cB = esc(other.color1 || '#4a7fc9');
+    return ATTRS.map(k => {
+      const v = (p.attrs || {})[k] || 0, w = (other.attrs || {})[k] || 0;
+      const pa = Math.min(100, v / 1.5), pb = Math.min(100, w / 1.5);
+      return `<div class="cmp-row">
+        <span class="cmp-val ${v > w ? 'cmp-best' : ''}">${Math.round(v)}</span>
+        <span class="cmp-bar left"><span style="width:${pa}%;background:${cA}"></span></span>
+        <span class="cmp-lab">${t('a_' + k)}</span>
+        <span class="cmp-bar right"><span style="width:${pb}%;background:${cB}"></span></span>
+        <span class="cmp-val ${w > v ? 'cmp-best' : ''}">${Math.round(w)}</span>
+      </div>`;
+    }).join('');
+  }
   return ATTRS.map(k => {
     const v = (p.attrs || {})[k] || 0;
     const pct = Math.min(100, v / 1.5); // échelle relative : 150 = barre pleine, >100 possible
@@ -1945,9 +2017,17 @@ function openPlayer(p, compareId, opts){
     <div class="kpi" style="margin:var(--s21) 0">
       <div class="box"><div class="v">${fmtMoney(p.value)}</div><div class="l">${t('value')}</div></div>
       <div class="box"><div class="v">${fmtMoney(p.wage)}</div><div class="l">${t('wage')}</div></div>
-      <div class="box"><div class="v">${p.form != null ? p.form : '—'}</div><div class="l">${t('form')}</div></div>
-      <div class="box"><div class="v">${p.morale != null ? p.morale : '—'}</div><div class="l">${t('morale')}</div></div>
+      <div class="box"><div class="v">${p.form != null ? p.form : '—'}</div><div class="l">${t('form')}</div>
+        <div class="gauge"><span style="width:${Math.max(0, Math.min(100, p.form || 0))}%"></span></div></div>
+      <div class="box"><div class="v">${p.morale != null ? p.morale : '—'}</div><div class="l">${t('morale')}</div>
+        <div class="gauge blue"><span style="width:${Math.max(0, Math.min(100, p.morale || 0))}%"></span></div></div>
     </div>
+    <h3 class="cond">${t('attrs')}${other ? ' · ' + t('vs') + ' ' + esc(other.name) : ''}</h3>
+    <p class="muted small">${tpl(t('statShopD'), {cap: (state.statShop || {}).capPerSeason || 40})}</p>
+    <p class="small" style="margin:var(--s5) 0">${t('credits')} : <strong class="gold">${fmtNum(state.credits)}</strong>
+      · ${t('statCapLeft')} : <strong>${(state.statShop || {}).remainingCap != null ? state.statShop.remainingCap : '—'}/${(state.statShop || {}).capPerSeason || 40}</strong>
+      ${p.boughtPoints ? ' · +' + p.boughtPoints + ' (' + esc(p.name.split(' ').slice(-1)[0]) + ')' : ''}</p>
+    ${attrBars(p, other, !other && !opts.readonly)}
     ${(p.traitsDetail && p.traitsDetail.length) ? `<h3 class="cond">${t('traits')}</h3>${traitsHTML(p, true)}` : ''}
     <h3 class="cond">${t('formCurve')}</h3>
     ${formCurveSVG(p)}
@@ -1958,12 +2038,6 @@ function openPlayer(p, compareId, opts){
       <button class="btn sm" id="renew1">${t('renew1')} · ${fmtMoney(Math.round((p.renewalCost2Seasons || 0) / 2))}</button>
       <button class="btn sm" id="renew2">${t('renew2')} · ${fmtMoney(p.renewalCost2Seasons)}</button>
     </div>`}
-    <h3 class="cond">${t('attrs')}${other ? ' · ' + t('vs') + ' ' + esc(other.name) : ''}</h3>
-    <p class="muted small">${tpl(t('statShopD'), {cap: (state.statShop || {}).capPerSeason || 40})}</p>
-    <p class="small" style="margin:var(--s5) 0">${t('credits')} : <strong class="gold">${fmtNum(state.credits)}</strong>
-      · ${t('statCapLeft')} : <strong>${(state.statShop || {}).remainingCap != null ? state.statShop.remainingCap : '—'}/${(state.statShop || {}).capPerSeason || 40}</strong>
-      ${p.boughtPoints ? ' · +' + p.boughtPoints + ' (' + esc(p.name.split(' ').slice(-1)[0]) + ')' : ''}</p>
-    ${attrBars(p, other, !other && !opts.readonly)}
     <h3 class="cond" style="margin-top:var(--s21)">${t('statsPlayers')}</h3>
     <div class="tablewrap"><table><tr><th>${t('st_pts')}</th><th>${t('st_aces')}</th><th>${t('st_blocks')}</th><th class="col-opt">${t('st_kills')}</th><th>${t('st_attPct')}</th><th>${t('st_recPct')}</th><th class="col-opt">${t('st_digs')}</th><th class="col-opt">${t('st_assists')}</th></tr>
     <tr><td>${st.pts || 0}</td><td>${st.aces || 0}</td><td>${st.blocks || 0}</td><td class="col-opt">${st.attKill || 0}</td><td>${attPct}%</td><td>${recPct}%</td><td class="col-opt">${st.digs || 0}</td><td class="col-opt">${st.assists || 0}</td></tr></table></div>
@@ -2029,11 +2103,11 @@ function foreignersCount(){
   return ids.map(playerById).filter(isForeign).length;
 }
 // positions terrain (vue de dessus, filet en haut de notre moitié) : P4 P3 P2 / P5 P6 P1
-const SLOT_XY = [[86,78],[62,78],[62,50],[62,22],[86,22],[86,50]];
+const SLOT_XY = [[68,74],[38,74],[38,50],[38,26],[68,26],[68,50]];
 const SLOT_LABEL = ['P1','P2','P3','P4','P5','P6'];
 function chipHTML(p, sel){
   return `<div class="chip ${sel ? 'sel' : ''} ${isForeign(p) ? 'foreign' : ''}" draggable="true" data-pid="${esc(p.id)}">
-    ${faceSVG(p.faceSeed, 34)}
+    ${faceSVG(p.faceSeed, 28, state.club ? [state.club.color1, state.club.color2] : null)}
     <div class="pn">${esc(p.name.split(' ').slice(-1)[0])}</div>
     <div class="pp">${esc(p.pos)} · ${p.rating}${isForeign(p) ? ' · ' + esc(p.nat) : ''}</div></div>`;
 }
@@ -2085,21 +2159,23 @@ function viewTactics(){
             ${p ? chipHTML(p, String(tacSel) === String(p.id)) : `<div class="empty-slot">${SLOT_LABEL[i]}</div>`}
           </div>`;
         }).join('')}
+        <div class="court-legend"><span class="legend-swatch foreign"></span>${lang === 'fr' ? 'Étranger' : 'Foreign'} (max 3)
+          <span class="legend-swatch sel"></span>${lang === 'fr' ? 'Sélectionné' : 'Selected'}</div>
       </div>
       <div class="tacticsside">
         <label class="f"><span>${t('system')}</span>
           <select id="tacSystem"><option value="5-1" ${tac.system === '5-1' ? 'selected' : ''}>5-1</option>
           <option value="6-2" ${tac.system === '6-2' ? 'selected' : ''}>6-2</option></select></label>
         <button class="btn sm block" id="assistantBtn">${t('assistant')}</button>
-        <div class="foreignbar ${fc > 3 ? 'over' : ''}">
-          <span>${t('foreigners')} : ${fc}/3</span>
-          <span class="muted small">${fc > 3 ? t('foreignersOver') : t('foreignersMax')}</span>
-        </div>
         <h3 class="cond">${t('libero')}</h3>
         <div class="slot libero-slot" data-slot="libero">
           ${lib ? chipHTML(lib, String(tacSel) === String(lib.id)) : `<div class="empty-slot">${t('libero')}</div>`}
         </div>
         <p class="muted small" style="margin-top:var(--s8)">${t('liberoNote')}</p>
+        <div class="foreignbar ${fc > 3 ? 'over' : ''}">
+          <span>${t('foreigners')} : ${fc}/3</span>
+          <span class="muted small">${fc > 3 ? t('foreignersOver') : t('foreignersMax')}</span>
+        </div>
         <h3 class="cond" style="margin-top:var(--s13)">${t('bench')}</h3>
         <div class="bench" id="bench">
           ${bench.map(p => `<button class="benchchip ${String(tacSel) === String(p.id) ? 'sel' : ''} ${isForeign(p) ? 'foreign' : ''}" draggable="true" data-pid="${esc(p.id)}">
@@ -2210,7 +2286,7 @@ async function viewLeague(){
   <div class="card">
     <h2>${t('leagueTitle')}</h2>
     <p class="muted small" style="margin-bottom:var(--s13)">${t('leagueHelp')}</p>
-    <div class="grid2">
+    <div class="leaguefilters">
       <label class="f"><span>${t('continent')}</span>
         <select id="lgContinent">${continents.map(c => `<option value="${esc(c)}" ${c === leagueSel.continent ? 'selected' : ''}>${esc(continentName(c))}</option>`).join('')}</select></label>
       <label class="f"><span>${t('country')}</span>
@@ -2358,10 +2434,10 @@ function viewHome(){
   const tile = (pole, badge) => {
     const [, titleKey, descKey, icon] = poleMeta(pole);
     return `<button class="hometile" data-go="${pole}">
-       <svg class="ht-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>
+       <span class="ht-icowrap"><svg class="ht-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg></span>
        <span class="ht-title">${t(titleKey)}</span>
        <span class="ht-desc">${t(descKey)}</span>
-       ${badge ? `<span class="navbadge ht-badge">${badge}</span>` : ''}
+       ${badge ? `<span class="navbadge ht-badge">${badge} ${t('alertsWord')}</span>` : ''}
      </button>`;
   };
   viewEl().innerHTML = `
@@ -2416,6 +2492,20 @@ function viewClub(){
     settings: viewClubSettings}[sub.club] || viewClubFinances)();
 }
 const kpiBox = (v, l) => `<div class="box"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+function budgetCurveSVG(history){
+  const pts = (history || []).filter(h => h.balance != null).slice(-24);
+  if (pts.length < 2) return '';
+  const vals = pts.map(h => h.balance);
+  const min = Math.min(...vals, 0), max = Math.max(...vals, 1);
+  const X = i => 8 + i * 504 / (pts.length - 1);
+  const Y = v => 86 - (v - min) / (max - min || 1) * 68;
+  const line = pts.map((h, i) => `${X(i).toFixed(1)},${Y(h.balance).toFixed(1)}`).join(' ');
+  return `<svg class="budgetcurve" viewBox="0 0 520 96" role="img" aria-label="${esc(t('financeHistory'))}">
+    <polygon points="8,92 ${line} 512,92" fill="rgba(201,162,39,.16)"/>
+    <polyline points="${line}" fill="none" stroke="#e6c65a" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="${X(pts.length - 1)}" cy="${Y(vals[vals.length - 1])}" r="4.5" fill="#e6c65a"/>
+  </svg>`;
+}
 function viewClubFinances(){
   const wages = state.wages != null ? state.wages : (state.squad || []).reduce((sum, x) => sum + (x.wage || 0), 0);
   const wb = state.wagesBreakdown || {};
@@ -2423,18 +2513,26 @@ function viewClubFinances(){
   viewEl().innerHTML = `
   <div class="card"><h2>${esc(state.club.name)}</h2>
     <div class="kpi">
-      ${kpiBox(fmtMoney(state.budget), t('budget'))}
+      ${kpiBox(fmtMoney(state.budget) + (fin.history && fin.history.length
+        ? `<span class="kpi-var ${fin.history[fin.history.length - 1].amount >= 0 ? 'green' : 'red'}">${fin.history[fin.history.length - 1].amount >= 0 ? '+' : ''}${fmtMoney(fin.history[fin.history.length - 1].amount)}</span>` : ''), t('budget'))}
       ${kpiBox(fmtNum(state.credits), t('credits'))}
       ${kpiBox(fmtMoney(wages), t('wages'))}
       ${kpiBox('D' + state.club.division, t('division') + ' · ' + t('group') + ' ' + state.club.group)}
     </div>
-    <p class="muted small" style="margin-top:var(--s8)">${t('wages')} : ${t('tabSquad')} ${fmtMoney(wb.players)} · ${t('staffTitle')} ${fmtMoney(wb.staff)}${wb.loanAdjustment ? ' · ' + t('subLoans') + ' ' + fmtMoney(wb.loanAdjustment) : ''}</p>
+    ${budgetCurveSVG(fin.history)}
     <h3>${t('wages')}</h3>
-    <table>${[...(state.squad || [])].sort((a, b) => (b.wage || 0) - (a.wage || 0)).map(x =>
-      `<tr><td style="text-align:left">${esc(x.name)} <span class="muted">${esc(x.pos)}</span></td>
-       <td>${x.contractSeasons != null ? x.contractSeasons + ' ' + t('seasonWord').toLowerCase() : ''}</td>
-       <td>${fmtMoney(x.wage)}</td></tr>`).join('')}
-    </table></div>
+    <div class="wagebreak">
+      ${[[t('tabSquad'), wb.players], [t('staffTitle'), wb.staff], ...(wb.loanAdjustment ? [[t('subLoans'), wb.loanAdjustment]] : [])]
+        .map(([lab, val]) => `<div class="wagebar-row"><span>${lab}</span>
+          <span class="wagebar"><span style="width:${wages ? Math.min(100, Math.abs(val || 0) / wages * 100) : 0}%"></span></span>
+          <strong>${fmtMoney(val)}</strong></div>`).join('')}
+    </div>
+    <div class="wagegrid">${[...(state.squad || [])].sort((a, b) => (b.wage || 0) - (a.wage || 0)).map(x => {
+      const top = Math.max(1, ...(state.squad || []).map(y => y.wage || 0));
+      return `<div class="wagebar-row"><span>${esc(x.name.split(' ').slice(-1)[0])} <span class="muted">${esc(x.pos)}</span></span>
+       <span class="wagebar"><span style="width:${Math.min(100, (x.wage || 0) / top * 100)}%"></span></span>
+       <strong>${fmtMoney(x.wage)}</strong></div>`; }).join('')}
+    </div></div>
   <div class="card" id="financeCard"><h2>${t('finances')}</h2>
     <p>${t('debtLevel')} : <strong class="${fin.debtLevel ? 'red' : 'green'}">${fin.debtLevel || 0} — ${t('debt' + (fin.debtLevel || 0))}</strong></p>
     ${fin.pointsPenalty ? `<p class="red small">${t('pointsPenalty')} : -${fin.pointsPenalty}</p>` : ''}
@@ -2469,19 +2567,27 @@ function stadiumSVG(stadium){
   const byKey = k => stands.find(x => x.key === k) || {name: (stadium.stands || {})[k] || k, fill: 0, attendance: 0, capacity: 0};
   const fillColor = f => `rgba(201,162,39,${0.12 + Math.min(1, (f || 0) / 100) * 0.75})`;
   const standRect = (k, x, y, w, h) => { const st = byKey(k);
-    return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${fillColor(st.fill)}" stroke="#3c4c78"/>
-      <text x="${x + w / 2}" y="${y + h / 2 - 4}" class="stad-name">${esc(st.name)}</text>
+    const f = Math.max(0, Math.min(1, (st.fill || 0) / 100));
+    const horiz = w > h;
+    const fw = horiz ? w * f : w, fh = horiz ? h : h * f;
+    const fx = x, fy = horiz ? y : y + h - fh;
+    return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#141d33" stroke="#3c4c78"/>
+      <rect x="${fx}" y="${fy}" width="${fw}" height="${fh}" rx="8" fill="${fillColor(st.fill)}"/>
+      <text x="${x + w / 2}" y="${y + h / 2 - 4}" class="stad-name" textLength="${Math.min(w - 14, Math.max(40, String(st.name || '').length * 8.4))}" lengthAdjust="spacingAndGlyphs">${esc(st.name)}</text>
       <text x="${x + w / 2}" y="${y + h / 2 + 15}" class="stad-fill">${Math.round(st.fill || 0)} % · ${fmtNum(st.attendance)}/${fmtNum(st.capacity)}</text></g>`; };
   return `<svg class="stadiumviz" viewBox="0 0 640 360" role="img" aria-label="${esc(prev.arenaName || stadium.arenaName || t('stadium'))}">
     ${standRect('north', 150, 14, 340, 52)}
     ${standRect('south', 150, 294, 340, 52)}
     ${standRect('west', 14, 80, 110, 200)}
     ${standRect('east', 516, 80, 110, 200)}
-    <rect x="150" y="86" width="340" height="188" rx="10" class="court-floor"/>
-    <line x1="320" y1="86" x2="320" y2="274" class="court-line"/>
-    <line x1="235" y1="86" x2="235" y2="274" class="court-line"/>
-    <line x1="405" y1="86" x2="405" y2="274" class="court-line"/>
-    <text x="320" y="186" class="stad-arena">${esc(prev.arenaName || stadium.arenaName || '')}</text>
+    <rect x="150" y="86" width="340" height="188" rx="10" class="stad-court"/>
+    <rect x="176" y="104" width="288" height="152" fill="none" stroke="rgba(238,241,248,.55)" stroke-width="2.5"/>
+    <line x1="248" y1="104" x2="248" y2="256" class="court-line"/>
+    <line x1="392" y1="104" x2="392" y2="256" class="court-line"/>
+    <rect x="316" y="96" width="8" height="168" fill="rgba(238,241,248,.28)"/>
+    ${Array.from({length: 11}, (_, i) => `<line x1="316" y1="${104 + i * 15}" x2="324" y2="${104 + i * 15}" stroke="rgba(238,241,248,.5)"/>`).join('')}
+    <rect x="316" y="96" width="8" height="7" fill="#f5f7ff"/>
+    <text x="320" y="292" class="stad-arena">${esc(prev.arenaName || stadium.arenaName || '')}</text>
   </svg>`;
 }
 function viewClubStadium(){
@@ -2492,12 +2598,12 @@ function viewClubStadium(){
     <div class="stadiumgrid">
       <div>${stadiumSVG(stadium)}</div>
       <div>
-        <div class="kpi">
-          ${kpiBox(fmtNum(stadium.capacity), t('capacity') + ' (' + t('places') + ')')}
+        <div class="kpi stadiumkpi">
+          ${kpiBox(fmtNum(stadium.capacity), t('capacity'))}
           ${kpiBox(stadium.level || 1, t('academyLevel'))}
           ${kpiBox(fmtMoney(stadium.ticketPrice), t('ticketPrice'))}
-          ${kpiBox(stadium.nextCapacity ? fmtNum(stadium.nextCapacity) : '—', t('nextCapacity'))}
-          ${kpiBox(fmtNum(prev.attendance) + ' (' + Math.round(prev.fillPct || 0) + ' %)', t('attendance'))}
+          ${kpiBox(stadium.nextCapacity ? fmtNum(stadium.nextCapacity) : '—', lang === 'fr' ? 'Après travaux' : 'After works')}
+          ${kpiBox(fmtNum(prev.attendance) + ' · ' + Math.round(prev.fillPct || 0) + ' %', t('attendance'))}
           ${kpiBox(fmtMoney(prev.expectedIncome), t('expectedIncome'))}
         </div>
         ${stadium.upgradeCost != null
@@ -2596,9 +2702,12 @@ function viewIdentity(){
   <div class="card" id="identityCard"><h2>${t('identityTitle')}</h2>
     <div class="identitygrid">
       <div class="crestpreview"><span id="crestPreview">${crestSVG(d.crest, 150, state.club.name)}</span>
-        <div class="row" style="justify-content:center;margin-top:var(--s8)">
-          <span id="kitHomePreview">${jerseySVG(d.kits.home.primary, d.kits.home.secondary, d.kits.home.style, 72)}</span>
-          <span id="kitAwayPreview">${jerseySVG(d.kits.away.primary, d.kits.away.secondary, d.kits.away.style, 72)}</span>
+        <div class="crest-sizes" id="crestSizes">${[24,48,96].map(z => crestSVG(d.crest, z, state.club.name)).join('')}</div>
+        <div class="kitpair">
+          <figure><span id="kitHomePreview">${jerseySVG(d.kits.home.primary, d.kits.home.secondary, d.kits.home.style, 72)}</span>
+            <figcaption>${t('kitHome')}</figcaption></figure>
+          <figure><span id="kitAwayPreview">${jerseySVG(d.kits.away.primary, d.kits.away.secondary, d.kits.away.style, 72)}</span>
+            <figcaption>${t('kitAway')}</figcaption></figure>
         </div>
       </div>
       <div>
@@ -2630,6 +2739,7 @@ function viewIdentity(){
   </div>`;
   const redraw = () => {
     $('#crestPreview').innerHTML = crestSVG(d.crest, 150, state.club.name);
+    const cs = $('#crestSizes'); if (cs) cs.innerHTML = [24,48,96].map(z => crestSVG(d.crest, z, state.club.name)).join('');
     $('#kitHomePreview').innerHTML = jerseySVG(d.kits.home.primary, d.kits.home.secondary, d.kits.home.style, 72);
     $('#kitAwayPreview').innerHTML = jerseySVG(d.kits.away.primary, d.kits.away.secondary, d.kits.away.style, 72);
     $$('.kitstyles').forEach(box => {
@@ -2907,24 +3017,28 @@ function viewAcademy(){
 }
 
 /* ================= Tournois : statistiques, palmarès ================= */
+const pctCell = v => v == null ? '—'
+  : `<span class="pctcell"><span class="pctbar"><span style="width:${Math.max(0, Math.min(100, v))}%"></span></span>${v}%</span>`;
 function statsHTML(){
   const stats = state.stats || {};
   return `<div class="card" id="statsPlayersCard"><h2>${t('statsPlayers')}</h2>
     ${(stats.players && stats.players.length) ? `<div class="tablewrap"><table>
-      <tr><th>${t('player')}</th><th class="col-opt">${t('club')}</th><th>${t('st_pts')}</th><th class="col-opt">${t('st_aces')}</th><th class="col-opt">${t('st_blocks')}</th><th>${t('st_attPct')}</th><th>${t('st_recPct')}</th><th>${t('st_assists')}</th></tr>
-      ${[...stats.players].sort((a, b) => (b.pts || 0) - (a.pts || 0)).slice(0, 30).map(p =>
-        `<tr><td style="text-align:left">${esc(p.name)}</td><td style="text-align:left" class="muted col-opt">${esc(p.club)}</td>
+      <tr><th>${t('rank')}</th><th>${t('player')}</th><th class="col-opt">${t('club')}</th><th>${t('st_pts')}</th><th class="col-opt">${t('st_aces')}</th><th class="col-opt">${t('st_blocks')}</th><th>${t('st_attPct')}</th><th>${t('st_recPct')}</th><th>${t('st_assists')}</th></tr>
+      ${[...stats.players].sort((a, b) => (b.pts || 0) - (a.pts || 0)).slice(0, 30).map((p, i) =>
+        `<tr class="${i % 2 ? 'zebra' : ''} ${p.club === state.club.name ? 'me' : ''}">
+         <td><span class="rankmedal r${i + 1}">${i + 1}</span></td>
+         <td style="text-align:left">${esc(p.name)}</td><td style="text-align:left" class="muted col-opt">${esc(p.club)}</td>
          <td><strong>${p.pts || 0}</strong></td><td class="col-opt">${p.aces || 0}</td><td class="col-opt">${p.blocks || 0}</td>
-         <td>${p.attPct != null ? p.attPct + '%' : '—'}</td><td>${p.recPct != null ? p.recPct + '%' : '—'}</td><td>${p.assists || 0}</td></tr>`).join('')}
+         <td>${pctCell(p.attPct)}</td><td>${pctCell(p.recPct)}</td><td>${p.assists || 0}</td></tr>`).join('')}
     </table></div>` : `<div class="empty">—</div>`}
   </div>
   <div class="card" id="statsTeamsCard"><h2>${t('statsTeams')}</h2>
     ${(stats.teams && stats.teams.length) ? `<div class="tablewrap"><table>
       <tr><th>${t('team')}</th><th class="col-opt">${t('st_aces')}</th><th class="col-opt">${t('st_blocks')}</th><th>${t('st_attPct')}</th><th>${t('st_recPct')}</th></tr>
-      ${stats.teams.map(r => `<tr class="${r.name === state.club.name ? 'me' : ''}">
+      ${stats.teams.map((r, i) => `<tr class="${i % 2 ? 'zebra' : ''} ${r.name === state.club.name ? 'me' : ''}">
         <td><span class="teamcell">${crestOf(r, 22)}<span>${esc(r.name)}</span></span></td>
         <td class="col-opt">${r.aces != null ? r.aces : '—'}</td><td class="col-opt">${r.blocks != null ? r.blocks : '—'}</td>
-        <td>${r.attPct != null ? r.attPct + '%' : '—'}</td><td>${r.recPct != null ? r.recPct + '%' : '—'}</td></tr>`).join('')}
+        <td>${pctCell(r.attPct)}</td><td>${pctCell(r.recPct)}</td></tr>`).join('')}
     </table></div>` : `<div class="empty">—</div>`}
   </div>`;
 }
@@ -2991,7 +3105,7 @@ function auctionCardHTML(a){
       <div style="text-align:right"><div class="price">${fmtMoney(price)}</div>
         <div class="muted small">${t('currentBid')}</div>
         <div class="small">${t('leader')} : <strong>${esc(a.leader || '—')}</strong></div>
-        <div class="small gold" data-ends="${esc(a.endsAt || '')}">…</div></div>
+        <div class="auction-ends" data-ends="${esc(a.endsAt || '')}">…</div></div>
     </div>
     <div class="row" style="margin-top:var(--s13)">
       <input type="number" min="0" step="1000" id="bid-${esc(a.id)}" placeholder="${t('yourBid')}"
@@ -3002,7 +3116,7 @@ function auctionCardHTML(a){
       <button class="btn sm" data-market-player="${esc(a.id)}">${t('rating')}</button>
     </div>
     <ul class="bidhist"><li class="cond" style="color:var(--muted)">${t('bidHistory')}</li>
-      ${(a.bids && a.bids.length) ? [...a.bids].reverse().slice(0, 8).map(b =>
+      ${(a.bids && a.bids.length) ? [...a.bids].reverse().slice(0, 3).map(b =>
         `<li>${esc(b.by)} — <strong>${fmtMoney(b.amount)}</strong></li>`).join('') : `<li>${t('noBid')}</li>`}
     </ul></div>`;
 }
@@ -3014,8 +3128,13 @@ async function viewMarket(){
   const facets = market.facets || {};
   const f = marketFilters;
   const opt = (v, label, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(label)}</option>`;
+  const activeFilters = Object.entries(f).filter(([k, v]) => k !== 'sort' && v !== '' && v != null).length;
   viewEl().innerHTML = `
-  <div class="card" id="marketFilters"><h2>${t('marketTitle')} · ${t('filters')}</h2>
+  <div class="card" id="marketFilters">
+    <details class="filters-details" ${activeFilters ? 'open' : ''}>
+    <summary><span class="cond filters-title">${t('marketTitle')} · ${t('filters')}</span>
+      <span class="muted small">${auctions.length} / ${market.total != null ? market.total : auctions.length} · ${t('budget')} ${fmtMoney(state.budget)}${activeFilters ? ' · ' + activeFilters + ' ●' : ''}</span>
+      <span class="filters-chevron" aria-hidden="true">›</span></summary>
     <div class="filtergrid">
       <label class="f"><span>${t('search')}</span><input type="text" id="mf-search" value="${esc(f.search)}"></label>
       <label class="f"><span>${t('filterPos')}</span><select id="mf-pos">${opt('', t('all'), f.pos)}${(facets.positions || ['S','OH','MB','OPP','L']).map(x => opt(x, x, f.pos)).join('')}</select></label>
@@ -3029,7 +3148,7 @@ async function viewMarket(){
       <label class="f"><span>${t('sortBy')}</span><select id="mf-sort">${['endsAt','priceAsc','priceDesc','rating','age','keyAttr'].map(x => opt(x, t('sort_' + x), f.sort)).join('')}</select></label>
       <label class="f checkf"><span>${t('watchingOnly')}</span><input type="checkbox" id="mf-watchingOnly" ${f.watchingOnly ? 'checked' : ''}></label>
     </div>
-    <p class="muted small">${auctions.length} / ${market.total != null ? market.total : auctions.length} · ${t('budget')} ${fmtMoney(state.budget)} · ${t('credits')} ${fmtNum(state.credits)}</p>
+    </div></details>
     ${compareSel.length === 2 ? `<button class="btn primary block" id="compareNow" style="margin-top:var(--s8)">${t('compareNow')}</button>` : ''}
   </div>
   <h3 class="cond" style="margin:var(--s13) 0">${t('auctions')} (${auctions.length})</h3>
@@ -3260,10 +3379,11 @@ function analysisHTML(analysis){
       <p class="muted small">${t('bestRotation')} : ${tm.bestRotation || '—'} · ${t('worstRotation')} : ${tm.worstRotation || '—'}</p>
       <h4 class="cond" style="margin:var(--s8) 0">${t('rotations')}</h4>
       <div class="tablewrap"><table>
-        <tr><th>${t('rotation')}</th><th>${t('played')}</th><th>${t('w')}–${t('l')}</th><th>${t('efficiency')}</th><th>K1</th><th>K2</th></tr>
+        <tr><th>R</th><th>J</th><th>${t('w')}–${t('l')}</th><th>Eff.</th><th>K1</th><th>K2</th></tr>
         ${(tm.rotations || []).map(r => `<tr>
           <td>R${r.rotation}</td><td>${r.played}</td><td>${r.won}–${r.lost}</td>
-          <td><strong class="${r.efficiency >= 0 ? 'green' : 'red'}">${r.efficiency > 0 ? '+' : ''}${Math.round(r.efficiency)} %</strong></td>
+          <td><span class="effcell"><span class="effbar"><span class="${r.efficiency >= 0 ? 'pos' : 'neg'}" style="width:${Math.min(50, Math.abs(r.efficiency) * 1.6)}%"></span></span>
+            <strong class="${r.efficiency >= 0 ? 'green' : 'red'}">${r.efficiency > 0 ? '+' : ''}${Math.round(r.efficiency)}%</strong></span></td>
           <td>${r.sideOut ? Math.round(r.sideOut.pct) + ' %' : '—'}</td>
           <td>${r.break ? Math.round(r.break.pct) + ' %' : '—'}</td></tr>`).join('')}
       </table></div>
@@ -3449,19 +3569,20 @@ function enterReplay(replay){
 
 function scoreboardHTML(){
   const m = match;
+  const done = !!matchReport || !!m.done;
   const sets = (m.sets || []).map((s, i) =>
-    `<span class="st ${i === m.setIndex ? 'cur' : ''}">${s[0]}–${s[1]}</span>`).join('');
-  const homeKit = kitOf(m.home, 'home'), awayKit = kitOf(m.away, 'away');
-  return `<div class="card scoreboard">
-    <div class="badge gold">${m.replay ? t('replayLocalTitle') : t('live')} · ${esc(m.compLabel || t('friendly'))} · ${t('set')} ${(m.setIndex || 0) + 1}</div>
+    `<span class="st ${!done && i === m.setIndex ? 'cur' : ''}">${s[0]}–${s[1]}</span>`).join('');
+  const big = done ? (m.setsWon || [0, 0]) : (m.score || [0, 0]);
+  const side = (team, which) => `<div class="sb-side">${crestOf(team, 40)}
+      <div class="tn" title="${esc(team.name)}">${!done && m.serving === which ? '<span class="serve-dot"></span>' : ''}<span class="sb-name">${esc(team.name)}</span></div></div>`;
+  return `<div class="card scoreboard ${done ? 'done' : ''}">
+    <div class="badge gold">${done ? t('matchOver') : m.replay ? t('replayLocalTitle') : t('live')} · ${esc(m.compLabel || t('friendly'))}${done ? '' : ' · ' + t('set') + ' ' + ((m.setIndex || 0) + 1)}</div>
     <div class="teams" style="margin-top:var(--s8)">
-      <div>${crestOf(m.home, 44)}${jerseySVG(homeKit.color1, homeKit.color2, homeKit.style, 40)}
-        <div class="tn">${m.serving === 'home' ? '<span class="serve-dot"></span>' : ''}${esc(m.home.name)}</div></div>
-      <div class="big">${(m.score || [0,0])[0]}<span class="sep">–</span>${(m.score || [0,0])[1]}</div>
-      <div>${crestOf(m.away, 44)}${jerseySVG(awayKit.color1, awayKit.color2, awayKit.style, 40)}
-        <div class="tn">${esc(m.away.name)}${m.serving === 'away' ? '<span class="serve-dot"></span>' : ''}</div></div>
+      ${side(m.home, 'home')}
+      <div class="big">${big[0]}<span class="sep">–</span>${big[1]}</div>
+      ${side(m.away, 'away')}
     </div>
-    <div class="muted small">${t('sets')} : <strong class="gold">${(m.setsWon || [0,0])[0]} – ${(m.setsWon || [0,0])[1]}</strong></div>
+    ${done ? '' : `<div class="muted small">${t('sets')} : <strong class="gold">${(m.setsWon || [0,0])[0]} – ${(m.setsWon || [0,0])[1]}</strong></div>`}
     <div class="setsline">${sets}</div>
   </div>`;
 }
@@ -3609,12 +3730,20 @@ function courtSVGHTML(){
       const fill = isLibero ? c2 : c1, stroke = isLibero ? c1 : c2;
       const last = (pl.name || '').split(' ').slice(-1)[0];
       const label = isLibero ? last + ' · L' : last;
+      const clipId = 'tok-' + side + '-' + pidx;
       return `<g class="${pidx === sub ? 'court-sub' : onCourt.includes(pidx) ? 'court-player' : 'court-bench'}" data-side="${side}" data-pidx="${pidx}"
           style="transform:translate(${pos.x}px,${pos.y}px)">
+        <ellipse class="tok-shadow" cx="0" cy="22" rx="19" ry="5"></ellipse>
         <circle class="halo" r="28"></circle>
+        <clipPath id="${clipId}"><circle r="21"></circle></clipPath>
         <circle class="body" r="21" fill="${fill}" stroke="${stroke}" stroke-width="4"></circle>
+        <g clip-path="url(#${clipId})">
+          <rect x="-21" y="-21" width="42" height="13" fill="${stroke}" opacity=".55"/>
+          <rect x="-21" y="12" width="42" height="9" fill="${stroke}" opacity=".35"/>
+        </g>
         <text class="pnum" y="6" fill="${contrastText(fill)}">${pl.number}</text>
-        <text class="pname" y="36">${esc(label)}</text>
+        ${isLibero ? `<g class="libero-badge"><circle cx="16" cy="-16" r="10"></circle><text x="16" y="-11">L</text></g>` : ''}
+        <text class="pname" y="38">${esc(label)}</text>
         <text class="ppos" y="-27">${esc(pl.pos)}</text>
       </g>`;
     }).join('');
@@ -3626,10 +3755,20 @@ function courtSVGHTML(){
   const subLeft = subPos(courtState.userSide === 'home' ? 'away' : 'home');
   return `<svg id="liveCourt" class="${matchFast || (replayState && replayState.fast) ? 'fast' : ''} ${reducedMotion() ? 'reduced' : ''}"
       viewBox="0 0 ${COURT_W} ${COURT_H}" role="img" aria-label="${esc(leftTeam.name || '')} / ${esc(rightTeam.name || '')}">
-    <rect x="52" y="28" width="616" height="384" rx="10" class="court-floor"></rect>
+    <defs>
+      <linearGradient id="courtFloorGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#24365e"/><stop offset=".5" stop-color="#1d2c4e"/>
+        <stop offset="1" stop-color="#24365e"/></linearGradient>
+      <pattern id="netMesh" width="9" height="9" patternUnits="userSpaceOnUse">
+        <path d="M0 0H9M0 0V9" stroke="rgba(238,241,248,.55)" stroke-width="1"/></pattern>
+    </defs>
+    <rect x="52" y="28" width="616" height="384" rx="10" class="court-floor" fill="url(#courtFloorGrad)"></rect>
+    <rect x="52" y="28" width="616" height="384" rx="10" fill="none" stroke="rgba(238,241,248,.5)" stroke-width="2.5"></rect>
     <line x1="${NET_X - 102}" y1="28" x2="${NET_X - 102}" y2="412" class="court-line"></line>
     <line x1="${NET_X + 102}" y1="28" x2="${NET_X + 102}" y2="412" class="court-line"></line>
-    <rect x="${NET_X - 5}" y="20" width="10" height="400" class="court-net"></rect>
+    <rect x="${NET_X - 7}" y="24" width="14" height="392" fill="url(#netMesh)"></rect>
+    <rect x="${NET_X - 7}" y="24" width="14" height="9" fill="#f5f7ff"></rect>
+    <rect x="${NET_X - 7}" y="407" width="14" height="9" fill="rgba(245,247,255,.75)"></rect>
     <rect x="${subLeft.x - 22}" y="${subLeft.y - 40}" width="44" height="80" rx="8" class="court-subzone"></rect>
     <rect x="${subRight.x - 22}" y="${subRight.y - 40}" width="44" height="80" rx="8" class="court-subzone"></rect>
     <text class="court-sublabel" x="${subLeft.x}" y="${subLeft.y + 58}">${t('subZone')}</text>
@@ -3638,6 +3777,9 @@ function courtSVGHTML(){
     <text class="court-team" x="530" y="52">${esc(rightTeam.name || '')}</text>
     ${sideHTML('away')}${sideHTML('home')}
     <g id="courtBall" style="transform:translate(${ball.x}px,${ball.y}px)">
+      <circle class="ball-trail t3" cx="-30" cy="10" r="5"></circle>
+      <circle class="ball-trail t2" cx="-20" cy="7" r="7"></circle>
+      <circle class="ball-trail t1" cx="-11" cy="3" r="9"></circle>
       <circle r="11" class="ball-body"></circle>
       <path d="M-11 0 Q0 -7 11 0 M-6 -9 Q2 0 -6 9 M7 -8 Q-1 1 7 8" class="ball-seam"></path>
     </g>
@@ -3787,7 +3929,7 @@ function renderMatch(){
         </div></div>
         <div id="otherScores">${otherScoresHTML()}</div>
       </div>
-    </div>`}`, {back: true, dim: true});
+    </div>`}`, {back: true, dim: true, noAnim: true});
   const j = $('#journal'); if (j) j.scrollTop = j.scrollHeight;
   if (done){
     const rab = $('#reportAnalysisBtn');
