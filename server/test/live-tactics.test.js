@@ -74,11 +74,24 @@ const clone = x => JSON.parse(JSON.stringify(x));
   const clubA = wm.managerClub(w, a);
   const sideIdx = match.homeClubId === clubA.id ? 0 : 1;
   const cur = view;
-  const subOut = cur.onCourt[0];
-  const subIn = cur.bench.find(id => {
-    const p = clubA.team.squad.find(x => x.id === id);
-    return p && p.pos !== 'L';
-  });
+  /* Paire de changement compatible avec le quota de 3 étrangers/7
+     (effectifs aléatoires : le premier remplaçant venu peut le violer). */
+  const playerById = id => clubA.team.squad.find(x => x.id === id);
+  const foreignOnCourt = cur.onCourt
+    .filter(id => playerById(id) && playerById(id).nat !== clubA.country).length;
+  let subOut = null, subIn = null;
+  for (const outId of cur.onCourt.slice(0, 6)) {
+    const outP = playerById(outId);
+    const inId = cur.bench.find(id => {
+      const pl = playerById(id);
+      if (!pl || pl.pos === 'L') return false;
+      const after = foreignOnCourt - (outP.nat !== clubA.country ? 1 : 0)
+        + (pl.nat !== clubA.country ? 1 : 0);
+      return after <= 3;
+    });
+    if (inId) { subOut = outId; subIn = inId; break; }
+  }
+  assert.ok(subOut && subIn, 'paire de changement compatible quota trouvée');
   const plan = { serveRisk: 5, serveTarget: 'libero', tempo: 3, block: 'commit', recFormation: 4 };
   const res = wm.applyLiveTactics(w, a, {
     subOut, subIn, timeout: true,

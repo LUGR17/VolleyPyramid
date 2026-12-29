@@ -571,7 +571,7 @@ async function handle(req, res) {
         } else if (p === '/api/market/list') {
           const auction = worldMod.listPlayer(world, manager, body.playerId, body.price, nowMs());
           result = { state: pub(), auctionId: auction.id };
-        /* ---- Points 3-8 : analyse, staff, marché, prêts, identité, social ---- */
+        /* ---- Points 3-8 : analyse, staff, marché, identité, social ---- */
         } else if (p === '/api/analysis' || p === '/api/match/analysis') {
           result = worldMod.analysisFor(world, manager,
             url.searchParams.get('id') || body.id || body.replayId || body.matchId);
@@ -600,20 +600,6 @@ async function handle(req, res) {
           result = { state: pub(), ...r };
         } else if (p === '/api/watchlist') {
           result = { watchlist: withClock(() => game.watchlistView(state)) };
-        } else if (p === '/api/loans') {
-          result = { ...worldMod.loansFor(world, manager),
-            loanClubs: worldMod.loanClubsView(world, manager) };
-        } else if (p === '/api/loans/propose') {
-          const loan = worldMod.proposeLoanWorld(world, manager, body, nowMs());
-          result = { state: pub(), loan };
-        } else if (p === '/api/loans/respond') {
-          const loanId = requireString(body, 'loanId', 1, 64);
-          const loan = worldMod.respondLoanWorld(world, manager, loanId, body.accept !== false, nowMs());
-          result = { state: pub(), loan };
-        } else if (p === '/api/loans/recall') {
-          const loanId = requireString(body, 'loanId', 1, 64);
-          const loan = worldMod.recallLoanWorld(world, manager, loanId, nowMs());
-          result = { state: pub(), loan };
         } else if (p === '/api/club/identity') {
           const identity = worldMod.updateClubIdentityWorld(world, manager, body.identity || body, nowMs());
           result = { state: pub(), identity };

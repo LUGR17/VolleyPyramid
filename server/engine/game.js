@@ -89,8 +89,7 @@ const STAFF_SECTORS = {
 };
 const CREST_SHAPES = ['shield', 'round', 'diamond', 'hexagon', 'banner'];
 const CREST_SYMBOLS = ['ball', 'star', 'wave', 'flame', 'mountain', 'crown', 'bolt', 'anchor'];
-const SQUAD_MIN = 12, SQUAD_MAX = 18;
-const POS_MIN = { S: 2, OH: 3, MB: 3, OPP: 2, L: 2 };
+const SQUAD_MAX = 18;
 
 function countryByCode(code) { return COUNTRIES.find(c => c.code === code); }
 function playerName(continent) {
@@ -620,7 +619,7 @@ function staffWageTotal(state) {
 }
 
 
-/* ---- Marché : filtres, surveillance, prêts (point 6) ---- */
+/* ---- Marché : filtres, surveillance (point 6) ---- */
 function scoutLevelOf(state) {
   return state && state.staff && state.staff.scout ? state.staff.scout.level : 1;
 }
@@ -706,222 +705,101 @@ function watchlistView(state) {
       mine: !!a.mine, alerts };
   });
 }
-/* Prêts de jeunes (<= 24 ans). wageShare = % du salaire payé par l'emprunteur. */
-function loanTeamAt(state, idx) { return state.teams[idx]; }
-function validateLoanMove(state, player, fromTeam, toTeam, opts) {
-  opts = opts || {};
-  if (!player) throw new Error('Joueur introuvable');
-  if (player.age > 24) throw new Error('Prêt réservé aux jeunes de 24 ans maximum');
-  if (fromTeam.squad.length <= SQUAD_MIN) throw new Error('Effectif prêteur trop court (12 minimum)');
-  if (toTeam.squad.length >= SQUAD_MAX) throw new Error('Effectif emprunteur plein (18 maximum)');
-  const posAfter = fromTeam.squad.filter(p => p.pos === player.pos && p.id !== player.id).length;
-  if (posAfter < (POS_MIN[player.pos] || 1)) throw new Error('Poste ' + player.pos + ' trop dégarni chez le prêteur');
-  if (toTeam === state.teams[0] || opts.toIsUser || opts.borrowerCountry) {
-    const borrowerCountry = opts.borrowerCountry || state.club.country;
-    const trialSquad = [...toTeam.squad, player];
-    const nationals = trialSquad.filter(p => p.nat === borrowerCountry).length;
-    if (nationals < 4) throw new Error('Quota étrangers : il faut au moins 4 nationaux dans l\u2019effectif');
-    const a = assistantLineup(trialSquad, borrowerCountry, toTeam.tactics.system || '5-1');
-    if (foreignersOnCourt(trialSquad, a, borrowerCountry) > 3) {
-      throw new Error('Quota étrangers : 3 maximum parmi les 7 sur le terrain');
-    }
-  }
-  if (fromTeam === state.teams[0] || opts.lenderCountry) {
-    const lenderCountry = opts.lenderCountry || state.club.country;
-    const nationalsAfter = fromTeam.squad.filter(p => p.id !== player.id && p.nat === lenderCountry).length;
-    if (nationalsAfter < 4) throw new Error('Quota étrangers : il faut garder au moins 4 nationaux');
-  }
-  if ((state.loans || []).some(l => l.status === 'active' && l.playerId === player.id)) {
-    throw new Error('Joueur déjà en prêt');
-  }
-  if ((state.auctions || []).some(a => !a.done && a.player.id === player.id)) {
-    throw new Error('Joueur aux enchères : prêt impossible');
-  }
+/* ---- Migration : suppression des prêts (anciennes parties) ----
+   Les prêts n'existent plus. À la normalisation d'une ancienne partie,
+   chaque prêt actif est résolu sans perte ni doublon : le joueur est
+   rendu à son club d'origine (nom du club, repli sur fromTeamIndex si
+   le nom est introuvable), retiré de tout autre effectif où il se
+   trouverait (emprunteur compris, doublon déjà revenu compris), et les
+   compositions devenues invalides sont refaites par l'assistant.
+   Aucun plafond d'effectif n'est opposé au retour (pas de perte) : un
+   effectif peut donc dépasser temporairement 18 joueurs. Si le club
+   d'origine n'existe plus dans la partie, le joueur reste là où il est
+   (emprunteur), en un seul exemplaire. Les offres en attente et
+   l'historique des prêts sont simplement supprimés, ainsi que les
+   champs loans/_loansSeeded/_onlineLoansCleared et un éventuel
+   player.loan résiduel. Idempotent : sans ces champs, rien ne bouge. */
+function fixTacticsAfterLegacyLoanReturn(state, team) {
+  if (!team || !team.tactics || !Array.isArray(team.squad) || !team.squad.length) return;
+  const ids = new Set(team.squad.map(pl => pl.id));
+  const t = team.tactics;
+  const valid = Array.isArray(t.lineup) && t.lineup.length === 6
+    && new Set(t.lineup).size === 6 && t.lineup.every(id => ids.has(id))
+    && ids.has(t.libero) && !t.lineup.includes(t.libero);
+  if (valid) return;
+  try {
+    const a = assistantLineup(team.squad,
+      team.country || (state.club && state.club.country), t.system || '5-1');
+    t.lineup = a.lineup; t.libero = a.libero;
+  } catch (e) { /* effectif incomplet : composition laissée telle quelle */ }
 }
-function botLoanDecision(state, player, borrowerTeam, wageShare) {
-  const avg = borrowerTeam.squad.reduce((a, p) => a + p.rating, 0) / Math.max(1, borrowerTeam.squad.length);
-  const posCount = borrowerTeam.squad.filter(p => p.pos === player.pos).length;
-  const need = posCount <= (POS_MIN[player.pos] || 1) + 1;
-  let score = 0;
-  if (need) score += 2;
-  if (player.rating >= avg - 4) score += 2; else if (player.rating >= avg - 9) score += 1;
-  if (player.age <= 21) score += 1;
-  if (wageShare <= 50) score += 1; else if (wageShare >= 90) score -= 1;
-  if ((player.potential - player.rating) >= 8) score += 1;
-  return { accept: score >= 3, score, reason: score >= 3 ? 'need-and-value' : 'not-needed-or-too-expensive' };
-}
-function makeLoanRecord(state, fields) {
-  return {
-    id: uid(), status: 'pending', createdSeason: state.season,
-    returnSeason: state.season + fields.seasons,
-    seasonsLeft: fields.seasons, reason: null, ...fields,
-  };
-}
-function executeLoan(state, loan) {
-  const fromTeam = loanTeamAt(state, loan.fromTeamIndex);
-  const toTeam = loanTeamAt(state, loan.toTeamIndex);
-  const player = fromTeam.squad.find(p => p.id === loan.playerId);
-  validateLoanMove(state, player, fromTeam, toTeam);
-  fromTeam.squad = fromTeam.squad.filter(p => p.id !== player.id);
-  toTeam.squad.push(player);
-  loan.status = 'active';
-  loan.wage = player.wage;
-  for (const team of [fromTeam, toTeam]) {
-    const ids = new Set(team.squad.map(p => p.id));
-    if (!team.tactics.lineup.every(id => ids.has(id)) || !ids.has(team.tactics.libero)) {
-      const a = assistantLineup(team.squad, team.country || state.club.country, team.tactics.system || '5-1');
-      team.tactics.lineup = a.lineup; team.tactics.libero = a.libero;
-    }
+function resolveLegacyLoans(state) {
+  if (!state || typeof state !== 'object') return state;
+  const teams = Array.isArray(state.teams) ? state.teams : [];
+  for (const team of teams) {
+    if (team && Array.isArray(team.squad)) for (const pl of team.squad) delete pl.loan;
   }
-  addNews(state, 'Prêt : ' + player.name + ' (' + player.age + ' ans) rejoint ' + toTeam.name
-    + ' pour ' + loan.seasons + ' saison(s), salaire partagé ' + loan.wageShare + ' % par l\u2019emprunteur.');
-  return loan;
-}
-function proposeLoan(state, input) {
-  migrate(state);
-  input = input || {};
-  const seasons = clamp(parseInt(input.seasons) || 1, 1, 2);
-  const wageShare = clamp(parseInt(input.wageShare == null ? 50 : input.wageShare), 0, 100);
-  let loan;
-  if (input.direction === 'in' || input.fromTeamIndex != null) {
-    const fromIdx = parseInt(input.fromTeamIndex);
-    if (!(fromIdx >= 1 && fromIdx < state.teams.length)) throw new Error('Club prêteur invalide');
-    const fromTeam = state.teams[fromIdx];
-    const player = fromTeam.squad.find(p => p.id === input.playerId);
-    if (!player) throw new Error('Joueur introuvable chez le club prêteur');
-    validateLoanMove(state, player, fromTeam, state.teams[0]);
-    loan = makeLoanRecord(state, { playerId: player.id, playerName: player.name, pos: player.pos,
-      age: player.age, nat: player.nat, rating: player.rating, direction: 'in', proposer: 'you',
-      fromClub: fromTeam.name, toClub: state.club.name, fromTeamIndex: fromIdx, toTeamIndex: 0,
-      seasons, wageShare, wage: player.wage });
-    const decision = botLoanDecision(state, player, state.teams[0], 100 - wageShare);
-    /* Le prêteur bot accepte si le joueur a besoin de temps de jeu et si
-       tu prends une part de salaire suffisante. */
-    const lenderOk = wageShare >= 40 && player.rating <= botLevel(fromTeam) + 6;
-    loan.reason = lenderOk ? 'playing-time' : 'lender-refused';
-    state.loans.push(loan);
-    if (lenderOk && decision.score >= 0) executeLoan(state, loan);
-    else loan.status = 'rejected';
-  } else {
-    const toIdx = parseInt(input.toTeamIndex);
-    if (!(toIdx >= 1 && toIdx < state.teams.length)) throw new Error('Club emprunteur invalide');
-    const toTeam = state.teams[toIdx];
-    const player = state.teams[0].squad.find(p => p.id === input.playerId);
-    if (!player) throw new Error('Joueur introuvable dans ton effectif');
-    validateLoanMove(state, player, state.teams[0], toTeam);
-    loan = makeLoanRecord(state, { playerId: player.id, playerName: player.name, pos: player.pos,
-      age: player.age, nat: player.nat, rating: player.rating, direction: 'out', proposer: 'you',
-      fromClub: state.club.name, toClub: toTeam.name, fromTeamIndex: 0, toTeamIndex: toIdx,
-      seasons, wageShare, wage: player.wage });
-    const decision = botLoanDecision(state, player, toTeam, wageShare);
-    loan.reason = decision.reason;
-    state.loans.push(loan);
-    if (decision.accept) executeLoan(state, loan); else loan.status = 'rejected';
+  if (state.academy && Array.isArray(state.academy.youths)) {
+    for (const y of state.academy.youths) delete y.loan;
   }
-  return loan;
-}
-function respondLoan(state, loanId, accept) {
-  migrate(state);
-  const loan = (state.loans || []).find(l => l.id === loanId);
-  if (!loan) throw new Error('Offre de prêt introuvable');
-  if (loan.status !== 'pending') throw new Error('Offre de prêt déjà traitée');
-  if (!accept) { loan.status = 'refused'; loan.reason = 'refused-by-you'; return loan; }
-  return executeLoan(state, loan);
-}
-function recallLoan(state, loanId) {
-  migrate(state);
-  const loan = (state.loans || []).find(l => l.id === loanId);
-  if (!loan || loan.status !== 'active' || loan.direction !== 'out') {
-    throw new Error('Rappel impossible : prêt sortant actif introuvable');
+  for (const a of (Array.isArray(state.auctions) ? state.auctions : [])) {
+    if (a && a.player) delete a.player.loan;
   }
-  const borrower = loanTeamAt(state, loan.toTeamIndex);
-  const player = borrower.squad.find(p => p.id === loan.playerId);
-  if (!player) throw new Error('Joueur prêté introuvable');
-  if (state.teams[0].squad.length >= SQUAD_MAX) throw new Error('Effectif plein (18 maximum) : rappel impossible');
-  if (borrower.squad.length <= SQUAD_MIN) throw new Error('Effectif emprunteur trop court pour un rappel');
-  borrower.squad = borrower.squad.filter(p => p.id !== player.id);
-  state.teams[0].squad.push(player);
-  loan.status = 'recalled';
-  addNews(state, 'Rappel de prêt : ' + player.name + ' revient à ' + state.club.name + '.');
-  return loan;
-}
-function generateBotLoanOffers(state) {
-  if (!Array.isArray(state.loans)) state.loans = [];
-  const pendingBot = state.loans.filter(l => l.status === 'pending' && l.proposer === 'bot').length;
-  if (pendingBot >= 2) return [];
-  const made = [];
-  /* Un bot propose un de ses jeunes en prêt entrant. */
-  const lenders = state.teams.slice(1).map((team, i) => ({ team, idx: i + 1 }))
-    .filter(({ team }) => team.squad.some(p => p.age <= 23));
-  if (lenders.length && state.teams[0].squad.length < SQUAD_MAX) {
-    let placed = false;
-    for (const { team, idx } of lenders.slice().sort(() => rng() - 0.5)) {
-      if (placed) break;
-      const candidates = team.squad.filter(p => p.age <= 23).sort((a, b) => b.potential - a.potential);
-      for (const young of candidates) {
-    try {
-      validateLoanMove(state, young, team, state.teams[0]);
-      const loan = makeLoanRecord(state, { playerId: young.id, playerName: young.name, pos: young.pos,
-        age: young.age, nat: young.nat, rating: young.rating, direction: 'in', proposer: 'bot',
-        fromClub: team.name, toClub: state.club.name, fromTeamIndex: idx, toTeamIndex: 0,
-        seasons: 1, wageShare: 50, wage: young.wage, reason: 'playing-time' });
-      state.loans.push(loan); made.push(loan); placed = true; break;
-    } catch (e) { /* candidat suivant */ }
+  const loans = Array.isArray(state.loans) ? state.loans : [];
+  /* Engagement résiduel : une enchère active sur un joueur en prêt actif
+     est annulée (aucun débit n'a eu lieu avant résolution). */
+  const activeLoanPlayerIds = new Set(loans
+    .filter(l => l && l.status === 'active' && l.playerId).map(l => l.playerId));
+  for (const a of (Array.isArray(state.auctions) ? state.auctions : [])) {
+    if (a && !a.done && a.player && activeLoanPlayerIds.has(a.player.id)) a.done = true;
+  }
+  const teamByNameOrIndex = (name, idx) =>
+    teams.find(t => name && t.name === name)
+    || (Number.isInteger(idx) ? teams[idx] : null) || null;
+  for (const loan of loans) {
+    if (!loan || loan.status !== 'active' || !loan.playerId) continue;
+    let origin = teamByNameOrIndex(loan.fromClub, loan.fromTeamIndex);
+    if (origin && !Array.isArray(origin.squad)) origin = null;
+    let borrower = teamByNameOrIndex(loan.toClub, loan.toTeamIndex);
+    if (borrower && !Array.isArray(borrower.squad)) borrower = null;
+    const occurrences = [];
+    for (const team of teams) {
+      if (!team || !Array.isArray(team.squad)) continue;
+      for (const pl of team.squad) {
+        if (pl.id === loan.playerId) occurrences.push({ team, player: pl });
       }
     }
-  }
-  /* Un bot demande ton jeune le plus prometteur hors sept de départ. */
-  const onCourt = new Set([...state.teams[0].tactics.lineup, state.teams[0].tactics.libero]);
-  const myYoungs = state.teams[0].squad.filter(p => p.age <= 23)
-    .sort((a, b) => (onCourt.has(a.id) - onCourt.has(b.id)) || b.potential - a.potential);
-  const borrowers = state.teams.slice(1).map((team, i) => ({ team, idx: i + 1 }))
-    .filter(({ team }) => team.squad.length < SQUAD_MAX);
-  let placedOut = false;
-  for (const myYoung of myYoungs) {
-    if (placedOut) break;
-    for (const { team, idx } of borrowers) {
-    try {
-      validateLoanMove(state, myYoung, state.teams[0], team);
-      const loan = makeLoanRecord(state, { playerId: myYoung.id, playerName: myYoung.name, pos: myYoung.pos,
-        age: myYoung.age, nat: myYoung.nat, rating: myYoung.rating, direction: 'out', proposer: 'bot',
-        fromClub: state.club.name, toClub: team.name, fromTeamIndex: 0, toTeamIndex: idx,
-        seasons: 1, wageShare: 70, wage: myYoung.wage, reason: 'need-and-value' });
-      state.loans.push(loan); made.push(loan); placedOut = true; break;
-    } catch (e) { /* candidat suivant */ }
+    if (!occurrences.length) continue; /* joueur absent partout : rien à rendre */
+    const found = occurrences.find(o => o.team === borrower)
+      || occurrences.find(o => o.team !== origin) || occurrences[0];
+    const target = origin || borrower || found.team;
+    const affected = new Set();
+    for (const team of teams) {
+      if (!team || !Array.isArray(team.squad)) continue;
+      const before = team.squad.length;
+      let kept = false;
+      team.squad = team.squad.filter(pl => {
+        if (pl.id !== loan.playerId) return true;
+        if (team === target && !kept) { kept = true; return true; }
+        return false;
+      });
+      if (team.squad.length !== before) affected.add(team);
     }
-  }
-  return made;
-}
-function processLoansSeasonEnd(state) {
-  const returned = [];
-  for (const loan of (state.loans || []).filter(l => l.status === 'active')) {
-    loan.seasonsLeft = (loan.seasonsLeft == null ? loan.seasons : loan.seasonsLeft) - 1;
-    if (loan.seasonsLeft > 0) continue;
-    const fromTeam = loanTeamAt(state, loan.fromTeamIndex);
-    const toTeam = loanTeamAt(state, loan.toTeamIndex);
-    const player = toTeam && toTeam.squad.find(p => p.id === loan.playerId);
-    if (!player || !fromTeam) { loan.status = 'returned'; continue; }
-    if (fromTeam.squad.length >= SQUAD_MAX || toTeam.squad.length <= SQUAD_MIN) {
-      loan.seasonsLeft = 1; loan.reason = 'return-postponed-squad-size'; continue;
+    if (!target.squad.some(pl => pl.id === loan.playerId)) {
+      target.squad.push(found.player);
+      affected.add(target);
     }
-    toTeam.squad = toTeam.squad.filter(p => p.id !== player.id);
-    fromTeam.squad.push(player);
-    loan.status = 'returned';
-    returned.push(loan);
-    addJournal(state, 'loan', 'Fin de prêt : ' + player.name + ' revient à ' + fromTeam.name + '.');
+    for (const team of affected) fixTacticsAfterLegacyLoanReturn(state, team);
   }
-  return returned;
+  delete state.loans;
+  delete state._loansSeeded;
+  delete state._onlineLoansCleared;
+  return state;
 }
 function squadWageTotal(state) {
-  const base = state.teams[0].squad.reduce((a, p) => a + p.wage, 0);
-  let adj = 0;
-  for (const loan of (state.loans || []).filter(l => l.status === 'active')) {
-    const share = clamp(loan.wageShare == null ? 50 : loan.wageShare, 0, 100) / 100;
-    if (loan.direction === 'out') adj += Math.round((loan.wage || 0) * (1 - share));
-    else adj -= Math.round((loan.wage || 0) * (1 - share));
-  }
-  return { players: base, loanAdjustment: adj, staff: staffWageTotal(state),
-    total: base + adj + staffWageTotal(state) };
+  const players = state.teams[0].squad.reduce((a, pl) => a + pl.wage, 0);
+  const staff = staffWageTotal(state);
+  return { players, staff, total: players + staff };
 }
 
 /* ---- Social solo : profils bots, amis, classement, carte (point 8) ---- */
@@ -2213,7 +2091,6 @@ function endSeason(state) {
     + (state.continental.champion === state.club.name ? 0.4 : state.continental.comp ? 0.1 : 0)
     + (promoted ? 0.2 : relegated ? -0.2 : 0), 0.55, 2.1);
 
-  processLoansSeasonEnd(state);
   /* Vie du club : vieillissement, déclin, retraite, fins de contrat */
   const survivors = [];
   for (const p of state.teams[0].squad) {
@@ -2301,7 +2178,6 @@ function endSeason(state) {
   state.teams[0].tactics.lineup = a.lineup; state.teams[0].tactics.libero = a.libero;
   replenishAuctions(state);
   replenishStaffMarket(state);
-  if (!state.online) generateBotLoanOffers(state);
   addJournal(state, 'season', `Saison ${state.season} : Division ${division}, poule ${state.club.group}. Coupe à 13h00 UTC, continental à 16h00 UTC, ligue à 19h00 UTC.`);
   checkDeficit(state);
 }
@@ -2408,7 +2284,7 @@ function ensureDaily(state, opts) {
     if (state.objectives.weekKey !== wk) { state.objectives.weekKey = wk; state.objectives.weekly = weeklyObjectives(); }
   }
   replenishStaffMarket(state);
-  if (!shared) { botBidStep(state); generateBotLoanOffers(state); } /* enchères partagées résolues par le serveur */
+  if (!shared) botBidStep(state); /* enchères partagées résolues par le serveur */
   /* Officiels à l'heure de l'horloge : démarrage auto au coup d'envoi,
      reprise à l'état réel si l'app était fermée, résultat + replay si le
      match s'est terminé pendant l'absence (plusieurs jours possibles,
@@ -2956,6 +2832,7 @@ function migrate(state) {
   if (!state || state._migrating) return state;
   state._migrating = true;
   try {
+    resolveLegacyLoans(state); /* anciennes parties : prêts résolus puis supprimés */
     const country = countryByCode(state.club.country);
     if (!state.seasonStart) state.seasonStart = seasonStartDate(state).toISOString();
     if (!state.phase) state.phase = state.matchday > 18 ? 'intersaison' : 'league';
@@ -3036,7 +2913,6 @@ function migrate(state) {
     if (!Array.isArray(state.staffMarket)) state.staffMarket = [];
     replenishStaffMarket(state);
     if (!Array.isArray(state.watchlist)) state.watchlist = [];
-    if (!Array.isArray(state.loans)) state.loans = [];
     if (!state.social) state.social = { managerName: state.managerName || 'Manager', friends: [], requests: [] };
     if (!Array.isArray(state.social.friends)) state.social.friends = [];
     if (!Array.isArray(state.social.requests)) state.social.requests = [];
@@ -3054,10 +2930,6 @@ function migrate(state) {
       ensureTeamIdentity(team);
       if (team.bot) { ensureStaff(team, true, team); ensureBotManagerProfile(team); }
       for (const pl of team.squad || []) ensurePlayerIdentity(pl);
-    }
-    if (!state._loansSeeded && !state.online) {
-      state._loansSeeded = true;
-      try { generateBotLoanOffers(state); } catch (e) { /* offres optionnelles */ }
     }
     state.version = SCHEMA_VERSION;
   } finally { delete state._migrating; }
@@ -3195,9 +3067,6 @@ function sellPlayer(state, playerId) {
   const p = state.teams[0].squad.find(x => x.id === playerId);
   if (!p) throw new Error('Joueur introuvable dans l\'effectif');
   if (state.auctions.some(a => a.mine && !a.done && a.player.id === p.id)) throw new Error('Déjà en vente');
-  if ((state.loans || []).some(l => l.status === 'active' && l.playerId === p.id)) {
-    throw new Error('Joueur en prêt : vente impossible avant son retour');
-  }
   const auction = {
     id: uid(), player: p, seller: state.club.name,
     price: Math.round(p.value * 0.5), currentBid: 0, leader: null,
@@ -3725,7 +3594,6 @@ function publicState(state) {
     ...playerPublicView(p, scoutLevel),
     nextCosts: Object.fromEntries(ATTRS.map(a => [a, statPointCost(p, a)])),
     renewalCost2Seasons: renewalCost(p, 2),
-    loan: (state.loans || []).find(l => l.status === 'active' && l.playerId === p.id) || null,
   }));
   const cup = state.cup, cont = state.continental;
   const upcomingEvents = pendingUserMatches(state).map(m => ({
@@ -3755,8 +3623,6 @@ function publicState(state) {
     auctions: state.auctions.filter(a => !a.done).map(a => auctionPublicView(state, a)),
     market: marketView(state, {}),
     watchlist: watchlistView(state),
-    loans: state.loans || [],
-    loanOffers: (state.loans || []).filter(l => l.status === 'pending'),
     staff: state.staff, staffMarket: staffMarketView(state),
     staffEffects: staffEffects(state.staff),
     identity: user.identity,
@@ -3847,7 +3713,7 @@ module.exports = {
   updateClubIdentity, attendancePreview, attendanceBreakdown,
   staffEffects, staffMarketView, hireStaff, setPreparerSector, replenishStaffMarket,
   marketView, auctionPublicView, toggleWatch, watchlistView,
-  proposeLoan, respondLoan, recallLoan, generateBotLoanOffers, squadWageTotal,
+  squadWageTotal,
   socialView, managerRanking, requestFriend, removeFriend, resultCardData,
   ensureBotManagerProfile, botStaffFor, ensureStaff, managerScore,
   _internals: { makePlayer, makeSquad, ratingOf, f, eff, placesForRank, updateCoefficients, simulateCountrySeason, beginIntersaison, lockerEvent, evolveBotTeam,
@@ -3858,6 +3724,6 @@ module.exports = {
     setupCup, setupContinental, initCoefficients, rankCoefficients, contPoints,
     updateGroupTable, sortedGroup, sanitizePlan, countryByCode, valueOf, wageOf, fillSquad, simulateOtherCupResults,
     frontRowIndices, backRowIndices, liberoSwapIndex, effectiveCourt, courtSnapshot, stampRally,
-    processLoansSeasonEnd, validateLoanMove, botLoanDecision, makeStaffMember,
+    resolveLegacyLoans, makeStaffMember,
     staffWageFor, traitAttrBonus, assignTraitsDeterministic, matchReport }, 
 };

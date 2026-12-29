@@ -357,7 +357,7 @@ async function main() {
         club: ['finances','stadium','staff','identity','social','journal','settings'],
         team: ['squad','tactics','training','academy'],
         tournaments: ['matches','league','cups','stats','palmares'],
-        transfers: ['auctions','watch','loans'],
+        transfers: ['auctions','watch'],
       };
       const homeInfo = await cdp.eval(`(() => { const el = document.querySelector('#homeClubInfo');
         return el ? { crest: !!el.querySelector('.crest'), text: el.textContent } : null; })()`);
@@ -370,6 +370,25 @@ async function main() {
           assert.ok(await clickSub(sub), 'sous-page ' + pole + '/' + sub);
           await cdp.waitFor(`!!document.querySelector('#subview .card')`, 'vue ' + pole + '/' + sub);
           await measure(width, pole + '-' + sub);
+          if (pole === 'transfers' && sub === 'auctions') {
+            const rowsInfo = await cdp.eval(`(() => {
+              const rows = [...document.querySelectorAll('.auction-row')];
+              const view = document.querySelector('#view').getBoundingClientRect();
+              const visible = rows.filter(r => { const b = r.getBoundingClientRect();
+                return b.top >= view.top && b.bottom <= view.bottom; }).length;
+              return { n: rows.length, visible,
+                loans: !!document.querySelector('[data-sub="loans"]'),
+                loansText: /Prêts|Loans/.test(document.body.textContent) }; })()`);
+            assert.ok(rowsInfo.n >= 1, 'liste compacte enchères présente');
+            assert.ok(!rowsInfo.loans && !rowsInfo.loansText, 'aucune entrée prêts visible');
+            if (width === 844) assert.ok(rowsInfo.visible >= 6,
+              'au moins 6 lignes enchères visibles en 844x390 (vu ' + rowsInfo.visible + '/' + rowsInfo.n + ')');
+            await cdp.eval(`document.querySelector('.auction-row').click()`);
+            await cdp.waitFor(`!!document.querySelector('#auctionOverlay .auction-sheet')`, 'fiche enchère');
+            await measure(width, 'transfers-auction-sheet');
+            await click('#auctionBack');
+            await cdp.waitFor(`!document.querySelector('#auctionOverlay')`, 'retour liste enchères');
+          }
           if (pole === 'team' && sub === 'squad') {
             await cdp.eval(`document.querySelector('#view .player').click()`);
             await cdp.waitFor(`!!document.querySelector('.overlay .sheet')`, 'fiche joueur');
@@ -504,7 +523,7 @@ async function main() {
       assert.ok(tt.h <= tt.lh * 2.2, 'titre tuile EN <= 2 lignes : ' + tt.text + ' h=' + tt.h + ' lh=' + tt.lh);
     }
     for (const [pole, sub] of [['club','identity'],['club','staff'],['club','settings'],['team','tactics'],
-                               ['transfers','auctions'],['transfers','loans'],['tournaments','cups']]) {
+                               ['transfers','auctions'],['transfers','watch'],['tournaments','cups']]) {
       assert.ok(await clickPole(pole), 'pôle EN ' + pole);
       assert.ok(await clickSub(sub), 'sous-page EN ' + sub);
       await cdp.waitFor(`!!document.querySelector('#subview .card')`, 'vue EN ' + pole + '/' + sub);

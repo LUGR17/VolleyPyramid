@@ -21,7 +21,7 @@
 | Nouveau : staff | Club > Staff |
 | Nouveau : blason/maillots/tribunes | Club > Identité |
 | Nouveau : profil/amis/classement managers | Club > Social |
-| Nouveau : surveillance, prêts | Transferts > Surveillance / Prêts |
+| Nouveau : surveillance | Transferts > Surveillance |
 | Nouveau : analyse, carte de résultat | Bilan de match, Tournois > Matchs (dernière analyse + replays) |
 
 ## Interface paysage
@@ -71,9 +71,9 @@
 6. Transferts : filtres poste/nationalité/âge/prix/attribut clé/recherche/tri/
    surveillés, surveillance avec alertes (fin proche, surenchère, terminée) +
    notifications locales non exactes 15 min avant la fin (aucune alarme exacte),
-   comparaison en un geste (2 sélections), prêts : offres à accepter/refuser,
-   prêts actifs + rappel, proposition sortante, demande entrante en ligne
-   (en solo : offres des bots, pas de catalogue de jeunes bots exposé par l'API).
+   comparaison en un geste (2 sélections). Enchères en liste compacte
+   (une ligne par joueur, informations principales) ; le clic sur un joueur
+   ouvre sa fiche précise complète avec les actions d'enchère.
 7. Club > Identité : éditeur de blason (5 formes, 8 symboles, 3 couleurs,
    initiales, aperçu direct), maillots domicile/extérieur (6 styles, aperçu,
    utilisés sur le terrain animé), noms de tribunes + aréna ; stade visualisé
@@ -116,8 +116,6 @@
 ## Limites
 - Plugin Capacitor Share non installé dans la coquille : partage natif seulement
   s'il est présent, sinon Web Share / téléchargement PNG (conforme à la demande).
-- Prêts entrants en solo : pas de demande à l'initiative du joueur (l'API solo
-  n'expose pas les jeunes des bots) ; offres bots acceptables/refusables.
 - Date complète sur l'accueil dès 1024 px de large ; en dessous, heure
   seule, puis ni l'une ni l'autre sous 760 px (place) — budget, crédits,
   prochain match et compte à rebours restent toujours sur l'accueil.

@@ -23,11 +23,9 @@ Nouveaux champs en plus de l'existant :
 | `market` | `{ auctions, total, filtered, facets, filters }` (point 6) |
 | `auctions[]` | Enchères enrichies (voir marché) — format historique conservé |
 | `watchlist` | Surveillance avec échéances et alertes |
-| `loans` / `loanOffers` | Prêts (tous / en attente) |
-| `loanClubs` | **En ligne uniquement** : clubs prêteurs/emprunteurs + leurs jeunes |
 | `social` | `{ profile, friends, requests, managerRanking, country }` (point 8) |
 | `lastAnalysis` / `lastResultCard` | Analyse et carte du dernier match |
-| `wages` / `wagesBreakdown` | Salaires/journée de ligue = joueurs + staff + ajustement prêts |
+| `wages` / `wagesBreakdown` | Salaires/journée de ligue = joueurs + staff (`{ players, staff, total }`) |
 | `stadium.attendancePreview` | Affluence estimée + répartition par tribune |
 | `replays[]` | Résumés + `analysis` + `resultCard` par replay |
 | `standings[]` | Lignes + `identity` + `crest` |
@@ -87,7 +85,7 @@ attaques par zone = `report.teams[].att`.
 
 ## 4. Identité des joueurs
 
-Chaque joueur (effectif, académie, marché, jeunes des `loanClubs`) :
+Chaque joueur (effectif, académie, marché) :
 
 ```js
 {
@@ -161,7 +159,7 @@ Bots : staff généré selon division (D1 : niv 3–5, D2 : 2–4, D3 : 2–3,
 D4/D5 : 1–2) ; leur adjoint booste leur progression, leur préparateur
 booste leur secteur en match.
 
-## 6. Marché, surveillance, prêts
+## 6. Marché, surveillance
 
 ### Filtres
 
@@ -181,57 +179,6 @@ Enchère enrichie : `currentPrice`, `timeLeftMs`, `watching`, `topAttr`,
   Alertes : `{ type: 'endingSoon', timeLeftMs }` (≤ 1 h),
   `{ type: 'outbid', leader }`, `{ type: 'ended', leader }`.
   À l'UI de notifier ; les données sont persistantes (solo + en ligne).
-
-### Prêts de jeunes (≤ 24 ans, 1–2 saisons)
-
-Objet prêt :
-
-```js
-{ id, playerId, playerName, pos, age, nat, rating,
-  direction: 'in'|'out', proposer: 'you'|'bot',
-  fromClub, toClub, seasons, seasonsLeft, wageShare, wage,
-  status: 'pending'|'active'|'rejected'|'refused'|'returned'|'recalled',
-  reason, createdSeason, returnSeason,
-  /* en ligne */ fromClubId, toClubId, canRespond, canRecall, mine }
-```
-
-`wageShare` = % du salaire payé par l'emprunteur ; le reste reste à la
-charge du prêteur (visible dans `wagesBreakdown.loanAdjustment`).
-Garde-fous : effectif prêteur ≥ 12 après départ, emprunteur ≤ 18,
-minimums par poste (S2 OH3 MB3 OPP2 L2), quota 3 étrangers/7
-vérifiable chez l'emprunteur et ≥ 4 nationaux des deux côtés,
-pas de prêt d'un joueur aux enchères ou déjà prêté, vente interdite
-pendant un prêt. Retour automatique en fin de saison (reporté d'une
-saison si effectifs incompatibles), rappel possible par le prêteur.
-
-Solo :
-
-- `GET /api/loans` → `{ loans, loanOffers }` (offres bots en attente
-  dès la création : un jeune proposé en entrant, une demande sur ton jeune)
-- `POST /api/loans/propose { playerId, toTeamIndex, seasons, wageShare }`
-  (sortant ; le bot décide tout de suite : `active` ou `rejected` + `reason`)
-- `POST /api/loans/propose { direction:'in', playerId, fromTeamIndex, seasons, wageShare }`
-  (demande entrante ; décision bot immédiate)
-- `POST /api/loans/respond { loanId, accept }` (offres bots en attente)
-- `POST /api/loans/recall { loanId }`
-- `toTeamIndex`/`fromTeamIndex` : index dans la poule (1–9), aligné sur
-  `standings[].idx`.
-
-En ligne (entre managers et clubs bots matérialisés) :
-
-- `GET /api/loans` → `{ loans, loanOffers, loanClubs }`
-  (`loanClubs[] = { clubId, club, division, group, human, manager,
-  squadSize, crest, identity, youngPlayers[] }`)
-- `POST /api/loans/propose { playerId, toClubId, seasons, wageShare }`
-  ou `{ direction:'in', playerId, fromClubId, ... }` :
-  cible humaine → `pending` + notification ; cible bot → décision immédiate.
-- `POST /api/loans/respond { loanId, accept }` (seul le destinataire :
-  emprunteur pour un sortant, prêteur pour un entrant)
-- `POST /api/loans/recall { loanId }` (prêteur uniquement)
-
-`reason` : `need-and-value`, `not-needed-or-too-expensive`,
-`playing-time`, `lender-refused`, `refused-by-you`/`refused-by-manager`,
-`return-postponed-squad-size`.
 
 ## 7. Identité du club
 
@@ -261,7 +208,7 @@ identity = {
   répartition réelle le jour du match.
 - Blasons exposés partout où une équipe apparaît : `standings[]`,
   `replays[].home/away`, `match.home/away`, `match.sides[]`,
-  profils sociaux, `loanClubs[]`, carte de résultat.
+  profils sociaux, carte de résultat.
 
 ## 8. Social
 
@@ -306,14 +253,27 @@ identity = {
 ## Migration et compatibilité
 
 - Sauvegardes v1/v2 : traits, staff (joueur niveau 1, bots selon
-  division), identité aux couleurs du club, surveillance/prêts vides
-  (+ offres bots en solo), social initialisé — budget, effectif,
-  classement, enchères inchangés. Idempotente.
+  division), identité aux couleurs du club, surveillance vide, social
+  initialisé — budget, effectif, classement, enchères inchangés.
+  Idempotente.
+- Suppression des prêts : à la normalisation d'une ancienne partie
+  (locale ou monde en ligne), chaque prêt actif est résolu sans perte
+  ni doublon — joueur rendu à son club d'origine, retiré de
+  l'emprunteur (doublon déjà revenu dédupliqué, aucun plafond
+  d'effectif opposé au retour, composition refaite si invalide,
+  enchère active sur le joueur annulée) — puis offres en attente et
+  champs `loans`/`_loansSeeded`/`_onlineLoansCleared` supprimés.
+  Idempotente. Les routes `/api/loans*` n'existent plus (404 en ligne,
+  route inconnue en local) et l'état public ne contient plus
+  `loans`/`loanOffers`/`loanClubs`/`player.loan` ni
+  `wagesBreakdown.loanAdjustment`.
 - Monde en ligne existant : clubs/joueurs/enchères enrichis au premier
-  tick (`ensureWorldFeatures`), amis/prêts vides au départ.
+  tick (`ensureWorldFeatures`), amis vides au départ.
 - Import local → en ligne : traits, historique de forme, identité et
-  niveaux de staff repris (bornés) ; prêts et surveillance locaux non
-  importés (signalé dans `adjustments`).
+  niveaux de staff repris (bornés) ; surveillance locale non importée
+  (signalé dans `adjustments`). Une ancienne sauvegarde locale avec
+  prêts actifs est d'abord résolue comme ci-dessus avant l'extraction
+  de l'effectif importé.
 - Champs historiques conservés : `player.potential` (effectif),
   `club.color1/color2/jersey`, `auctions[]`, `wages`.
 
@@ -321,12 +281,10 @@ identity = {
 
 - Analyse des anciens replays sans `meta` : reconstruite et marquée
   `estimated: true` (rotations/service déduits, zones partielles).
-- Prêts en ligne : uniquement entre clubs matérialisés (poules avec
-  humains) ; les clubs agrégés ne prêtent pas.
 - Classement managers : les 24 bots agrégés ne sont pas des clubs
-  jouables (pas d'ami/prêt vers eux en ligne ; en solo, ami possible).
-- Salaires staff et parts de prêt débités à la journée de ligue
-  (comme les salaires joueurs existants), pas aux matchs de coupe/continental.
+  jouables (pas d'ami vers eux en ligne ; en solo, ami possible).
+- Salaires staff débités à la journée de ligue (comme les salaires
+  joueurs existants), pas aux matchs de coupe/continental.
 - `formHistory.pts` peut valoir `null` en ligne (stats du direct non
   rattachées au bookkeep) ; forme/moral/note toujours présents.
 

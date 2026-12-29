@@ -1042,21 +1042,6 @@ th{color:#b9c4de}
 .auction-bidrow .btn{flex:1;white-space:nowrap;padding-left:var(--s8);padding-right:var(--s8)}
 @media(max-width:760px){.auction-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* 6 prêts */
-.loan-card{background:var(--bg2);border:var(--s1) solid var(--line);border-radius:var(--s8);
-  padding:var(--s8) var(--s13);margin-bottom:var(--s8)}
-.loan-head{display:flex;align-items:center;gap:var(--s8);flex-wrap:wrap}
-.loan-player{flex:1;min-width:0;display:flex;align-items:center;gap:var(--s8);flex-wrap:wrap}
-.loan-route{display:flex;align-items:center;gap:var(--s13);font-weight:800;font-size:15px;margin:var(--s5) 0}
-.loan-route span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.loan-arrow{color:var(--gold2);font-size:20px;flex:none}
-.loan-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s5)}
-.loan-kpi{display:flex;flex-direction:column;background:rgba(13,18,32,.55);border:var(--s1) solid var(--line);
-  border-radius:var(--s8);padding:var(--s5) var(--s8);min-width:0}
-.loan-kpi small{color:#b9c4de;font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.loan-actions{display:flex;gap:var(--s8);margin-top:var(--s8)}
-.loan-actions .btn{flex:1}
-
 /* 10 analyse */
 .overlay-analysis{background:rgba(5,8,16,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .team-pill{display:inline-block;background:rgba(201,162,39,.14);border:var(--s1) solid rgba(201,162,39,.55);
@@ -1166,3 +1151,88 @@ details.filters summary{padding:var(--s8) var(--s13)}
 .auction .bidhist>span:first-child{display:none}
 .auction .bidhist li.cond{display:none}
 .auction .bidhist{list-style:none;padding:0}
+
+/* ================= enchères : liste compacte + fiche (29 déc. 2026) =================
+   Une ligne par joueur, clic -> fiche complète. Objectif paysage
+   844x390 : au moins 6 lignes visibles sans scroll (filtres repliés). */
+.polegrid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+#marketFilters{padding:var(--s5) var(--s13);margin-bottom:var(--s8)}
+#marketFilters .filters-details summary{min-height:30px}
+.auctionlist-card{padding:var(--s5) var(--s13)}
+.auctionlist-head,.auction-row{display:grid;align-items:center;gap:var(--s8);
+  grid-template-columns:26px minmax(120px,1.6fr) 52px 40px 56px 92px 92px minmax(70px,1fr) 64px 22px}
+.auctionlist-head{padding:var(--s2) var(--s8) var(--s3);color:#b9c4de;font-size:9.5px;
+  font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.auctionlist-head span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auctionlist{display:flex;flex-direction:column;gap:var(--s3)}
+.auction-row{width:100%;text-align:left;color:var(--text);cursor:pointer;
+  background:var(--bg2);border:var(--s1) solid var(--line);border-radius:var(--s8);
+  padding:var(--s3) var(--s8);font-size:13px;line-height:1.15}
+.auction-row:hover,.auction-row:focus-visible{border-color:var(--gold)}
+.auction-row.is-compared{border-color:var(--gold);box-shadow:inset 0 0 0 var(--s1) var(--gold)}
+.auction-row .portrait{flex:none}
+.auction-row .portrait .face{border-radius:50%;display:block}
+.ar-name{display:flex;align-items:center;gap:var(--s5);min-width:0}
+.ar-name strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.ar-cell{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c3cbdf}
+.ar-cell small{display:block;color:#8fa0c4;font-size:8.5px;font-weight:800;
+  text-transform:uppercase;letter-spacing:.05em;line-height:1}
+.ar-rating strong,.ar-pot strong{font-size:13px}
+.ar-price strong{color:var(--gold2);font-size:14.5px}
+.ar-leader span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar-ends{font-weight:800;color:var(--gold2);text-align:right;font-size:12.5px}
+.ar-watch{font-size:16px;text-align:center;color:#5b6b8f}
+.ar-watch.on{color:var(--gold2)}
+/* fiche enchère : 2 colonnes paysage, actions à droite */
+.auction-sheet{padding:var(--s13) var(--s21)}
+.auction-sheet-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(220px,1fr);
+  gap:var(--s21);margin-top:var(--s8);align-items:start}
+.auction-sheet-main,.auction-sheet-side{min-width:0}
+.auction-kpi{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s8);margin:var(--s13) 0}
+.auction-kpi .box{padding:var(--s8)}
+.auction-attrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s21)}
+.auction-attrs .attr{grid-template-columns:minmax(76px,118px) minmax(0,1fr) 34px;padding:var(--s2) 0}
+.auction-sheet-side{display:flex;flex-direction:column;gap:var(--s8)}
+.auction-sheet-side .price{font-size:24px;font-weight:800;color:var(--gold2);white-space:nowrap}
+.auction-sheet-side label.f{margin-bottom:0}
+.auction-sheet-actions{display:flex;gap:var(--s8)}
+.auction-sheet-actions .btn{flex:1;min-width:0;white-space:nowrap;padding-left:var(--s5);padding-right:var(--s5)}
+.auction-bidhist{margin:0;max-height:110px;overflow-y:auto}
+.auction-bidhist li{padding:var(--s2) 0;border-bottom:var(--s1) solid #222c49}
+@media(max-width:760px){
+  .auctionlist-head,.auction-row{gap:var(--s5);
+    grid-template-columns:26px minmax(88px,1.4fr) 44px 34px 40px 62px 78px minmax(48px,.8fr) 54px 20px}
+  .ar-cell small{display:none}
+  .auction-sheet-grid{grid-template-columns:minmax(0,1.5fr) minmax(190px,1fr);gap:var(--s13)}
+  .auction-attrs{grid-template-columns:minmax(0,1fr)}
+  .auction-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* fiche enchère compacte : tout visible en paysage 390px de haut */
+.auction-sheet{padding:var(--s8) var(--s13)}
+.auction-sheet h3{margin:var(--s8) 0 var(--s3)}
+.auction-kpi{margin:var(--s8) 0}
+.auction-kpi .box{padding:var(--s5) var(--s8)}
+.auction-kpi .v{font-size:16px;white-space:nowrap}
+.auction-kpi .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auction-sheet .traitlist{font-size:11.5px}
+.auction-sheet .traitlist li{padding:0}
+.auction-attrs .attr{font-size:12px;padding:1px 0}
+.auction-sheet-side .price{font-size:21px}
+.auction-bidhist{max-height:84px;font-size:12.5px}
+.auction-sheet .sheet-grab{margin-bottom:var(--s5)}
+.auction-sheet-side input{padding:var(--s8) var(--s13)}
+.auction-sheet-side .btn.primary.block{padding:var(--s8) var(--s13)}
+.auction-sheet-actions .btn{padding-top:var(--s5);padding-bottom:var(--s5)}
+.auction-sheet .player-head-main>div:first-child{line-height:1.1}
+.auction-sheet .traitlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s13)}
+.auction-kpi{display:flex;gap:var(--s13);flex-wrap:wrap;background:var(--bg2);
+  border:var(--s1) solid var(--line);border-radius:var(--s8);padding:var(--s5) var(--s13)}
+.auction-kpi>span{display:flex;align-items:baseline;gap:var(--s5);min-width:0}
+.auction-kpi small{color:#8fa0c4;font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.auction-kpi strong{font-size:15px;white-space:nowrap}
+.auction-kpi{flex-wrap:nowrap;gap:var(--s8)}
+.auction-kpi strong{font-size:14px}
+.auction-sheet .traitlist{display:block}
+/* Fiche enchère : bandeau KPI sans chevauchement (retour sur ligne autorisé) */
+.auction-kpi{flex-wrap:wrap;gap:var(--s5) var(--s13)}
+.auction-kpi strong{font-size:13.5px}

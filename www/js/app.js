@@ -144,7 +144,7 @@ fr:{
   tutAssistant:"Laisser l'assistant choisir",
   tutMatchT:"Ton premier match", tutMatchD:"Lance un amical guidé : terrain en direct, action par action, bouton Tactique pour ajuster en cours de match. Aucun enjeu, juste pour apprendre.",
   tutFriendly:"Jouer l'amical guidé",
-  tutMarketT:"Les transferts", tutMarketD:"Enchères filtrables, surveillance avec alertes de fin d'enchère, comparaison en un geste et prêts de jeunes. Ton budget et tes crédits sont sur l'accueil et dans le menu Transferts. Retour te ramène au menu, puis à l'accueil.",
+  tutMarketT:"Les transferts", tutMarketD:"Enchères filtrables, surveillance avec alertes de fin d'enchère, comparaison en un geste, puis enchéris depuis sa fiche. Ton budget et tes crédits sont sur l'accueil et dans le menu Transferts. Retour te ramène au menu, puis à l'accueil.",
   tutLeagueT:"Les tournois", tutLeagueD:"Ligue et toutes les poules du monde, coupe nationale, continentales, classement des pays, statistiques et palmarès : tout est dans Tournois.",
   tutClubT:"Ton club", tutClubD:"Finances, stade, sponsors, staff, blason et maillots, amis et réglages : tout se gère dans Club. Bonne saison, manager !",
   tutHint:"Amical guidé : suis le ballon sur le terrain, le journal raconte chaque action. Bouton Tactique = changements et réglages en direct.",
@@ -153,12 +153,12 @@ fr:{
   poleClubD:"Finances, stade, sponsors, staff, identité, social et réglages.",
   poleTeamD:"Effectif, feuille de match, entraînement et centre de formation.",
   poleTournamentsD:"Ligue, coupe, continentales, pays, statistiques et palmarès.",
-  poleTransfersD:"Enchères, surveillance et prêts de jeunes.",
+  poleTransfersD:"Enchères et surveillance.",
   subFinances:"Finances & sponsors", subStadium:"Stade", subStaff:"Staff", subIdentity:"Identité",
   subSocial:"Social", subJournal:"Journal", subSettings:"Réglages & compte",
   subSquad:"Effectif", subTactics:"Feuille de match", subTraining:"Entraînement", subAcademy:"Centre de formation",
   subMatches:"Matchs & résultats", subLeague:"Ligue", subCups:"Coupe & continentales", subStats:"Statistiques",
-  subPalmares:"Palmarès", subAuctions:"Enchères", subWatch:"Surveillance", subLoans:"Prêts",
+  subPalmares:"Palmarès", subAuctions:"Enchères", subWatch:"Surveillance",
   liveNow:"Direct", resumeLive:"Reprendre le direct", topNext:"Prochain", language:"Langue",
   traits:"Traits", potentialEst:"Potentiel estimé", formCurve:"Courbe de forme", formCurveEmpty:"Pas encore de match joué : la courbe apparaîtra après les premiers matchs.",
   analysis:"Analyse", analysisTitle:"Analyse d'après-match", rotations:"Efficacité par rotation", rotation:"Rotation",
@@ -183,11 +183,7 @@ fr:{
   watch:"Surveiller", watching:"Surveillé", watchlistTitle:"Liste de surveillance", noWatch:"Aucune enchère surveillée. Touche « Surveiller » sur une enchère pour recevoir une alerte avant sa fin.",
   alertEnding:"Se termine bientôt", alertOutbid:"Tu n'es plus meneur", alertEnded:"Enchère terminée",
   compareSelect:"Comparer", compareNow:"Comparer les 2 sélectionnés", topAttr:"Point fort",
-  loansTitle:"Prêts de jeunes", loanOffers:"Offres en attente", loanActive:"Prêts en cours",
-  loanProposeOut:"Prêter un jeune", loanProposeIn:"Demander un jeune en prêt", loanSeasons:"Durée (saisons)",
-  wageShare:"Part du salaire payée par l'emprunteur (%)", accept:"Accepter", refuse:"Refuser", recall:"Rappeler",
-  loanFrom:"de", loanTo:"vers", noLoans:"Aucun prêt en cours.", loanTargetClub:"Club destinataire", loanSourceClub:"Club prêteur",
-  loanYoung:"Jeune (≤ 24 ans)", propose:"Proposer", loanIncomingNote:"En solo, les clubs bots te proposent des jeunes ci-dessus ; en ligne, tu peux aussi demander un jeune aux clubs du monde partagé.",
+  accept:"Accepter", refuse:"Refuser", backToAuctions:"Retour aux enchères", price:"Prix", endsShort:"Fin",
   identityTitle:"Identité du club", crestShape:"Forme du blason", crestSymbol:"Symbole", crestPrimary:"Couleur principale",
   crestSecondary:"Couleur secondaire", crestAccent:"Couleur d'accent", initials:"Initiales (2-3 lettres)",
   kitHome:"Maillot domicile", kitAway:"Maillot extérieur", arenaName:"Nom de l'aréna", stands:"Tribunes",
@@ -208,13 +204,6 @@ fr:{
   insight_sideout_fragile:"Side-out fragile : {pct} % en réception.",
   insight_break_strong:"Break solide : {pct} % au service.",
   courtSides:"Ton équipe à droite du terrain",
-  loanStatus_pending:"En attente", loanStatus_active:"En cours", loanStatus_accepted:"Accepté",
-  loanStatus_refused:"Refusé", loanStatus_recalled:"Rappelé", loanStatus_expired:"Terminé",
-  loanStatus_completed:"Terminé", loanStatus_cancelled:"Annulé",
-  loanReason_playing_time:"Temps de jeu", loanReason_need_and_value:"Besoin et valeur",
-  loanReason_development:"Développement", loanReason_squad_depth:"Profondeur d'effectif",
-  loanReason_financial:"Équilibre financier",
-  loanDuration:"Durée", loanWageShareShort:"Part salaire", loanAmount:"Montant",
   promoZone:"Montée", relegZone:"Descente", thisWeek:"cette semaine",
   emptySeeAuctions:"Voir les enchères", emptySeeLeague:"Voir la ligue",
   emptySeeManagers:"Voir les managers", emptySeeMatches:"Voir les matchs",
@@ -364,7 +353,7 @@ en:{
   tutAssistant:"Let the assistant pick",
   tutMatchT:"Your first match", tutMatchD:"Play a guided friendly: live court, action by action, Tactics button to adjust mid-match. Nothing at stake, just learn the ropes.",
   tutFriendly:"Play the guided friendly",
-  tutMarketT:"Transfers", tutMarketD:"Filterable auctions, watchlist alerts before auctions end, one-tap comparison and youth loans. Your budget and credits are on the home screen and in the Transfers menu. Back returns to the menu, then home.",
+  tutMarketT:"Transfers", tutMarketD:"Filterable auctions, watchlist alerts before auctions end, one-tap comparison, then bid from his profile. Your budget and credits are on the home screen and in the Transfers menu. Back returns to the menu, then home.",
   tutLeagueT:"Tournaments", tutLeagueD:"League and every group in the world, national cup, continental competitions, country ranking, statistics and honours: all under Tournaments.",
   tutClubT:"Your club", tutClubD:"Finances, stadium, sponsors, staff, crest and kits, friends and settings: manage it all under Club. Have a great season, manager!",
   tutHint:"Guided friendly: follow the ball on the court, the journal narrates every action. Tactics button = subs and live settings.",
@@ -373,12 +362,12 @@ en:{
   poleClubD:"Finances, stadium, sponsors, staff, identity, social and settings.",
   poleTeamD:"Squad, team sheet, training and academy.",
   poleTournamentsD:"League, cup, continental, countries, statistics and honours.",
-  poleTransfersD:"Auctions, watchlist and youth loans.",
+  poleTransfersD:"Auctions and watchlist.",
   subFinances:"Finances & sponsors", subStadium:"Stadium", subStaff:"Staff", subIdentity:"Identity",
   subSocial:"Social", subJournal:"Journal", subSettings:"Settings & account",
   subSquad:"Squad", subTactics:"Team sheet", subTraining:"Training", subAcademy:"Academy",
   subMatches:"Matches & results", subLeague:"League", subCups:"Cup & continental", subStats:"Statistics",
-  subPalmares:"Honours", subAuctions:"Auctions", subWatch:"Watchlist", subLoans:"Loans",
+  subPalmares:"Honours", subAuctions:"Auctions", subWatch:"Watchlist",
   liveNow:"Live", resumeLive:"Resume live", topNext:"Next", language:"Language",
   traits:"Traits", potentialEst:"Estimated potential", formCurve:"Form curve", formCurveEmpty:"No matches yet: the curve will appear after the first matches.",
   analysis:"Analysis", analysisTitle:"Post-match analysis", rotations:"Efficiency by rotation", rotation:"Rotation",
@@ -403,11 +392,7 @@ en:{
   watch:"Watch", watching:"Watching", watchlistTitle:"Watchlist", noWatch:"No watched auctions. Tap “Watch” on an auction to get an alert before it ends.",
   alertEnding:"Ending soon", alertOutbid:"You have been outbid", alertEnded:"Auction ended",
   compareSelect:"Compare", compareNow:"Compare the 2 selected", topAttr:"Top strength",
-  loansTitle:"Youth loans", loanOffers:"Pending offers", loanActive:"Active loans",
-  loanProposeOut:"Loan out a youngster", loanProposeIn:"Request a youngster on loan", loanSeasons:"Duration (seasons)",
-  wageShare:"Wage share paid by borrower (%)", accept:"Accept", refuse:"Refuse", recall:"Recall",
-  loanFrom:"from", loanTo:"to", noLoans:"No active loans.", loanTargetClub:"Destination club", loanSourceClub:"Lending club",
-  loanYoung:"Youngster (≤ 24)", propose:"Propose", loanIncomingNote:"Solo, bot clubs offer you youngsters above; online, you can also request a youngster from shared-world clubs.",
+  accept:"Accept", refuse:"Refuse", backToAuctions:"Back to auctions", price:"Price", endsShort:"Ends",
   identityTitle:"Club identity", crestShape:"Crest shape", crestSymbol:"Symbol", crestPrimary:"Primary colour",
   crestSecondary:"Secondary colour", crestAccent:"Accent colour", initials:"Initials (2-3 letters)",
   kitHome:"Home kit", kitAway:"Away kit", arenaName:"Arena name", stands:"Stands",
@@ -428,13 +413,6 @@ en:{
   insight_sideout_fragile:"Fragile side-out: {pct}% on reception.",
   insight_break_strong:"Strong break: {pct}% on serve.",
   courtSides:"Your team on the right side of the court",
-  loanStatus_pending:"Pending", loanStatus_active:"Active", loanStatus_accepted:"Accepted",
-  loanStatus_refused:"Refused", loanStatus_recalled:"Recalled", loanStatus_expired:"Finished",
-  loanStatus_completed:"Finished", loanStatus_cancelled:"Cancelled",
-  loanReason_playing_time:"Playing time", loanReason_need_and_value:"Need and value",
-  loanReason_development:"Development", loanReason_squad_depth:"Squad depth",
-  loanReason_financial:"Financial balance",
-  loanDuration:"Duration", loanWageShareShort:"Wage share", loanAmount:"Amount",
   promoZone:"Promotion", relegZone:"Relegation", thisWeek:"this week",
   emptySeeAuctions:"See auctions", emptySeeLeague:"See the league",
   emptySeeManagers:"See managers", emptySeeMatches:"See matches",
@@ -1653,7 +1631,7 @@ const SUBS = {
   team: [['squad','subSquad'],['tactics','subTactics'],['training','subTraining'],['academy','subAcademy']],
   tournaments: [['matches','subMatches'],['league','subLeague'],['cups','subCups'],
                 ['stats','subStats'],['palmares','subPalmares']],
-  transfers: [['auctions','subAuctions'],['watch','subWatch'],['loans','subLoans']],
+  transfers: [['auctions','subAuctions'],['watch','subWatch']],
 };
 const viewEl = () => $('#subview') || $('#view');
 /* go(pole) ouvre le menu du pôle ; go(pole, page) ouvre directement la page. */
@@ -1668,7 +1646,6 @@ function go(pole, subpage){
 function subBadges(){
   return {
     watch: (state.watchlist || []).filter(w => (w.alerts || []).length).length,
-    loans: (state.loanOffers || []).length,
     social: ((state.social || {}).requests || []).filter(r => r.direction === 'incoming' && r.status === 'pending').length,
   };
 }
@@ -1693,7 +1670,6 @@ const SUB_ICONS = {
   palmares:'<circle cx="12" cy="9" r="5"/><path d="M9 13.5L7 21l5-2.6L17 21l-2-7.5"/>',
   auctions:'<path d="M14 4l6 6M12 6l6 6-3 3-6-6zM10 12L4 18l2 2 6-6"/>',
   watch:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
-  loans:'<path d="M4 8h12M12 4l4 4-4 4M20 16H8M12 12l-4 4 4 4"/>',
 };
 function subInfo(id){
   const n = a => (a || []).length;
@@ -1704,7 +1680,6 @@ function subInfo(id){
     case 'academy': return n(((state.academy || {}).youths)) + ' / 3';
     case 'league': { const p = clubPosition(); return 'D' + state.club.division + (p ? ' · ' + p + (lang === 'fr' ? 'e' : '') : ''); }
     case 'watch': return String(n(state.watchlist));
-    case 'loans': return String(n(state.loanOffers));
     case 'social': { const n = subBadges().social; return n ? String(n) : t('friends'); }
     case 'auctions': return fmtMoney(state.budget);
     case 'staff': return t('level') + ' ' + Math.max(1, ...['assistant','scout','preparer','analyst']
@@ -1792,7 +1767,7 @@ function renderGame(){
     club: viewClub,
     team: () => ({squad: viewSquad, tactics: viewTactics, training: viewTraining, academy: viewAcademy}[sub.team] || viewSquad)(),
     tournaments: () => ({matches: viewMatch, league: viewLeague, cups: viewComps, stats: viewStats, palmares: viewPalmares}[sub.tournaments] || viewMatch)(),
-    transfers: () => ({auctions: viewMarket, watch: viewWatchlist, loans: viewLoans}[sub.transfers] || viewMarket)(),
+    transfers: () => ({auctions: viewMarket, watch: viewWatchlist}[sub.transfers] || viewMarket)(),
   }[tab] || viewHome)();
   maybeShowAbsence();
   refreshNotifications();
@@ -2545,7 +2520,6 @@ function viewHome(){
   };
   const nextOpp = oppOf(ev);
   const watchAlerts = (state.watchlist || []).filter(w => (w.alerts || []).length).length;
-  const loanOffers = (state.loanOffers || []).length;
   const tile = (pole, badge) => {
     const [, titleKey, descKey, icon] = poleMeta(pole);
     return `<button class="hometile" data-go="${pole}">
@@ -2575,7 +2549,7 @@ function viewHome(){
       ${tile('club')}
       ${tile('team')}
       ${tile('tournaments')}
-      ${tile('transfers', watchAlerts + loanOffers || '')}
+      ${tile('transfers', watchAlerts || '')}
     </div>
     <div class="card homenext" id="homeNext">
       ${ev ? `<div class="duel">
@@ -2651,7 +2625,7 @@ function viewClubFinances(){
     ${budgetCurveSVG(fin.history)}
     <h3>${t('wages')}</h3>
     <div class="wagebreak">
-      ${[[t('tabSquad'), wb.players], [t('staffTitle'), wb.staff], ...(wb.loanAdjustment ? [[t('subLoans'), wb.loanAdjustment]] : [])]
+      ${[[t('tabSquad'), wb.players], [t('staffTitle'), wb.staff]]
         .map(([lab, val]) => `<div class="wagebar-row"><span>${lab}</span>
           <span class="wagebar"><span style="width:${wages ? Math.min(100, Math.abs(val || 0) / wages * 100) : 0}%"></span></span>
           <strong>${fmtMoney(val)}</strong></div>`).join('')}
@@ -3225,7 +3199,7 @@ function viewPalmares(){
   </div>`;
 }
 
-/* ================= Transferts : enchères filtrables, surveillance, prêts ================= */
+/* ================= Transferts : enchères compactes filtrables, surveillance ================= */
 let marketFilters = {pos:'', nat:'', minAge:'', maxAge:'', minPrice:'', maxPrice:'',
   keyAttr:'', minKeyAttr:'', search:'', watchingOnly:'', sort:'endsAt'};
 let marketData = null;
@@ -3238,52 +3212,137 @@ async function loadMarket(){
     marketData = d.market;
   } catch(e){ marketData = state.market || null; }
 }
-function auctionCardHTML(a){
+const auctionPrice = a => a.currentPrice != null ? a.currentPrice
+  : (a.currentBid != null && a.currentBid > 0 ? a.currentBid : a.price);
+const leaderLabel = leader => leader === 'you' ? (state.club && state.club.name) || t('you') : (leader || '—');
+const auctionTopAttr = a => {
   const p = a.player || {};
-  const price = a.currentPrice != null ? a.currentPrice
-    : (a.currentBid != null && a.currentBid > 0 ? a.currentBid : a.price);
-  const selected = compareSel.includes(String(a.id));
-  const topAttr = a.topAttr && typeof a.topAttr === 'object' ? a.topAttr
+  return a.topAttr && typeof a.topAttr === 'object' ? a.topAttr
     : (a.topAttr && p.attrs ? { key: a.topAttr, value: p.attrs[a.topAttr] } : null);
-  const meta = (lab, val) => `<span class="meta-pill"><small>${lab}</small> <strong>${val}</strong></span>`;
-  return `<div class="card auction" data-auction="${esc(a.id)}">
-    <div class="auction-head">
-      ${portraitHTML(p.faceSeed, 48, null, p.nat)}
-      <div class="auction-id"><strong class="auction-name">${esc(p.name || '')}</strong>
-        <span class="pos ${esc(p.pos || '')}">${esc(p.pos || '')}</span>
-        <span class="rating-medal inline">${p.rating || ''}</span>
-        <div class="small auction-traits">${traitsHTML(p)}</div></div>
+};
+/* Ligne compacte : essentiel seulement, clic -> fiche complète. */
+function auctionRowHTML(a){
+  const p = a.player || {};
+  const natCode = String(p.nat || '—').slice(0, 3).toUpperCase();
+  return `<button type="button" class="auction-row${a.watching ? ' is-watched' : ''}${compareSel.includes(String(a.id)) ? ' is-compared' : ''}"
+      data-auction="${esc(a.id)}" aria-label="${esc(p.name || '')}">
+    ${portraitHTML(p.faceSeed, 26, null, null)}
+    <span class="ar-name"><strong>${esc(p.name || '')}</strong>
+      <span class="pos ${esc(p.pos || '')}">${esc(p.pos || '')}</span></span>
+    <span class="ar-cell ar-age">${p.age || '—'} ${t('age')}</span>
+    <span class="ar-cell ar-nat" title="${esc(countryName(p.nat) || p.nat || '')}">${esc(natCode)}</span>
+    <span class="ar-cell ar-rating" title="${t('rating')}"><strong class="gold">${p.rating || '—'}</strong></span>
+    <span class="ar-cell ar-pot" title="${t('potentialEst')}"><strong>${esc(potentialLabel(p))}</strong></span>
+    <span class="ar-cell ar-price"><strong>${fmtMoney(auctionPrice(a))}</strong></span>
+    <span class="ar-cell ar-leader" title="${t('leader')} : ${esc(leaderLabel(a.leader))}">${esc(leaderLabel(a.leader))}</span>
+    <span class="ar-cell ar-ends" data-ends="${esc(a.endsAt || '')}">…</span>
+    <span class="ar-watch${a.watching ? ' on' : ''}" title="${t(a.watching ? 'watching' : 'watch')}"
+      aria-label="${t(a.watching ? 'watching' : 'watch')}">${a.watching ? '★' : '☆'}</span>
+  </button>`;
+}
+/* Fiche précise d'une enchère : attributs, trait, point fort, valeur,
+   salaire, contrat, historique, enchère/surveillance/comparaison. */
+function openAuction(a, auctions){
+  if (!a) return;
+  const p = a.player || {};
+  const price = auctionPrice(a);
+  const topAttr = auctionTopAttr(a);
+  const selected = compareSel.includes(String(a.id));
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.id = 'auctionOverlay';
+  ov.innerHTML = `<div class="sheet sheet-wide auction-sheet">
+    <span class="sheet-grab" aria-hidden="true"></span>
+    <div class="row player-head">
+      <button class="btn sm" id="auctionBack">‹ ${t('backToAuctions')}</button>
+      <div style="flex:1"></div>
+      <button class="iconbtn" id="closeAuction">${t('close')}</button>
     </div>
-    <div class="auction-meta">
-      ${meta(t('country'), esc(countryName(p.nat) || p.nat || '—'))}
-      ${meta(t('age'), (p.age || '—') + ' ' + t('age'))}
-      ${meta(t('potentialEst'), esc(potentialLabel(p)))}
-      ${topAttr && topAttr.key && isFinite(topAttr.value)
-        ? meta(t('topAttr') + ' :', t('a_' + topAttr.key) + ' ' + Math.round(topAttr.value)) : ''}
-      ${meta(t('seller'), esc(a.seller || t('free')))}
-      ${meta(t('leader'), esc(a.leader || '—'))}
-    </div>
-    <ul class="bidhist"><li class="cond" style="color:var(--muted)">${t('bidHistory')}</li>
-      ${(a.bids && a.bids.length) ? [...a.bids].reverse().slice(0, 2).map(b =>
-        `<li>${esc(b.by)} — <strong>${fmtMoney(b.amount)}</strong></li>`).join('') : `<li>${t('noBid')}</li>`}
-    </ul>
-    <div class="auction-foot">
-      <div class="auction-pricebox"><div class="price">${fmtMoney(price)}</div>
-        <div class="muted small">${t('currentBid')}</div>
-        <div class="auction-ends" data-ends="${esc(a.endsAt || '')}">…</div></div>
-      <div class="auction-actions">
-        <span class="auction-bidrow">
-          <input type="number" min="0" step="1000" id="bid-${esc(a.id)}" placeholder="${t('yourBid')}"
-                 value="${Math.round((price || 0) * 1.05 / 1000) * 1000}">
-          <button class="btn primary sm" data-bid="${esc(a.id)}">${t('bid')}</button>
-        </span>
-        <span class="auction-bidrow">
+    <div class="auction-sheet-grid">
+      <div class="auction-sheet-main">
+        <div class="row player-head">
+          ${faceSVG(p.faceSeed, 46)}
+          <div class="player-head-main">
+            <div style="font-size:20px;font-weight:800">${esc(p.name || '')} <span class="pos ${esc(p.pos || '')}">${esc(p.pos || '')}</span></div>
+            <div class="muted small">${esc(countryName(p.nat) || p.nat || '—')} · ${p.age || '—'} ${t('age')}${p.height ? ' · ' + p.height + ' cm' : ''} · ${t('seller')} : ${esc(a.seller || t('free'))}</div>
+            <div class="small">${t('rating')} <strong class="gold">${p.rating || '—'}</strong> · ${t('potentialEst')} <strong>${esc(potentialLabel(p))}</strong>${
+              topAttr && topAttr.key && isFinite(topAttr.value)
+                ? ` · ${t('topAttr')} : <strong>${t('a_' + topAttr.key)} ${Math.round(topAttr.value)}</strong>` : ''}</div>
+            <div class="small" style="margin-top:var(--s5)">${traitsHTML(p, true)}</div>
+          </div>
+        </div>
+        <div class="auction-kpi">
+          <span><small>${t('value')}</small><strong>${fmtMoney(p.value)}</strong></span>
+          <span><small>${t('wage')}</small><strong>${fmtMoney(p.wage)}</strong></span>
+          <span><small>${t('contract')}</small><strong>${p.contractSeasons != null ? p.contractSeasons : '—'}</strong></span>
+          <span><small>${t('budget')}</small><strong>${fmtMoney(state.budget)}</strong></span>
+        </div>
+        <h3 class="cond">${t('attrs')}</h3>
+        <div class="auction-attrs">${attrBars(p, null, false)}</div>
+      </div>
+      <div class="auction-sheet-side">
+        <div class="auction-pricebox">
+          <div class="price">${fmtMoney(price)}</div>
+          <div class="muted small">${t('currentBid')} · ${t('leader')} : <strong>${esc(leaderLabel(a.leader))}</strong></div>
+          <div class="auction-ends" data-ends="${esc(a.endsAt || '')}">…</div>
+        </div>
+        <label class="f"><span>${t('yourBid')}</span>
+          <input type="number" min="0" step="1000" id="bid-${esc(a.id)}"
+                 value="${Math.round((price || 0) * 1.05 / 1000) * 1000}"></label>
+        <button class="btn primary block" data-bid="${esc(a.id)}">${t('bid')}</button>
+        <div class="auction-sheet-actions">
           <button class="btn sm ${a.watching ? 'on' : ''}" data-watch="${esc(a.id)}">${a.watching ? '★ ' + t('watching') : '☆ ' + t('watch')}</button>
           <button class="btn sm ${selected ? 'on' : ''}" data-compare="${esc(a.id)}">${t('compareSelect')}${selected ? ' ✓' : ''}</button>
-          <button class="btn sm" data-market-player="${esc(a.id)}">${t('rating')}</button>
-        </span>
+        </div>
+        ${compareSel.length === 2 ? `<button class="btn primary block" id="compareNowSheet">${t('compareNow')}</button>` : ''}
+        <h3 class="cond">${t('bidHistory')}</h3>
+        <ul class="bidhist auction-bidhist">
+          ${(a.bids && a.bids.length) ? [...a.bids].reverse().map(b =>
+            `<li>${esc(b.by)} — <strong>${fmtMoney(b.amount)}</strong></li>`).join('') : `<li>${t('noBid')}</li>`}
+        </ul>
       </div>
-    </div></div>`;
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.onclick = e => { if (e.target === ov) close(); };
+  $('#closeAuction', ov).onclick = close;
+  $('#auctionBack', ov).onclick = close;
+  const tick = () => $$('[data-ends]', ov).forEach(el => {
+    const ms = new Date(el.dataset.ends) - Date.now();
+    el.textContent = ms > 0 ? t('endsIn') + ' ' + fmtCountdown(ms) : t('ended');
+  });
+  tick(); every(1000, tick);
+  $('[data-bid]', ov).onclick = async () => {
+    const amount = Number($('#bid-' + CSS.escape(String(a.id)), ov).value);
+    try {
+      const d = await post('/api/market/bid', {auctionId: a.id, amount});
+      state = d.state; marketData = null; close(); render();
+    } catch(e){}
+  };
+  $('[data-watch]', ov).onclick = async () => {
+    try {
+      const d = await post('/api/market/watch', {auctionId: a.id});
+      state = d.state; marketData = null;
+      scheduleNotifications({request: false}).catch(() => {});
+      a.watching = !a.watching;
+      close(); openAuction(a, auctions);
+      if (tab === 'transfers' && sub.transfers === 'auctions') loadMarket().then(() => viewMarket());
+    } catch(e){}
+  };
+  $('[data-compare]', ov).onclick = () => {
+    const id = String(a.id);
+    compareSel = compareSel.includes(id) ? compareSel.filter(x => x !== id)
+      : [...compareSel.slice(-1), id];
+    close(); openAuction(a, auctions);
+    if (tab === 'transfers' && sub.transfers === 'auctions') viewMarket();
+  };
+  const cn = $('#compareNowSheet', ov);
+  if (cn) cn.onclick = () => {
+    const pool = auctions || (marketData && marketData.auctions) || [];
+    const picked = compareSel.map(id => pool.find(x => String(x.id) === id)).filter(Boolean);
+    if (picked.length === 2) { close(); openCompare(picked[0].player, picked[1].player); }
+  };
 }
 async function viewMarket(){
   if (!marketData) await loadMarket();
@@ -3316,9 +3375,15 @@ async function viewMarket(){
     </div></details>
     ${compareSel.length === 2 ? `<button class="btn primary block" id="compareNow" style="margin-top:var(--s8)">${t('compareNow')}</button>` : ''}
   </div>
-  <h3 class="cond" style="margin:var(--s13) 0">${t('auctions')} (${auctions.length})</h3>
-  <div class="auctiongrid">
-  ${auctions.length ? auctions.map(auctionCardHTML).join('') : `<div class="card"><div class="empty">${t('noAuction')}</div></div>`}
+  <div class="card auctionlist-card">
+    <div class="auctionlist-head" aria-hidden="true">
+      <span></span><span>${t('player')}</span><span>${t('age')}</span><span>${t('country')}</span>
+      <span>${t('rating')}</span><span>${t('potential')}</span><span>${t('price')}</span>
+      <span>${t('leader')}</span><span>${t('endsShort')}</span><span>★</span>
+    </div>
+    <div class="auctionlist" id="auctionList">
+    ${auctions.length ? auctions.map(auctionRowHTML).join('') : `<div class="empty">${t('noAuction')}</div>`}
+    </div>
   </div>
   <div class="card"><h2>${t('sellPlayer')}</h2>
     <div class="grid2">
@@ -3341,38 +3406,17 @@ async function viewMarket(){
   if (search) search.onchange = () => { marketFilters.search = search.value.trim(); reload(); };
   const tick = () => $$('[data-ends]').forEach(el => {
     const ms = new Date(el.dataset.ends) - Date.now();
-    el.textContent = ms > 0 ? t('endsIn') + ' ' + fmtCountdown(ms) : t('ended');
+    el.textContent = ms > 0 ? fmtCountdown(ms) : t('ended');
   });
   tick(); every(1000, tick);
-  $$('[data-bid]').forEach(b => b.onclick = async () => {
-    const amount = Number($('#bid-' + CSS.escape(b.dataset.bid)).value);
-    try {
-      const d = await post('/api/market/bid', {auctionId: b.dataset.bid, amount});
-      state = d.state; marketData = null; render();
-    } catch(e){}
-  });
-  $$('[data-watch]').forEach(b => b.onclick = async () => {
-    try {
-      const d = await post('/api/market/watch', {auctionId: b.dataset.watch});
-      state = d.state; marketData = null;
-      scheduleNotifications({request: false}).catch(() => {});
-      render();
-    } catch(e){}
-  });
-  $$('[data-compare]').forEach(b => b.onclick = () => {
-    const id = String(b.dataset.compare);
-    compareSel = compareSel.includes(id) ? compareSel.filter(x => x !== id)
-      : [...compareSel.slice(-1), id];
-    viewMarket();
-  });
-  const cn = $('#compareNow');
-  if (cn) cn.onclick = () => {
+  const cnList = $('#compareNow');
+  if (cnList) cnList.onclick = () => {
     const picked = compareSel.map(id => auctions.find(a => String(a.id) === id)).filter(Boolean);
     if (picked.length === 2) openCompare(picked[0].player, picked[1].player);
   };
-  $$('[data-market-player]').forEach(b => b.onclick = () => {
-    const a = auctions.find(x => String(x.id) === String(b.dataset.marketPlayer));
-    if (a) openPlayer(a.player, null, {readonly: true});
+  $$('.auction-row').forEach(row => row.onclick = () => {
+    const a = auctions.find(x => String(x.id) === String(row.dataset.auction));
+    if (a) openAuction(a, auctions);
   });
   $('#sellBtn').onclick = async () => {
     try {
@@ -3406,7 +3450,7 @@ function viewWatchlist(){
   <div class="card" id="watchlistCard"><h2>${t('watchlistTitle')} (${list.length})</h2>
     ${list.length ? list.map(w => `<div class="eventrow">
       <div style="flex:1;min-width:0"><strong>${esc(w.playerName || '')}</strong>
-        <div class="muted small">${fmtMoney(w.currentPrice)} · ${t('leader')} : ${esc(w.leader || '—')} · ${fmtDateTime(w.endsAt)}</div>
+        <div class="muted small">${fmtMoney(w.currentPrice)} · ${t('leader')} : ${esc(leaderLabel(w.leader))} · ${fmtDateTime(w.endsAt)}</div>
         ${(w.alerts || []).map(al => `<span class="badge ${al.type === 'outbid' ? 'red' : 'gold'}">${
           al.type === 'endingSoon' ? t('alertEnding') : al.type === 'outbid' ? t('alertOutbid') : t('alertEnded')}</span>`).join(' ')}
       </div>
@@ -3428,122 +3472,6 @@ function viewWatchlist(){
     } catch(e){}
   });
 }
-function loanStatusLabel(status){
-  const key = 'loanStatus_' + String(status || '').replace(/-/g, '_');
-  return t(key) !== key ? t(key) : (lang === 'fr' ? 'En attente' : 'Pending');
-}
-function loanReasonLabel(reason){
-  if (!reason) return '';
-  const key = 'loanReason_' + String(reason).replace(/-/g, '_');
-  if (t(key) !== key) return t(key);
-  /* Motif inconnu : jamais le code brut, libellé générique traduit. */
-  return /^[a-z][a-z0-9_-]*$/i.test(String(reason))
-    ? (lang === 'fr' ? 'Proposition du club' : 'Club proposal') : String(reason);
-}
-function loanLineHTML(l, actions){
-  const kpi = (lab, val) => `<span class="loan-kpi"><small>${lab}</small><strong>${val}</strong></span>`;
-  return `<div class="loan-card">
-    <div class="loan-head">
-      <div class="loan-player"><strong>${esc(l.playerName || '')}</strong>
-        <span class="pos ${esc(l.pos || '')}">${esc(l.pos || '')}</span>
-        <span class="muted small">${l.age || ''} ${t('age')} · ${esc(countryName(l.nat) || l.nat || '')}</span></div>
-      <span class="badge ${l.status === 'pending' ? 'gold' : ''}">${esc(loanStatusLabel(l.status))}</span>
-      ${l.reason ? `<span class="badge">${esc(loanReasonLabel(l.reason))}</span>` : ''}
-    </div>
-    <div class="loan-route"><span>${esc(l.fromClub || '')}</span>
-      <span class="loan-arrow" aria-hidden="true">→</span><span>${esc(l.toClub || '')}</span></div>
-    <div class="loan-kpis">
-      ${kpi(t('loanDuration'), (l.seasons || 1) + ' ' + t('seasonWord').toLowerCase())}
-      ${kpi(t('loanWageShareShort'), l.wageShare != null ? l.wageShare + ' %' : '—')}
-      ${kpi(t('loanAmount'), fmtMoney(l.wage))}
-      ${kpi(t('rating'), l.rating || '—')}
-    </div>
-    ${actions ? `<div class="loan-actions">${actions}</div>` : ''}
-  </div>`;
-}
-function viewLoans(){
-  const loans = state.loans || [];
-  const offers = state.loanOffers || loans.filter(l => l.status === 'pending');
-  const active = loans.filter(l => l.status === 'active');
-  const history = loans.filter(l => !['pending','active'].includes(l.status));
-  const myYoung = (state.squad || []).filter(p => p.age <= 24);
-  const loanClubs = state.loanClubs || [];
-  const targets = loanClubs.length
-    ? loanClubs.filter(c => c.club !== state.club.name)
-        .map(c => `<option value="${esc(c.clubId)}">${esc(c.club)} (D${c.division})</option>`).join('')
-    : (state.standings || []).filter(r => !r.me)
-        .map(r => `<option value="${r.idx}">${esc(r.name)}</option>`).join('');
-  viewEl().innerHTML = `
-  <div class="card" id="loanOffersCard"><h2>${t('loanOffers')} (${offers.length})</h2>
-    ${offers.length ? offers.map(l => loanLineHTML(l,
-      `<button class="btn sm primary" data-loan-accept="${esc(l.id)}">${t('accept')}</button>
-       <button class="btn sm" data-loan-refuse="${esc(l.id)}">${t('refuse')}</button>`)).join('')
-      : `<div class="empty">—</div>`}
-  </div>
-  <div class="card" id="loansCard"><h2>${t('loanActive')} (${active.length})</h2>
-    ${active.length ? active.map(l => loanLineHTML(l,
-      (l.direction === 'out' || l.canRecall)
-        ? `<button class="btn sm" data-loan-recall="${esc(l.id)}">${t('recall')}</button>` : '')).join('')
-      : `<div class="empty">${t('noLoans')}</div>`}
-    ${history.length ? `<h3>${t('calendar')}</h3>${history.slice(-8).reverse().map(l => loanLineHTML(l)).join('')}` : ''}
-  </div>
-  <div class="card" id="loanProposeCard"><h2>${t('loanProposeOut')}</h2>
-    <div class="filtergrid">
-      <label class="f"><span>${t('loanYoung')}</span>
-        <select id="loanOutPlayer">${myYoung.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.pos)} · ${p.age} · ${p.rating})</option>`).join('')}</select></label>
-      <label class="f"><span>${t('loanTargetClub')}</span><select id="loanOutClub">${targets}</select></label>
-      <label class="f"><span>${t('loanSeasons')}</span><select id="loanOutSeasons"><option value="1">1</option><option value="2">2</option></select></label>
-      <label class="f"><span>${t('wageShare')}</span><input type="number" id="loanOutShare" min="0" max="100" step="10" value="50"></label>
-    </div>
-    <button class="btn primary block" id="loanOutBtn" ${myYoung.length ? '' : 'disabled'}>${t('propose')}</button>
-    <h3>${t('loanProposeIn')}</h3>
-    ${loanClubs.length ? `<div class="filtergrid">
-      <label class="f"><span>${t('loanSourceClub')}</span>
-        <select id="loanInClub">${loanClubs.filter(c => c.club !== state.club.name && (c.youngPlayers || []).length)
-          .map(c => `<option value="${esc(c.clubId)}">${esc(c.club)} (D${c.division})</option>`).join('')}</select></label>
-      <label class="f"><span>${t('loanYoung')}</span><select id="loanInPlayer"></select></label>
-      <label class="f"><span>${t('loanSeasons')}</span><select id="loanInSeasons"><option value="1">1</option><option value="2">2</option></select></label>
-      <label class="f"><span>${t('wageShare')}</span><input type="number" id="loanInShare" min="0" max="100" step="10" value="50"></label>
-    </div>
-    <button class="btn block" id="loanInBtn">${t('propose')}</button>`
-    : `<p class="muted small">${t('loanIncomingNote')}</p>`}
-  </div>`;
-  const after = d => { if (d.state) state = d.state; render(); };
-  $$('[data-loan-accept]').forEach(b => b.onclick = async () => {
-    try { after(await post('/api/loans/respond', {loanId: b.dataset.loanAccept, accept: true})); } catch(e){}
-  });
-  $$('[data-loan-refuse]').forEach(b => b.onclick = async () => {
-    try { after(await post('/api/loans/respond', {loanId: b.dataset.loanRefuse, accept: false})); } catch(e){}
-  });
-  $$('[data-loan-recall]').forEach(b => b.onclick = async () => {
-    try { after(await post('/api/loans/recall', {loanId: b.dataset.loanRecall})); } catch(e){}
-  });
-  $('#loanOutBtn').onclick = async () => {
-    const target = $('#loanOutClub').value;
-    const body = {playerId: $('#loanOutPlayer').value,
-      seasons: Number($('#loanOutSeasons').value), wageShare: Number($('#loanOutShare').value)};
-    if (loanClubs.length) body.toClubId = target; else body.toTeamIndex = Number(target);
-    try { after(await post('/api/loans/propose', body)); toast(t('saved'), true); } catch(e){}
-  };
-  const inClub = $('#loanInClub');
-  if (inClub){
-    const fillPlayers = () => {
-      const club = loanClubs.find(c => String(c.clubId) === String(inClub.value));
-      $('#loanInPlayer').innerHTML = ((club && club.youngPlayers) || [])
-        .map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.pos)} · ${p.age} · ${p.rating})</option>`).join('');
-    };
-    inClub.onchange = fillPlayers; fillPlayers();
-    $('#loanInBtn').onclick = async () => {
-      try {
-        after(await post('/api/loans/propose', {direction: 'in',
-          playerId: $('#loanInPlayer').value, fromClubId: inClub.value,
-          seasons: Number($('#loanInSeasons').value), wageShare: Number($('#loanInShare').value)}));
-        toast(t('saved'), true);
-      } catch(e){}
-    };
-  }
-}
-
 /* ================= point 3 : analyse d'après-match ================= */
 function insightText(ins){
   const key = 'insight_' + String(ins.code || '').replace(/-/g, '_');

@@ -76,7 +76,7 @@ function ensureWorldShape(world) {
   if (!world.liveOfficials) world.liveOfficials = [];
   if (world.lastMarketAt === undefined) world.lastMarketAt = null;
   if (!world.auditBuffer) world.auditBuffer = [];
-  if (!Array.isArray(world.loans)) world.loans = [];
+  resolveLegacyWorldLoans(world); /* anciennes parties : prêts résolus puis supprimés */
   if (!Array.isArray(world.socialRequests)) world.socialRequests = [];
   return world;
 }
@@ -363,6 +363,7 @@ function standings(world, group) {
    humain/bot est donc la mutation du monde, sans copie divergente. */
 function managerClub(world, manager) { return world.clubs[manager.clubId]; }
 function assemble(world, manager, nowMs) {
+  resolveLegacyWorldLoans(world);
   const priv = manager.priv;
   const club = managerClub(world, manager);
   const group = world.groups[groupKey(club.country, club.division, club.group)];
@@ -462,6 +463,7 @@ function stripDerived(world) {
     const priv = manager.priv;
     delete priv.teams; delete priv.fixtures; delete priv.results;
     delete priv.pointsPenalties; delete priv.online;
+    delete priv.loans; delete priv._loansSeeded; delete priv._onlineLoansCleared;
     delete priv.coefficients; delete priv.continentalChampions;
     priv.auctions = [];
     if (priv.cup && priv.cup.opponentClubId) priv.cup.opponentTeam = null;
@@ -473,6 +475,7 @@ function stripDerived(world) {
   }
 }
 function publicStateFor(world, manager, nowMs) {
+  resolveLegacyWorldLoans(world);
   const pub = withClock(nowMs, () => game.publicState(assemble(world, manager, nowMs)));
   /* Classement du monde (classement hérité agrégé inclus, départages
      officiels) plutôt que celui du moteur, qui ne connaît que les
@@ -517,11 +520,7 @@ function publicStateFor(world, manager, nowMs) {
     home: r.home, away: r.away, sets: r.sets, setsWon: r.setsWon, watched: !!r.watched,
     analysis: r.analysis || null, resultCard: r.resultCard || null,
   }));
-  /* Points 6-8 en ligne : prêts du monde, social réel, identité. */
-  const loans = loansFor(world, manager);
-  pub.loans = loans.loans;
-  pub.loanOffers = loans.loanOffers;
-  pub.loanClubs = loanClubsView(world, manager);
+  /* Points 6-8 en ligne : social réel, identité. */
   pub.social = socialFor(world, manager);
   pub.identity = club.team.identity;
   pub.lastAnalysis = pub.replays.length ? pub.replays[0].analysis : pub.lastAnalysis;
@@ -539,7 +538,6 @@ function freshPriv(world, input, nowMs) {
   delete priv.teams; delete priv.fixtures; delete priv.results;
   delete priv.coefficients; delete priv.continentalChampions;
   priv.auctions = []; priv.liveMatch = null;
-  priv.loans = []; priv._loansSeeded = true; priv._onlineLoansCleared = true;
   priv.watchlist = [];
   return priv;
 }
@@ -665,6 +663,7 @@ function touchLogin(world, userId, nowMs) {
   return manager;
 }
 function joinWorld(world, user, input, nowMs) {
+  resolveLegacyWorldLoans(world);
   if (world.managers[user.id]) throw new Error('Club déjà créé pour ce compte');
   const country = countryOf(input.country);
   if (!country) throw new Error('Pays invalide');
@@ -823,6 +822,17 @@ function migrateLocal(world, user, local, nowMs) {
     color2: colorOk(clubIn.color2) ? clubIn.color2 : '#0d1220',
     jersey: clamp(parseInt(clubIn.jersey) || 0, 0, 5),
   };
+  /* Ancienne sauvegarde locale : un joueur en prêt actif est d'abord
+     rendu à son club d'origine (entrant retiré de l'effectif importé,
+     sortant récupéré), puis les champs de prêt sont supprimés. */
+  if (Array.isArray(local.teams)) I.resolveLegacyLoans(local);
+  else if (Array.isArray(local.loans) && Array.isArray(local.squad)) {
+    const incomingIds = new Set(local.loans
+      .filter(l => l && l.status === 'active' && l.direction === 'in')
+      .map(l => l.playerId));
+    local.squad = local.squad.filter(pl => !incomingIds.has(pl.id));
+    delete local.loans; delete local._loansSeeded; delete local._onlineLoansCleared;
+  }
   const rawSquad = (local.teams && local.teams[0] && local.teams[0].squad) || local.squad;
   if (!Array.isArray(rawSquad) || rawSquad.length < 12 || rawSquad.length > 18) {
     throw new Error('Effectif local invalide (12 à 18 joueurs requis)');
@@ -907,9 +917,8 @@ function migrateLocal(world, user, local, nowMs) {
     }
     club.team.staff = priv.staff;
   }
-  if ((Array.isArray(local.loans) && local.loans.length)
-      || (Array.isArray(local.watchlist) && local.watchlist.length)) {
-    adjustments.push('Prêts et liste de surveillance locaux non importés (marché en ligne partagé).');
+  if (Array.isArray(local.watchlist) && local.watchlist.length) {
+    adjustments.push('Liste de surveillance locale non importée (marché en ligne partagé).');
   }
   priv.finance = { history: [], debtLevel: 0, pointsPenalty: 0, penaltySeason: null };
   withClock(nowMs, () => {
@@ -1063,6 +1072,7 @@ function tickMarket(world, nowMs, opts) {
   return changed;
 }
 function placeBid(world, manager, auctionId, amount, nowMs) {
+  resolveLegacyWorldLoans(world);
   if (typeof auctionId !== 'string' || !auctionId) throw new Error('Enchère invalide');
   if (!Number.isInteger(amount) || amount <= 0 || amount > 100000000) throw new Error('Montant invalide (entier positif)');
   const a = world.auctions.find(x => x.id === auctionId && !x.done);
@@ -1088,6 +1098,7 @@ function placeBid(world, manager, auctionId, amount, nowMs) {
   return a;
 }
 function listPlayer(world, manager, playerId, price, nowMs) {
+  resolveLegacyWorldLoans(world);
   if (typeof playerId !== 'string' || !playerId) throw new Error('Joueur invalide');
   if (!Number.isInteger(price) || price < 500 || price > 10000000) throw new Error('Prix de départ invalide (500 € minimum)');
   const club = managerClub(world, manager);
@@ -1779,8 +1790,7 @@ function applyLeagueInner(world, live, endsAt) {
         withClock(endsAt, () => {
           const state = assemble(world, manager, endsAt);
           const wages = club.team.squad.reduce((a, pl) => a + pl.wage, 0)
-            + game.staffEffects(manager.priv.staff).totalWage
-            + loanWageAdjustmentWorld(world, club.id);
+            + game.staffEffects(manager.priv.staff).totalWage;
           let income = 0;
           if (manager.priv.sponsor) {
             income += manager.priv.sponsor.perMatch;
@@ -2416,8 +2426,7 @@ function coefficientTable(world, continent) {
    Les poules sans humain sont dématérialisées (retour à l'agrégat). */
 function rollover(world, nowMs) {
   const finishedSeason = world.season;
-  ensureWorldFeatures(world);
-  processWorldLoansSeasonEnd(world, nowMs);
+  ensureWorldFeatures(world); /* résout aussi les anciens prêts actifs */
   /* Expansions programmées : la nouvelle division n'existe qu'à partir
      de cette saison (jamais en cours de saison précédente). */
   for (const [code, pyr] of Object.entries(world.pyramid)) {
@@ -2581,22 +2590,6 @@ function rollover(world, nowMs) {
   /* Bots non réutilisés : dématérialisés (leurs poules redeviennent agrégées). */
   const aliveClubIds = new Set();
   for (const g of Object.values(world.groups)) for (const id of g.clubIds) aliveClubIds.add(id);
-  for (const loan of world.loans.filter(l => l.status === 'active')) {
-    if (!aliveClubIds.has(loan.toClubId) && aliveClubIds.has(loan.fromClubId)) {
-      const borrower = world.clubs[loan.toClubId];
-      const lender = world.clubs[loan.fromClubId];
-      const player = borrower && borrower.team.squad.find(p => p.id === loan.playerId);
-      if (player && lender.team.squad.length < 18) {
-        lender.team.squad.push(player);
-        loan.status = 'returned'; loan.reason = 'borrower-dematerialized';
-      } else if (player) {
-        loan.status = 'returned'; loan.reason = 'borrower-dematerialized-squad-full';
-      }
-    }
-    if (!aliveClubIds.has(loan.fromClubId) && aliveClubIds.has(loan.toClubId)) {
-      loan.status = 'returned'; loan.reason = 'lender-dematerialized';
-    }
-  }
   for (const id of Object.keys(world.clubs)) {
     if (!aliveClubIds.has(id)) delete world.clubs[id];
   }
@@ -2916,6 +2909,7 @@ function skipReplay(world, manager, replayId, nowMs) {
    Pendant un direct, le match figé continue pour le club redevenu bot ;
    aucun bookkeep manager ne lui est appliqué à la fin. */
 function removeManager(world, userId, nowMs) {
+  resolveLegacyWorldLoans(world);
   const manager = world.managers[userId];
   if (!manager) return;
   const club = managerClub(world, manager);
@@ -2945,9 +2939,6 @@ function removeManager(world, userId, nowMs) {
   }
   world.socialRequests = (world.socialRequests || [])
     .filter(r => r.fromUserId !== userId && r.toUserId !== userId);
-  for (const loan of world.loans || []) {
-    if (loan.status === 'pending' && loan.proposerUserId === userId) loan.status = 'refused';
-  }
   if (club) { game.ensureBotManagerProfile(club.team); game.ensureStaff(club.team, true, club.team); }
   delete world.managers[userId];
   audit(world, null, 'account.delete', {});
@@ -2955,12 +2946,11 @@ function removeManager(world, userId, nowMs) {
 
 
 /* =====================================================================
-   POINTS 3-8 — monde en ligne : prêts entre managers, amis, profils,
-   classement des managers, identité, analyse/cartes des replays.
+   POINTS 3-8 — monde en ligne : amis, profils, classement des
+   managers, identité, analyse/cartes des replays.
    ===================================================================== */
 function ensureWorldFeatures(world) {
-  ensureWorldShape(world);
-  if (!Array.isArray(world.loans)) world.loans = [];
+  ensureWorldShape(world); /* résout les anciens prêts actifs, puis les supprime */
   if (!Array.isArray(world.socialRequests)) world.socialRequests = [];
   for (const club of Object.values(world.clubs)) {
     game.ensureTeamIdentity(club.team);
@@ -2986,215 +2976,113 @@ function ensureWorldFeatures(world) {
     if (!manager.priv.social) manager.priv.social = { managerName: manager.username, friends: [], requests: [] };
     manager.priv.social.managerName = manager.username;
     if (!Array.isArray(manager.priv.watchlist)) manager.priv.watchlist = [];
-    /* Les prêts solo (indices d'équipes locaux) ne sont pas importés :
-       les prêts en ligne vivent dans world.loans. */
-    if (!manager.priv._onlineLoansCleared) {
-      manager.priv.loans = [];
-      manager.priv._loansSeeded = true;
-      manager.priv._onlineLoansCleared = true;
-    }
   }
   return world;
 }
-function loanView(world, loan, manager) {
-  const myClubId = manager ? manager.clubId : null;
-  return {
-    ...loan,
-    direction: loan.toClubId === myClubId ? 'in' : loan.fromClubId === myClubId ? 'out' : loan.direction,
-    mine: loan.fromClubId === myClubId || loan.toClubId === myClubId,
-    canRespond: loan.status === 'pending' && loan.respondClubId === myClubId,
-    canRecall: loan.status === 'active' && loan.fromClubId === myClubId,
-  };
-}
-function loansFor(world, manager) {
-  ensureWorldFeatures(world);
-  const loans = world.loans
-    .filter(l => l.fromClubId === manager.clubId || l.toClubId === manager.clubId)
-    .map(l => loanView(world, l, manager));
-  return { loans, loanOffers: loans.filter(l => l.status === 'pending') };
-}
-function loanFakeState(world, lenderClub, borrowerClub) {
-  return {
-    club: { country: borrowerClub.country },
-    teams: [borrowerClub.team, lenderClub.team],
-    loans: world.loans, auctions: world.auctions,
-  };
-}
-function validateWorldLoan(world, player, lenderClub, borrowerClub) {
-  I.validateLoanMove(loanFakeState(world, lenderClub, borrowerClub), player,
-    lenderClub.team, borrowerClub.team,
-    { borrowerCountry: borrowerClub.country, lenderCountry: lenderClub.country });
-}
-function fixClubTactics(world, club, nowMs) {
+/* ---- Migration : suppression des prêts (monde existant) ----
+   Les prêts n'existent plus. À la normalisation du monde (chargement,
+   tick, assemblage d'un état), chaque prêt actif de world.loans est
+   résolu sans perte ni doublon : le joueur est rendu à son club
+   d'origine (fromClubId, repli sur le nom fromClub), retiré de tout
+   autre club où il se trouverait (emprunteur toClubId compris,
+   doublon déjà revenu compris), et les compositions devenues
+   invalides sont refaites par l'assistant. Aucun plafond d'effectif
+   n'est opposé au retour (pas de perte) : un effectif peut dépasser
+   temporairement 18 joueurs. Si le club d'origine n'existe plus
+   (dématérialisé), le joueur reste là où il est (emprunteur), en un
+   seul exemplaire. Une enchère active sur un joueur en prêt actif est
+   annulée (aucun débit avant résolution). Les offres en attente et
+   l'historique sont supprimés, ainsi que world.loans, les champs
+   priv.loans/_loansSeeded/_onlineLoansCleared des managers (les
+   anciens prêts solo à indices locaux n'ont jamais été importés :
+   seul world.loans fait foi) et un éventuel player.loan résiduel.
+   Idempotent : sans ces champs, rien ne bouge. */
+function fixClubTactics(world, club) {
+  if (!club || !club.team || !club.team.tactics
+      || !Array.isArray(club.team.squad) || !club.team.squad.length) return;
   const ids = new Set(club.team.squad.map(p => p.id));
   const t = club.team.tactics;
-  if (!t.lineup.every(id => ids.has(id)) || !ids.has(t.libero)
+  if (!Array.isArray(t.lineup) || t.lineup.length !== 6
+      || new Set(t.lineup).size !== 6 || !t.lineup.every(id => ids.has(id))
+      || !ids.has(t.libero) || t.lineup.includes(t.libero)
       || game.foreignersOnCourt(club.team.squad, t, club.country) > 3) {
-    const a = game.assistantLineup(club.team.squad, club.country, t.system || '5-1');
-    t.lineup = a.lineup; t.libero = a.libero;
+    try {
+      const a = game.assistantLineup(club.team.squad, club.country, t.system || '5-1');
+      t.lineup = a.lineup; t.libero = a.libero;
+    } catch (e) { /* effectif incomplet : composition laissée telle quelle */ }
   }
 }
-function executeWorldLoan(world, loan, nowMs) {
-  const lender = world.clubs[loan.fromClubId];
-  const borrower = world.clubs[loan.toClubId];
-  if (!lender || !borrower) throw new Error('Club du prêt introuvable');
-  const player = lender.team.squad.find(p => p.id === loan.playerId);
-  validateWorldLoan(world, player, lender, borrower);
-  lender.team.squad = lender.team.squad.filter(p => p.id !== player.id);
-  borrower.team.squad.push(player);
-  loan.status = 'active'; loan.wage = player.wage;
-  fixClubTactics(world, lender, nowMs);
-  fixClubTactics(world, borrower, nowMs);
-  for (const club of [lender, borrower]) {
-    if (club.ownerUserId) {
-      notify(world, club.ownerUserId,
-        `Prêt : ${player.name} rejoint ${borrower.team.name} pour ${loan.seasons} saison(s), salaire partagé ${loan.wageShare} % par l'emprunteur.`, nowMs);
+function resolveLegacyWorldLoans(world) {
+  if (!world || typeof world !== 'object') return world;
+  const clubs = world.clubs && typeof world.clubs === 'object' ? world.clubs : {};
+  const managers = world.managers && typeof world.managers === 'object' ? world.managers : {};
+  const hasPrivLegacy = Object.values(managers).some(m => m && m.priv
+    && ('loans' in m.priv || '_loansSeeded' in m.priv || '_onlineLoansCleared' in m.priv));
+  if (!Array.isArray(world.loans) && !hasPrivLegacy) {
+    delete world.loans;
+    return world;
+  }
+  for (const club of Object.values(clubs)) {
+    if (club && club.team && Array.isArray(club.team.squad)) {
+      for (const pl of club.team.squad) delete pl.loan;
     }
   }
-  audit(world, loan.proposerUserId, 'loan.execute', { loan: loan.id, player: player.name });
-  return loan;
-}
-function proposeLoanWorld(world, manager, input, nowMs) {
-  ensureWorldFeatures(world);
-  input = input || {};
-  const seasons = clamp(parseInt(input.seasons) || 1, 1, 2);
-  const wageShare = clamp(parseInt(input.wageShare == null ? 50 : input.wageShare), 0, 100);
-  const myClub = managerClub(world, manager);
-  let lender, borrower, player, direction;
-  if (input.direction === 'in' || input.fromClubId) {
-    lender = world.clubs[input.fromClubId];
-    borrower = myClub; direction = 'in';
-    if (!lender || lender.id === myClub.id) throw new Error('Club prêteur invalide');
-    player = lender.team.squad.find(p => p.id === input.playerId);
-    if (!player) throw new Error('Joueur introuvable chez le club prêteur');
-  } else {
-    lender = myClub; direction = 'out';
-    borrower = world.clubs[input.toClubId];
-    if (!borrower || borrower.id === myClub.id) throw new Error('Club emprunteur invalide');
-    player = myClub.team.squad.find(p => p.id === input.playerId);
-    if (!player) throw new Error('Joueur introuvable dans ton effectif');
+  for (const a of (Array.isArray(world.auctions) ? world.auctions : [])) {
+    if (a && a.player) delete a.player.loan;
   }
-  validateWorldLoan(world, player, lender, borrower);
-  const loan = {
-    id: uid('loan'), playerId: player.id, playerName: player.name, pos: player.pos,
-    age: player.age, nat: player.nat, rating: player.rating,
-    direction, proposer: 'you', proposerUserId: manager.userId,
-    fromClubId: lender.id, toClubId: borrower.id,
-    fromClub: lender.team.name, toClub: borrower.team.name,
-    respondClubId: direction === 'out' ? borrower.id : lender.id,
-    seasons, seasonsLeft: seasons, wageShare, wage: player.wage,
-    status: 'pending', reason: null,
-    createdSeason: world.season, returnSeason: world.season + seasons,
-    createdAt: iso(nowMs),
+  const loans = Array.isArray(world.loans) ? world.loans : [];
+  const activeLoanPlayerIds = new Set(loans
+    .filter(l => l && l.status === 'active' && l.playerId).map(l => l.playerId));
+  for (const a of (Array.isArray(world.auctions) ? world.auctions : [])) {
+    if (a && !a.done && a.player && activeLoanPlayerIds.has(a.player.id)) a.done = true;
+  }
+  const clubByIdOrName = (id, name) => {
+    const byId = id ? clubs[id] : null;
+    const club = byId || Object.values(clubs)
+      .find(c => c && c.team && name && c.team.name === name) || null;
+    return club && club.team && Array.isArray(club.team.squad) ? club : null;
   };
-  world.loans.push(loan);
-  const other = direction === 'out' ? borrower : lender;
-  if (other.ownerUserId) {
-    notify(world, other.ownerUserId,
-      `Offre de prêt : ${player.name} (${player.age} ans, ${player.pos}) — ${lender.team.name} → ${borrower.team.name}, ${seasons} saison(s), ${wageShare} % du salaire par l'emprunteur. À accepter ou refuser.`, nowMs);
-  } else {
-    /* Club bot : décision rationnelle immédiate. */
-    let accept, reason;
-    if (direction === 'out') {
-      const d = I.botLoanDecision(loanFakeState(world, lender, borrower), player, borrower.team, wageShare);
-      accept = d.accept; reason = d.reason;
-    } else {
-      accept = wageShare >= 40 && player.rating <= game.botLevel(lender.team) + 6;
-      reason = accept ? 'playing-time' : 'lender-refused';
+  for (const loan of loans) {
+    if (!loan || loan.status !== 'active' || !loan.playerId) continue;
+    const origin = clubByIdOrName(loan.fromClubId, loan.fromClub);
+    const borrower = clubByIdOrName(loan.toClubId, loan.toClub);
+    const occurrences = [];
+    for (const club of Object.values(clubs)) {
+      if (!club || !club.team || !Array.isArray(club.team.squad)) continue;
+      for (const pl of club.team.squad) {
+        if (pl.id === loan.playerId) occurrences.push({ club, player: pl });
+      }
     }
-    loan.reason = reason;
-    if (accept) executeWorldLoan(world, loan, nowMs);
-    else loan.status = 'rejected';
-  }
-  audit(world, manager.userId, 'loan.propose', { loan: loan.id, direction, status: loan.status });
-  return loanView(world, loan, manager);
-}
-function respondLoanWorld(world, manager, loanId, accept, nowMs) {
-  ensureWorldFeatures(world);
-  const loan = world.loans.find(l => l.id === loanId);
-  if (!loan) throw new Error('Offre de prêt introuvable');
-  if (loan.status !== 'pending') throw new Error('Offre de prêt déjà traitée');
-  if (loan.respondClubId !== manager.clubId) throw new Error('Cette offre ne t\u2019est pas adressée');
-  if (!accept) {
-    loan.status = 'refused'; loan.reason = 'refused-by-manager';
-    const proposer = world.managers[loan.proposerUserId];
-    if (proposer) notify(world, proposer.userId, `Prêt refusé pour ${loan.playerName}.`, nowMs);
-    return loanView(world, loan, manager);
-  }
-  executeWorldLoan(world, loan, nowMs);
-  return loanView(world, loan, manager);
-}
-function recallLoanWorld(world, manager, loanId, nowMs) {
-  ensureWorldFeatures(world);
-  const loan = world.loans.find(l => l.id === loanId);
-  if (!loan || loan.status !== 'active' || loan.fromClubId !== manager.clubId) {
-    throw new Error('Rappel impossible : prêt sortant actif introuvable');
-  }
-  const lender = world.clubs[loan.fromClubId];
-  const borrower = world.clubs[loan.toClubId];
-  const player = borrower && borrower.team.squad.find(p => p.id === loan.playerId);
-  if (!player) throw new Error('Joueur prêté introuvable');
-  if (lender.team.squad.length >= 18) throw new Error('Effectif plein (18 maximum) : rappel impossible');
-  if (borrower.team.squad.length <= 12) throw new Error('Effectif emprunteur trop court pour un rappel');
-  borrower.team.squad = borrower.team.squad.filter(p => p.id !== player.id);
-  lender.team.squad.push(player);
-  loan.status = 'recalled';
-  fixClubTactics(world, lender, nowMs);
-  fixClubTactics(world, borrower, nowMs);
-  if (borrower.ownerUserId) notify(world, borrower.ownerUserId, `Rappel de prêt : ${player.name} repart à ${lender.team.name}.`, nowMs);
-  audit(world, manager.userId, 'loan.recall', { loan: loan.id, player: player.name });
-  return loanView(world, loan, manager);
-}
-function loanWageAdjustmentWorld(world, clubId) {
-  let adj = 0;
-  for (const loan of (world.loans || []).filter(l => l.status === 'active')) {
-    const share = clamp(loan.wageShare == null ? 50 : loan.wageShare, 0, 100) / 100;
-    if (loan.fromClubId === clubId) adj += Math.round((loan.wage || 0) * (1 - share));
-    if (loan.toClubId === clubId) adj -= Math.round((loan.wage || 0) * (1 - share));
-  }
-  return adj;
-}
-function processWorldLoansSeasonEnd(world, nowMs) {
-  ensureWorldFeatures(world);
-  const returned = [];
-  for (const loan of world.loans.filter(l => l.status === 'active')) {
-    loan.seasonsLeft = (loan.seasonsLeft == null ? loan.seasons : loan.seasonsLeft) - 1;
-    if (loan.seasonsLeft > 0) continue;
-    const lender = world.clubs[loan.fromClubId];
-    const borrower = world.clubs[loan.toClubId];
-    const player = borrower && borrower.team.squad.find(p => p.id === loan.playerId);
-    if (!lender || !borrower || !player) { loan.status = 'returned'; continue; }
-    if (lender.team.squad.length >= 18 || borrower.team.squad.length <= 12) {
-      loan.seasonsLeft = 1; loan.reason = 'return-postponed-squad-size'; continue;
+    if (!occurrences.length) continue; /* joueur absent partout : rien à rendre */
+    const found = occurrences.find(o => o.club === borrower)
+      || occurrences.find(o => o.club !== origin) || occurrences[0];
+    const target = origin || borrower || found.club;
+    const affected = new Set();
+    for (const club of Object.values(clubs)) {
+      if (!club || !club.team || !Array.isArray(club.team.squad)) continue;
+      const before = club.team.squad.length;
+      let kept = false;
+      club.team.squad = club.team.squad.filter(pl => {
+        if (pl.id !== loan.playerId) return true;
+        if (club === target && !kept) { kept = true; return true; }
+        return false;
+      });
+      if (club.team.squad.length !== before) affected.add(club);
     }
-    borrower.team.squad = borrower.team.squad.filter(p => p.id !== player.id);
-    lender.team.squad.push(player);
-    loan.status = 'returned';
-    returned.push(loan);
-    if (lender.ownerUserId) notify(world, lender.ownerUserId, `Fin de prêt : ${player.name} revient à ${lender.team.name}.`, nowMs);
+    if (!target.team.squad.some(pl => pl.id === loan.playerId)) {
+      target.team.squad.push(found.player);
+      affected.add(target);
+    }
+    for (const club of affected) fixClubTactics(world, club);
   }
-  return returned;
-}
-/* Clubs empruntables/prêteurs visibles (marché des prêts) : clubs
-   matérialisés du pays avec leurs jeunes. */
-function loanClubsView(world, manager) {
-  ensureWorldFeatures(world);
-  const myClub = managerClub(world, manager);
-  return Object.values(world.clubs)
-    .filter(c => (c.country === myClub.country || c.ownerUserId) && c.id !== myClub.id)
-    .map(c => ({
-      clubId: c.id, club: c.team.name, division: c.division, group: c.group,
-      human: !!c.ownerUserId,
-      manager: c.ownerUserId && world.managers[c.ownerUserId] ? world.managers[c.ownerUserId].username : null,
-      squadSize: c.team.squad.length,
-      crest: c.team.identity.crest, identity: c.team.identity,
-      youngPlayers: c.team.squad.filter(p => p.age <= 24).map(p => ({
-        id: p.id, name: p.name, pos: p.pos, age: p.age, nat: p.nat,
-        rating: p.rating, wage: p.wage, traits: p.traits,
-        potentialEstimate: game.potentialEstimate(p,
-          manager.priv.staff && manager.priv.staff.scout ? manager.priv.staff.scout.level : 1),
-      })),
-    }));
+  delete world.loans;
+  for (const manager of Object.values(managers)) {
+    if (!manager || !manager.priv) continue;
+    delete manager.priv.loans;
+    delete manager.priv._loansSeeded;
+    delete manager.priv._onlineLoansCleared;
+  }
+  return world;
 }
 
 /* ---- Social en ligne : profils, amis, classement pays ---- */
@@ -3371,9 +3259,7 @@ module.exports = {
   advanceLive, applyLiveTactics, replayDetail,
   LIVE_LOCK_MESSAGE, ACTIVE_WINDOW_MS, EXPANSION_RATIO,
   /* points 3-8 */
-  ensureWorldFeatures, loansFor, proposeLoanWorld, respondLoanWorld,
-  recallLoanWorld, loanClubsView, loanWageAdjustmentWorld,
-  processWorldLoansSeasonEnd, socialFor, requestFriendWorld,
+  ensureWorldFeatures, socialFor, requestFriendWorld,
   respondFriendWorld, removeFriendWorld, managerProfileWorld,
   updateClubIdentityWorld, analysisFor,
 };

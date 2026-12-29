@@ -6,7 +6,7 @@
    accueil 4 pôles -> tournois (matchs, coupes) -> club (finances,
    staff, identité, social, réglages) -> équipe (académie, fiche joueur
    traits/potentiel/courbe, boutique, renouvellement) -> transferts
-   (filtres, surveillance, comparaison, prêts) -> réouverture (absence,
+   (enchères compactes, fiche, surveillance, comparaison) -> réouverture (absence,
    notifications gardées, repli serveur local). Aucun réseau. */
 const assert = require('assert');
 const path = require('path');
@@ -248,52 +248,85 @@ function openApp(beforeParse) {
   await until(() => contractSum() > contractBefore, 'renouvellement via UI');
   const closeBtn = $('#closeSheet'); if (closeBtn) closeBtn.click();
 
-  /* --- Transferts : filtres, surveillance, comparaison, prêts (6) --- */
+  /* --- Transferts : enchères compactes, fiche, surveillance, comparaison --- */
   await goPole('transfers');
   assert.strictEqual($('.menu-bg').dataset.bg, 'transfers', 'fond du menu Transferts');
+  assert.deepStrictEqual($$('#poleMenu [data-sub]').map(b => b.dataset.sub),
+    ['auctions', 'watch'], 'menu Transferts = Enchères + Surveillance, sans prêts');
+  assert.ok(!/Prêts|Loans/.test(document.body.textContent), 'aucune trace visible des prêts (menu)');
   await goSub('auctions');
   await until(() => $('#marketFilters'), 'transferts/enchères + filtres');
-  assert.ok($$('.auction').length >= 1, 'enchères listées');
-  assert.ok($$('.auction .trait').length >= 1, 'traits visibles au marché');
-  for (const card of $$('.auction')) {
-    assert.ok(!/undefined|NaN/.test(card.textContent),
-      'aucune carte enchère avec undefined/NaN : ' + card.textContent.slice(0, 120));
+  await until(() => $$('.auction-row').length >= 2, 'liste compacte d enchères');
+  assert.strictEqual($$('.auction').length, 0, 'plus de cartes enchères');
+  for (const row of $$('.auction-row')) {
+    assert.ok(!/undefined|NaN/.test(row.textContent),
+      'aucune ligne enchère avec undefined/NaN : ' + row.textContent.slice(0, 120));
+    assert.ok(row.querySelector('.portrait .face'), 'portrait dans la ligne');
+    assert.ok(row.querySelector('.pos'), 'poste dans la ligne');
+    assert.ok(row.querySelector('.ar-watch'), 'indicateur surveillé dans la ligne');
+    assert.ok(!row.querySelector('.trait'), 'ligne compacte sans traits');
+    assert.ok(!/Point fort/.test(row.textContent), 'ligne compacte sans point fort');
   }
-  assert.ok($$('.auction').some(c => /Point fort : .+ \d+/.test(c.textContent)),
-    'point fort affiché avec nom et valeur sur les cartes enchères');
   const posSel = $('#mf-pos');
   const somePos = [...posSel.options].map(o => o.value).find(v => v);
   assert.ok(somePos, 'facettes postes présentes');
   posSel.value = somePos;
   posSel.dispatchEvent(new dom.window.Event('change'));
-  await until(() => $$('.auction').length >= 1 &&
-    $$('.auction .pos').every(e => e.textContent === somePos), 'filtre poste appliqué');
+  await until(() => $$('.auction-row').length >= 1 &&
+    $$('.auction-row .pos').every(e => e.textContent === somePos), 'filtre poste appliqué');
   $('#mf-pos').value = '';
   $('#mf-pos').dispatchEvent(new dom.window.Event('change'));
-  await until(() => $$('[data-watch]').length >= 2, 'enchères revenues après reset filtre');
-  $$('[data-watch]')[0].click();
-  await until(() => (dom.window.VPApp.getState().watchlist || []).length === 1, 'enchère surveillée');
+  await until(() => $$('.auction-row').length >= 2, 'enchères revenues après reset filtre');
+  /* Clic ligne -> fiche précise complète */
+  $$('.auction-row')[0].click();
+  await until(() => $('#auctionOverlay'), 'fiche enchère ouverte au clic');
+  const sheet = $('#auctionOverlay');
+  assert.ok(/Point fort : .+ \d+/.test(sheet.textContent), 'point fort dans la fiche');
+  assert.ok(sheet.textContent.includes('Historique des enchères'), 'historique dans la fiche');
+  assert.ok(sheet.textContent.includes('Valeur') && sheet.textContent.includes('Salaire')
+    && sheet.textContent.includes('Contrat'), 'valeur/salaire/contrat dans la fiche');
+  assert.strictEqual(sheet.querySelectorAll('.auction-attrs .attr').length, 12, '12 attributs dans la fiche');
+  assert.ok(sheet.querySelector('[data-bid]') && sheet.querySelector('input[type=number]'),
+    'enchère avec montant dans la fiche');
+  assert.ok(sheet.querySelector('[data-watch]') && sheet.querySelector('[data-compare]'),
+    'surveiller/comparer dans la fiche');
+  /* Surveillance depuis la fiche */
+  sheet.querySelector('[data-watch]').click();
+  await until(() => (dom.window.VPApp.getState().watchlist || []).length === 1, 'enchère surveillée depuis la fiche');
+  await until(() => $('#auctionOverlay') && /Surveillé/.test($('#auctionOverlay').textContent),
+    'fiche rouverte avec état surveillé');
   const plan = dom.window.VPApp.notificationPlan(dom.window.VPApp.getState());
   assert.ok(plan.some(n => n.type === 'watchlist'), 'alerte de fin d enchère programmée (non exacte)');
-  $$('[data-compare]')[0].click();
-  await until(() => $$('[data-compare]').length >= 2, 'comparaison 1/2');
-  $$('[data-compare]')[1].click();
-  await until(() => $('#compareNow'), 'comparaison prête en un geste');
-  $('#compareNow').click();
+  /* Comparaison : sélection dans 2 fiches, ouverture depuis la fiche */
+  $('#auctionOverlay [data-compare]').click();
+  await until(() => $('#auctionOverlay [data-compare].on'), 'comparaison 1/2 depuis la fiche');
+  $('#auctionBack').click();
+  await until(() => !$('#auctionOverlay') && $$('.auction-row').length >= 2, 'retour liste depuis la fiche');
+  assert.ok($('.auction-row .ar-watch.on'), 'étoile surveillé visible dans la liste');
+  $$('.auction-row')[1].click();
+  await until(() => $('#auctionOverlay [data-compare]'), 'seconde fiche ouverte');
+  $('#auctionOverlay [data-compare]').click();
+  await until(() => $('#compareNowSheet'), 'comparaison prête depuis la fiche');
+  $('#compareNowSheet').click();
   await until(() => $('#closeCompare'), 'comparaison ouverte');
   $('#closeCompare').click();
+  /* Enchère depuis la fiche sur la ligne la moins chère */
+  await until(() => $$('.auction-row').length >= 1, 'liste après comparaison');
+  const priceOf = row => Number((row.querySelector('.ar-price').textContent || '').replace(/[^\d]/g, ''));
+  const cheapest = $$('.auction-row').sort((a, b) => priceOf(a) - priceOf(b))[0];
+  const cheapestPrice = priceOf(cheapest);
+  assert.ok(dom.window.VPApp.getState().budget > cheapestPrice + 1000,
+    'budget suffisant pour tester une enchère (' + dom.window.VPApp.getState().budget + ' > ' + cheapestPrice + ')');
+  cheapest.click();
+  await until(() => $('#auctionOverlay [data-bid]'), 'fiche pour enchérir');
+  $('#auctionOverlay input[type=number]').value = String(cheapestPrice + 1000);
+  $('#auctionOverlay [data-bid]').click();
+  await until(() => !$('#auctionOverlay') &&
+    $$('.auction-row').some(r => r.textContent.includes('E2E Club')), 'meneur = mon club après enchère via fiche');
   await goSub('watch');
   await until(() => $('#watchlistCard'), 'transferts/surveillance');
   assert.ok(document.body.textContent.includes('Liste de surveillance'), 'surveillance listée');
-  await goSub('loans');
-  await until(() => $('#loanOffersCard'), 'transferts/prêts');
-  assert.ok($('#loanProposeCard'), 'proposition de prêt sortant');
-  const offerBtn = $('[data-loan-refuse]');
-  if (offerBtn) {
-    const offersBefore = dom.window.VPApp.getState().loanOffers.length;
-    offerBtn.click();
-    await until(() => dom.window.VPApp.getState().loanOffers.length < offersBefore, 'offre de prêt refusée via UI');
-  }
+  assert.ok(!/Prêts|Loans/.test(document.body.textContent), 'aucune trace visible des prêts (surveillance)');
   noBarsOk('transferts');
 
   assert.deepStrictEqual(errors, [], 'aucune erreur JS: ' + errors.join('; '));
@@ -330,5 +363,5 @@ function openApp(beforeParse) {
   assert.strictEqual(st.state.club.name, 'E2E Club', 'repli local si serveur injoignable');
   assert.deepStrictEqual(errors2, [], 'aucune erreur JS (réouverture): ' + errors2.join('; '));
   dom2.window.close();
-  console.log('E2E BUNDLE WWW : OK (paysage sans bannières, menus de pôles + retour, tutoriel, terrain horizontal, analyse, staff, identité, social, marché filtrable, surveillance, prêts, absence)');
+  console.log('E2E BUNDLE WWW : OK (paysage sans bannières, menus de pôles + retour, tutoriel, terrain horizontal, analyse, staff, identité, social, marché compact filtrable + fiche, surveillance, absence)');
 })().catch(e => { console.error(e); process.exit(1); });

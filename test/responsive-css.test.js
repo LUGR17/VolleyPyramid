@@ -72,7 +72,8 @@ for (const needle of [
   "['tournaments','navTournaments'", "['transfers','navTransfers'",
   'function viewHome()', 'function viewPole(pole)', 'function viewClubFinances()',
   'function viewStaff()', 'function viewIdentity()', 'function viewSocial()',
-  'function viewWatchlist()', 'function viewLoans()', 'function analysisHTML(',
+  'function viewWatchlist()', 'function auctionRowHTML(', 'function openAuction(',
+  'function analysisHTML(',
   'function shareResultCard(', 'function menuArtSVG(kind)', 'function goBack()',
   'function handleBack()', "addEventListener('popstate'",
   "addListener('backButton'", 'id="navBack"', 'id="homeClubInfo"',
@@ -80,6 +81,9 @@ for (const needle of [
   'id="poleMenu"', 'data-bg="',
   "dismissedLiveId", 'function leaveMatch()', 'function enterLive()',
 ]) assert.ok(app.includes(needle), 'JS contient : ' + needle);
+/* Prêts supprimés (29 décembre 2026) : aucune trace dans l'interface */
+for (const banned of ['viewLoans', 'subLoans', 'data-loan-', '/api/loans', 'loanOffers'])
+  assert.ok(!app.includes(banned), 'JS sans prêts : ' + banned);
 /* Fonds différents par pôle, aucun texte ni URL externe dans les scènes */
 for (const kind of ['club', 'team', 'tournaments', 'transfers'])
   assert.ok(app.includes("kind === '" + kind + "'"), 'fond du pôle ' + kind);

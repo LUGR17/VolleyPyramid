@@ -225,22 +225,6 @@
     else if (p === '/api/watchlist') {
       result = { watchlist: game.watchlistView(state) };
     }
-    else if (p === '/api/loans') {
-      result = { loans: state.loans || [],
-        loanOffers: (state.loans || []).filter(l => l.status === 'pending') };
-    }
-    else if (p === '/api/loans/propose') {
-      const loan = game.proposeLoan(state, body);
-      result = { state: pub(state), loan };
-    }
-    else if (p === '/api/loans/respond') {
-      const loan = game.respondLoan(state, body.loanId || body.id, body.accept !== false);
-      result = { state: pub(state), loan };
-    }
-    else if (p === '/api/loans/recall') {
-      const loan = game.recallLoan(state, body.loanId || body.id);
-      result = { state: pub(state), loan };
-    }
     else if (p === '/api/club/identity') {
       const identity = game.updateClubIdentity(state, body.identity || body);
       result = { state: pub(state), identity };

@@ -1,6 +1,6 @@
 'use strict';
 /* Points 3-8 : analyse par rotation, traits/potentiel/forme, staff,
-   marché (filtres/surveillance/prêts), identité club, social solo.
+   marché (filtres/surveillance), identité club, social solo.
    Moteur + couche locale, migration v2 -> v3 sans perte. */
 const assert = require('assert');
 const fs = require('fs');
@@ -139,7 +139,7 @@ assert.strictEqual(s.version, 3, 'schéma v3');
   console.log('5 staff OK, effets', JSON.stringify(game.staffEffects(s.staff).assistant));
 }
 
-/* --- 6. Marché : filtres, surveillance, prêts --- */
+/* --- 6. Marché : filtres, surveillance --- */
 {
   const all = game.marketView(s, {});
   assert.ok(all.facets.positions.length && all.facets.nationalities.length, 'facettes filtres');
@@ -160,43 +160,25 @@ assert.strictEqual(s.version, 3, 'schéma v3');
   game.toggleWatch(s, auction.id);
   assert.strictEqual(game.watchlistView(s).length, 0, 'surveillance retirée');
 
-  /* Offres bots en attente dès la création, acceptation/refus. */
-  const pending = s.loans.filter(l => l.status === 'pending');
-  assert.ok(pending.length >= 1, 'offres de prêt bots présentes');
-  const inOffer = pending.find(l => l.direction === 'in');
-  if (inOffer && s.teams[0].squad.length < 18) {
-    const sizeBefore = s.teams[0].squad.length;
-    const accepted = game.respondLoan(s, inOffer.id, true);
-    assert.strictEqual(accepted.status, 'active', 'prêt entrant accepté');
-    assert.strictEqual(s.teams[0].squad.length, sizeBefore + 1, 'joueur prêté dans l\u2019effectif');
-    assert.ok(game.squadWageTotal(s).loanAdjustment !== 0, 'partage de salaire appliqué');
+  /* Prêts supprimés : ni champ d'état, ni fonction moteur, ni ajustement
+     salarial ; les salaires = joueurs + staff, rien d'autre. */
+  assert.strictEqual(s.loans, undefined, 'plus de champ loans dans l\'état');
+  assert.strictEqual(s._loansSeeded, undefined, 'plus de champ _loansSeeded');
+  for (const fn of ['proposeLoan', 'respondLoan', 'recallLoan', 'generateBotLoanOffers']) {
+    assert.strictEqual(game[fn], undefined, 'fonction supprimée : ' + fn);
   }
-  const outOffer = s.loans.find(l => l.status === 'pending' && l.direction === 'out');
-  if (outOffer) {
-    const refused = game.respondLoan(s, outOffer.id, false);
-    assert.strictEqual(refused.status, 'refused', 'prêt sortant refusé');
-  }
-  /* Proposition sortante : décision bot rationnelle, rappel si accepté. */
-  let loanOut = null;
-  for (let toIdx = 1; toIdx < 10 && !loanOut; toIdx++) {
-    const young = s.teams[0].squad.filter(p => p.age <= 24)
-      .sort((a, b) => b.rating - a.rating)[0];
-    if (!young) break;
-    try {
-      const loan = game.proposeLoan(s, { playerId: young.id, toTeamIndex: toIdx, seasons: 1, wageShare: 30 });
-      if (loan.status === 'active') loanOut = loan;
-    } catch (e) { /* club suivant */ }
-  }
-  if (loanOut) {
-    assert.ok(!s.teams[0].squad.some(p => p.id === loanOut.playerId), 'prêté sorti de l\u2019effectif');
-    const recalled = game.recallLoan(s, loanOut.id);
-    assert.strictEqual(recalled.status, 'recalled', 'rappel de prêt');
-    assert.ok(s.teams[0].squad.some(p => p.id === loanOut.playerId), 'joueur rappelé revenu');
-  }
-  assert.throws(() => game.proposeLoan(s, { playerId: 'x', toTeamIndex: 1 }), /introuvable/);
-  const old = s.teams[0].squad.find(p => p.age > 24);
-  if (old) assert.throws(() => game.proposeLoan(s, { playerId: old.id, toTeamIndex: 1 }), /24 ans/);
-  console.log('6 marché filtres/surveillance/prêts OK');
+  assert.strictEqual(game._internals.processLoansSeasonEnd, undefined, 'plus de retour de prêt en fin de saison');
+  const pub6 = game.publicState(s);
+  assert.strictEqual(pub6.loans, undefined, 'plus de loans public');
+  assert.strictEqual(pub6.loanOffers, undefined, 'plus de loanOffers public');
+  assert.strictEqual(pub6.loanClubs, undefined, 'plus de loanClubs public');
+  assert.ok(pub6.squad.every(pl => !('loan' in pl)), 'plus de player.loan public');
+  const wages6 = game.squadWageTotal(s);
+  assert.strictEqual(wages6.loanAdjustment, undefined, 'plus d\'ajustement salarial de prêt');
+  assert.strictEqual(wages6.players, s.teams[0].squad.reduce((x, pl) => x + pl.wage, 0),
+    'salaires joueurs = effectif seul');
+  assert.strictEqual(wages6.total, wages6.players + wages6.staff, 'salaires = joueurs + staff');
+  console.log('6 marché filtres/surveillance OK (prêts supprimés)');
 }
 
 /* --- 7. Identité club --- */
@@ -265,10 +247,111 @@ assert.strictEqual(s.version, 3, 'schéma v3');
   assert.deepStrictEqual(old.teams[0].squad.map(p => p.traits.join(',')), traitsBefore,
     'traits réattribués à l\u2019identique (déterministe)');
   assert.ok(old.staff.assistant && old.club.identity.crest && old.social, 'champs v3 initialisés');
+  assert.strictEqual(old.loans, undefined, 'loans non recréé en migration');
+  assert.strictEqual(old._loansSeeded, undefined, '_loansSeeded non recréé en migration');
   const identityBefore = JSON.stringify(old.teams[1].identity);
   game.migrate(old);
   assert.strictEqual(JSON.stringify(old.teams[1].identity), identityBefore, 'migration idempotente');
   console.log('migration v2 -> v3 sans perte OK');
+}
+/* --- Migration suppression des prêts : entrant, sortant, doublon --- */
+{
+  const legacy = game.createGame({ name: 'Legacy VC', country: 'FR',
+    color1: '#101010', color2: '#c9a227', jersey: 1 });
+  const sizesBefore = legacy.teams.map(t => t.squad.length);
+  const countIn = (team, id) => team.squad.filter(pl => pl.id === id).length;
+  const countEverywhere = id => legacy.teams.reduce((n, t) => n + countIn(t, id), 0);
+  /* Sortant normal : ton joueur chez le bot 2. */
+  const outPlayer = legacy.teams[0].squad[0];
+  legacy.teams[0].squad = legacy.teams[0].squad.filter(pl => pl.id !== outPlayer.id);
+  legacy.teams[2].squad.push(outPlayer);
+  /* Sortant déjà revenu : présent chez toi ET chez le bot 1 (doublon). */
+  const dupPlayer = legacy.teams[0].squad[0];
+  legacy.teams[1].squad.push(dupPlayer);
+  /* Entrant : joueur du bot 3 dans ton effectif, aligné dans ton six. */
+  const inPlayer = legacy.teams[3].squad[0];
+  legacy.teams[3].squad = legacy.teams[3].squad.filter(pl => pl.id !== inPlayer.id);
+  legacy.teams[0].squad.push(inPlayer);
+  legacy.teams[0].tactics.lineup[0] = inPlayer.id;
+  inPlayer.loan = { status: 'active' }; /* champ résiduel à nettoyer */
+  /* Engagement résiduel : enchère active sur le joueur entrant. */
+  legacy.auctions.push({ id: 'legacy-auction', player: inPlayer, seller: 'Legacy VC',
+    price: 1000, currentBid: 0, leader: null,
+    endsAt: new Date(Date.now() + 3600 * 1000).toISOString(), bids: [], mine: true, done: false });
+  legacy.loans = [
+    { id: 'l-out', playerId: outPlayer.id, status: 'active', direction: 'out',
+      fromTeamIndex: 0, toTeamIndex: 2, fromClub: 'Legacy VC',
+      toClub: legacy.teams[2].name, seasons: 1, wageShare: 50, wage: outPlayer.wage },
+    { id: 'l-dup', playerId: dupPlayer.id, status: 'active', direction: 'out',
+      fromTeamIndex: 0, toTeamIndex: 1, fromClub: 'Legacy VC',
+      toClub: legacy.teams[1].name, seasons: 2, wageShare: 70, wage: dupPlayer.wage },
+    { id: 'l-in', playerId: inPlayer.id, status: 'active', direction: 'in',
+      fromTeamIndex: 3, toTeamIndex: 0, fromClub: legacy.teams[3].name,
+      toClub: 'Legacy VC', seasons: 1, wageShare: 50, wage: inPlayer.wage },
+    { id: 'l-pending', playerId: 'personne', status: 'pending', direction: 'in',
+      fromTeamIndex: 1, toTeamIndex: 0, seasons: 1, wageShare: 50 },
+  ];
+  legacy._loansSeeded = true;
+  game.migrate(legacy);
+  assert.strictEqual(countIn(legacy.teams[0], outPlayer.id), 1, 'sortant rendu à son club');
+  assert.strictEqual(countIn(legacy.teams[2], outPlayer.id), 0, 'sortant retiré de l\'emprunteur');
+  assert.strictEqual(countEverywhere(dupPlayer.id), 1, 'doublon déjà revenu dédupliqué');
+  assert.strictEqual(countIn(legacy.teams[0], dupPlayer.id), 1, 'doublon conservé chez l\'origine');
+  assert.strictEqual(countIn(legacy.teams[3], inPlayer.id), 1, 'entrant rendu à son club d\'origine');
+  assert.strictEqual(countIn(legacy.teams[0], inPlayer.id), 0, 'entrant retiré de ton effectif');
+  assert.deepStrictEqual(legacy.teams.map(t => t.squad.length), sizesBefore,
+    'effectifs restaurés sans perte ni doublon');
+  assert.strictEqual(legacy.loans, undefined, 'loans supprimé après migration');
+  assert.strictEqual(legacy._loansSeeded, undefined, '_loansSeeded supprimé après migration');
+  assert.strictEqual(inPlayer.loan, undefined, 'player.loan résiduel supprimé');
+  assert.strictEqual(legacy.auctions.find(a => a.id === 'legacy-auction').done, true,
+    'enchère sur joueur en prêt annulée');
+  const myIds = new Set(legacy.teams[0].squad.map(pl => pl.id));
+  assert.ok(legacy.teams[0].tactics.lineup.every(id => myIds.has(id))
+    && myIds.has(legacy.teams[0].tactics.libero), 'composition refaite après départ de l\'entrant');
+  const wagesLegacy = game.squadWageTotal(legacy);
+  assert.strictEqual(wagesLegacy.total,
+    legacy.teams[0].squad.reduce((x, pl) => x + pl.wage, 0) + wagesLegacy.staff,
+    'salaires nettoyés de tout ajustement de prêt');
+  /* Idempotence : relancer la migration ne bouge plus rien. */
+  game.migrate(legacy);
+  assert.deepStrictEqual(legacy.teams.map(t => t.squad.length), sizesBefore,
+    'migration prêts idempotente');
+  assert.strictEqual(countEverywhere(outPlayer.id), 1, 'toujours un seul exemplaire');
+  /* Vente du joueur revenu : plus aucun blocage lié à un prêt. */
+  const sale = game.sellPlayer(legacy, outPlayer.id);
+  assert.ok(sale && sale.mine && !sale.done, 'joueur revenu vendable');
+  console.log('migration suppression des prêts (entrant/sortant/doublon) OK');
+}
+{
+  /* Retour sans plafond : effectif déjà à 18, le joueur revient quand
+     même (19 temporairement, pas de perte). Club d'origine disparu :
+     le joueur reste chez l'emprunteur, en un seul exemplaire. */
+  const legacy2 = game.createGame({ name: 'Legacy2 VC', country: 'FR',
+    color1: '#101010', color2: '#c9a227', jersey: 1 });
+  const out2 = legacy2.teams[0].squad[0];
+  legacy2.teams[0].squad = legacy2.teams[0].squad.filter(pl => pl.id !== out2.id);
+  legacy2.teams[1].squad.push(out2);
+  while (legacy2.teams[0].squad.length < 18) {
+    legacy2.teams[0].squad.push(legacy2.teams[4].squad.pop());
+  }
+  const orphan = legacy2.teams[2].squad[0];
+  legacy2.loans = [
+    { id: 'l-full', playerId: out2.id, status: 'active', direction: 'out',
+      fromTeamIndex: 0, toTeamIndex: 1, fromClub: 'Legacy2 VC',
+      toClub: legacy2.teams[1].name, seasons: 1, wageShare: 50, wage: out2.wage },
+    { id: 'l-orphan', playerId: orphan.id, status: 'active', direction: 'in',
+      fromTeamIndex: 99, toTeamIndex: 2, fromClub: 'Club Disparu',
+      toClub: legacy2.teams[2].name, seasons: 1, wageShare: 50, wage: orphan.wage },
+  ];
+  game.migrate(legacy2);
+  assert.strictEqual(legacy2.teams[0].squad.length, 19, 'retour accepté au-delà de 18 (pas de perte)');
+  assert.strictEqual(legacy2.teams[0].squad.filter(pl => pl.id === out2.id).length, 1,
+    'joueur revenu en un exemplaire malgré effectif plein');
+  assert.strictEqual(legacy2.teams[2].squad.filter(pl => pl.id === orphan.id).length, 1,
+    'origine disparue : joueur conservé chez l\'emprunteur');
+  assert.strictEqual(legacy2.loans, undefined, 'loans supprimé (cas limites)');
+  console.log('migration prêts cas limites (effectif plein, origine disparue) OK');
 }
 game.setRng(null);
 
@@ -313,8 +396,12 @@ game.setRng(null);
   const target = social.social.managerRanking.find(r => !r.me);
   const friend = await api('/api/social/friend', { managerId: target.id });
   assert.ok(friend.request.status, 'ami local');
-  const loans = await api('/api/loans');
-  assert.ok(Array.isArray(loans.loans), 'prêts locaux listés');
+  assert.strictEqual(created.state.loans, undefined, 'pas de loans dans l\'état local');
+  assert.strictEqual(created.state.loanOffers, undefined, 'pas de loanOffers local');
+  assert.ok(created.state.squad.every(pl => !('loan' in pl)), 'pas de player.loan local');
+  for (const route of ['/api/loans', '/api/loans/propose', '/api/loans/respond', '/api/loans/recall']) {
+    await assert.rejects(() => api(route, {}), /Route inconnue/, 'route supprimée : ' + route);
+  }
   console.log('API locale points 3-8 OK');
   console.log('TESTS POINTS 3-8 (moteur + local) : TOUS PASSENT');
 })().catch(e => { console.error(e); process.exit(1); });

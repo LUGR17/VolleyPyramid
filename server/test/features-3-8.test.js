@@ -1,7 +1,7 @@
 'use strict';
-/* Points 3-8 côté serveur : monde en ligne (prêts entre managers,
-   amis demande/acceptation, classement pays, identité, staff, marché,
-   analyse/carte des replays) + routes HTTP. */
+/* Points 3-8 côté serveur : monde en ligne (amis demande/acceptation,
+   classement pays, identité, staff, marché, analyse/carte des
+   replays, migration suppression des prêts) + routes HTTP. */
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
@@ -29,7 +29,14 @@ const T0 = Date.UTC(2027, 0, 4, 10, 0, 0); // lundi, avant coupe 13h
   const pub = worldMod.publicStateFor(world, alice, T0);
   assert.ok(pub.social.managerRanking.length >= 30, 'classement managers pays en ligne');
   assert.ok(pub.social.profile.username === 'Alice' && pub.social.profile.crest, 'profil manager en ligne');
-  assert.ok(pub.loanClubs.length >= 9, 'clubs de prêt visibles');
+  assert.strictEqual(pub.loans, undefined, 'plus de loans public en ligne');
+  assert.strictEqual(pub.loanOffers, undefined, 'plus de loanOffers public en ligne');
+  assert.strictEqual(pub.loanClubs, undefined, 'plus de loanClubs public en ligne');
+  assert.ok(pub.squad.every(pl => !('loan' in pl)), 'plus de player.loan en ligne');
+  assert.strictEqual(pub.wagesBreakdown.loanAdjustment, undefined,
+    'plus d\'ajustement salarial de prêt en ligne');
+  assert.strictEqual(pub.wagesBreakdown.total,
+    pub.wagesBreakdown.players + pub.wagesBreakdown.staff, 'salaires = joueurs + staff');
   assert.ok(pub.market.facets.positions.length, 'facettes marché en ligne');
   assert.ok(pub.auctions[0].player.traitsDetail && pub.auctions[0].player.potentialEstimate,
     'traits/potentiel marché en ligne');
@@ -62,48 +69,114 @@ const T0 = Date.UTC(2027, 0, 4, 10, 0, 0); // lundi, avant coupe 13h
   worldMod.removeFriendWorld(world, alice, 'bob');
   assert.ok(!worldMod.socialFor(world, bob).friends.length, 'ami retiré des deux côtés');
 
-  /* Prêt entre managers : Alice prête un jeune à Bob (pending -> accept). */
-  const posMinW = { S: 2, OH: 3, MB: 3, OPP: 2, L: 2 };
-  const young = aliceClub.team.squad.filter(p => p.age <= 24
-    && aliceClub.team.squad.filter(x => x.pos === p.pos).length > posMinW[p.pos])
-    .sort((a, b) => b.rating - a.rating)[0];
-  assert.ok(young, 'jeune prêtable chez Alice');
-  const sizeAlice = aliceClub.team.squad.length;
-  const sizeBob = bobClub.team.squad.length;
-  const loan = worldMod.proposeLoanWorld(world, alice,
-    { playerId: young.id, toClubId: bobClub.id, seasons: 1, wageShare: 60 }, T0);
-  assert.strictEqual(loan.status, 'pending', 'prêt humain en attente');
-  assert.strictEqual(loan.direction, 'out');
-  assert.ok(worldMod.loansFor(world, bob).loanOffers
-    .some(l => l.id === loan.id && l.canRespond && l.direction === 'in'), 'offre visible chez Bob');
-  assert.throws(() => worldMod.respondLoanWorld(world, alice, loan.id, true, T0),
-    /pas adressée/, 'seul l\u2019emprunteur répond');
-  const acceptedLoan = worldMod.respondLoanWorld(world, bob, loan.id, true, T0);
-  assert.strictEqual(acceptedLoan.status, 'active', 'prêt entre managers actif');
-  assert.strictEqual(aliceClub.team.squad.length, sizeAlice - 1, 'prêteur amputé');
-  assert.strictEqual(bobClub.team.squad.length, sizeBob + 1, 'emprunteur renforcé');
-  assert.ok(worldMod.loanWageAdjustmentWorld(world, aliceClub.id) > 0, 'salaire restant prêteur');
-  assert.ok(worldMod.loanWageAdjustmentWorld(world, bobClub.id) < 0, 'part emprunteur');
-  const recalled = worldMod.recallLoanWorld(world, alice, loan.id, T0);
-  assert.strictEqual(recalled.status, 'recalled', 'rappel entre managers');
-  assert.strictEqual(aliceClub.team.squad.length, sizeAlice, 'joueur revenu chez Alice');
-
-  /* Prêt vers un club bot : décision rationnelle immédiate. */
+  /* Migration suppression des prêts (monde partagé) : sortant Alice->Bob
+     déjà revenu en doublon, entrant bot->Alice aligné dans son six,
+     offre en attente, enchère active sur l'entrant, champs priv. */
   const botClub = Object.values(world.clubs).find(c => !c.ownerUserId && c.country === 'FR');
-  let botLoan = null;
-  for (const candidate of aliceClub.team.squad.filter(p => p.age <= 24)
-    .sort((a, b) => b.rating - a.rating)) {
-    try {
-      botLoan = worldMod.proposeLoanWorld(world, alice,
-        { playerId: candidate.id, toClubId: botClub.id, seasons: 1, wageShare: 20 }, T0);
-      if (botLoan.status === 'active') break;
-    } catch (e) { /* candidat suivant */ }
+  const sizesBefore = [aliceClub, bobClub, botClub].map(c => c.team.squad.length);
+  const countInClub = (club, id) => club.team.squad.filter(pl => pl.id === id).length;
+  const countEverywhere = id => Object.values(world.clubs)
+    .reduce((n, c) => n + countInClub(c, id), 0);
+  const outPlayer = aliceClub.team.squad[0];
+  bobClub.team.squad.push(outPlayer); /* doublon : chez Alice ET chez Bob */
+  bobClub.team.tactics.lineup[0] = outPlayer.id;
+  const inPlayer = botClub.team.squad[0];
+  botClub.team.squad = botClub.team.squad.filter(pl => pl.id !== inPlayer.id);
+  aliceClub.team.squad.push(inPlayer);
+  aliceClub.team.tactics.lineup[0] = inPlayer.id;
+  inPlayer.loan = { status: 'active' };
+  world.auctions.push({ id: 'legacy-auction', player: inPlayer,
+    sellerClubId: aliceClub.id, sellerName: aliceClub.team.name, price: 1000,
+    currentBid: 0, leaderUserId: null, leaderName: null,
+    endsAt: new Date(T0 + 3600 * 1000).toISOString(), bids: [], done: false,
+    lastBotBidAt: 0 });
+  world.loans = [
+    { id: 'l-out', playerId: outPlayer.id, status: 'active', direction: 'out',
+      fromClubId: aliceClub.id, toClubId: bobClub.id,
+      fromClub: aliceClub.team.name, toClub: bobClub.team.name,
+      seasons: 1, wageShare: 60, wage: outPlayer.wage },
+    { id: 'l-in', playerId: inPlayer.id, status: 'active', direction: 'in',
+      fromClubId: botClub.id, toClubId: aliceClub.id,
+      fromClub: botClub.team.name, toClub: aliceClub.team.name,
+      seasons: 1, wageShare: 50, wage: inPlayer.wage },
+    { id: 'l-pending', playerId: 'personne', status: 'pending',
+      fromClubId: bobClub.id, toClubId: aliceClub.id, seasons: 1, wageShare: 50 },
+  ];
+  alice.priv.loans = []; alice.priv._loansSeeded = true; alice.priv._onlineLoansCleared = true;
+  bob.priv.loans = [{ id: 'solo', status: 'active', playerId: outPlayer.id,
+    fromTeamIndex: 0, toTeamIndex: 1 }];
+  worldMod.ensureWorldFeatures(world);
+  assert.strictEqual(countInClub(aliceClub, outPlayer.id), 1, 'sortant conservé chez Alice');
+  assert.strictEqual(countInClub(bobClub, outPlayer.id), 0, 'sortant retiré de chez Bob');
+  assert.strictEqual(countEverywhere(outPlayer.id), 1, 'doublon dédupliqué dans le monde');
+  assert.strictEqual(countInClub(botClub, inPlayer.id), 1, 'entrant rendu au club bot d\'origine');
+  assert.strictEqual(countInClub(aliceClub, inPlayer.id), 0, 'entrant retiré de chez Alice');
+  assert.deepStrictEqual([aliceClub, bobClub, botClub].map(c => c.team.squad.length),
+    sizesBefore, 'effectifs du monde restaurés sans perte ni doublon');
+  assert.strictEqual(world.loans, undefined, 'world.loans supprimé après migration');
+  for (const mgr of [alice, bob]) {
+    assert.strictEqual(mgr.priv.loans, undefined, 'priv.loans supprimé');
+    assert.strictEqual(mgr.priv._loansSeeded, undefined, 'priv._loansSeeded supprimé');
+    assert.strictEqual(mgr.priv._onlineLoansCleared, undefined, 'priv._onlineLoansCleared supprimé');
   }
-  assert.ok(botLoan && ['active', 'rejected'].includes(botLoan.status),
-    'décision bot immédiate sur prêt');
-  if (botLoan.status === 'active') {
-    const returned = worldMod.processWorldLoansSeasonEnd(world, T0);
-    assert.ok(returned.some(l => l.id === botLoan.id), 'retour de prêt en fin de saison');
+  assert.strictEqual(inPlayer.loan, undefined, 'player.loan résiduel supprimé en ligne');
+  assert.strictEqual(world.auctions.find(a => a.id === 'legacy-auction').done, true,
+    'enchère sur joueur en prêt annulée en ligne');
+  for (const club of [aliceClub, bobClub, botClub]) {
+    const ids = new Set(club.team.squad.map(pl => pl.id));
+    assert.ok(club.team.tactics.lineup.every(id => ids.has(id))
+      && ids.has(club.team.tactics.libero),
+      'composition valide après migration : ' + club.team.name);
+  }
+  const pubWages = worldMod.publicStateFor(world, alice, T0);
+  assert.strictEqual(pubWages.wagesBreakdown.players,
+    aliceClub.team.squad.reduce((x, pl) => x + pl.wage, 0),
+    'salaires en ligne nettoyés de tout ajustement de prêt');
+  /* Idempotence + fonctions supprimées. */
+  worldMod.ensureWorldFeatures(world);
+  assert.deepStrictEqual([aliceClub, bobClub, botClub].map(c => c.team.squad.length),
+    sizesBefore, 'migration prêts monde idempotente');
+  for (const fn of ['loansFor', 'proposeLoanWorld', 'respondLoanWorld', 'recallLoanWorld',
+    'loanClubsView', 'loanWageAdjustmentWorld', 'processWorldLoansSeasonEnd']) {
+    assert.strictEqual(worldMod[fn], undefined, 'fonction monde supprimée : ' + fn);
+  }
+  /* Vente du joueur revenu : plus aucun blocage lié à un prêt. */
+  const sale = worldMod.listPlayer(world, alice, outPlayer.id, 5000, T0);
+  assert.ok(sale && !sale.done && sale.sellerClubId === aliceClub.id, 'joueur revenu vendable en ligne');
+
+  /* Import local -> en ligne d'une ancienne partie avec prêts actifs :
+     sortant récupéré dans l'effectif importé, entrant exclu. */
+  {
+    const local = game.createGame({ name: 'Carol Local VC', country: 'FR',
+      color1: '#123123', color2: '#c9a227', jersey: 1 });
+    const localSize = local.teams[0].squad.length;
+    const localOut = local.teams[0].squad[0];
+    localOut.name = 'Sortant Unique';
+    local.teams[0].squad = local.teams[0].squad.filter(pl => pl.id !== localOut.id);
+    local.teams[1].squad.push(localOut);
+    const localIn = local.teams[2].squad[0];
+    localIn.name = 'Entrant Unique';
+    local.teams[2].squad = local.teams[2].squad.filter(pl => pl.id !== localIn.id);
+    local.teams[0].squad.push(localIn);
+    local.loans = [
+      { id: 'll-out', playerId: localOut.id, status: 'active', direction: 'out',
+        fromTeamIndex: 0, toTeamIndex: 1, fromClub: 'Carol Local VC',
+        toClub: local.teams[1].name, seasons: 1, wageShare: 50, wage: localOut.wage },
+      { id: 'll-in', playerId: localIn.id, status: 'active', direction: 'in',
+        fromTeamIndex: 2, toTeamIndex: 0, fromClub: local.teams[2].name,
+        toClub: 'Carol Local VC', seasons: 1, wageShare: 50, wage: localIn.wage },
+    ];
+    local._loansSeeded = true;
+    const { manager: carol, adjustments } = worldMod.migrateLocal(world,
+      { id: 'carol', username: 'Carol' }, local, T0);
+    const carolClub = worldMod.managerClub(world, carol);
+    assert.strictEqual(carolClub.team.squad.length, localSize, 'effectif importé restauré');
+    assert.ok(carolClub.team.squad.some(pl => pl.name === 'Sortant Unique'),
+      'sortant local récupéré à l\'import');
+    assert.ok(!carolClub.team.squad.some(pl => pl.name === 'Entrant Unique'),
+      'entrant local exclu de l\'import');
+    assert.ok(!adjustments.some(a => /prêt/i.test(a)), 'aucun ajustement prêt affiché');
+    assert.strictEqual(carol.priv.loans, undefined, 'pas de priv.loans après import');
   }
 
   /* Analyse + carte après un officiel simulé par le tick (ligue 19h). */
@@ -186,24 +259,18 @@ const T0 = Date.UTC(2027, 0, 4, 10, 0, 0); // lundi, avant coupe 13h
       { requestId: incoming.id, accept: true }, tokB);
     assert.strictEqual(friendOk.data.request.status, 'accepted', 'ami accepté HTTP');
 
-    /* Prêt Alice -> Bob via HTTP. */
-    const loansA = await call('GET', '/api/loans', null, tokA);
-    const bobClubView = loansA.data.loanClubs.find(c => c.club === 'Bob Http VC');
-    assert.ok(bobClubView, 'club de Bob visible pour prêt');
-    const posMin = { S: 2, OH: 3, MB: 3, OPP: 2, L: 2 };
-    const young = clubA.data.state.squad.filter(p => p.age <= 24
-      && clubA.data.state.squad.filter(x => x.pos === p.pos).length > posMin[p.pos])
-      .sort((a, b) => b.rating - a.rating)[0];
-    assert.ok(young, 'jeune prêtable HTTP');
-    const loan = await call('POST', '/api/loans/propose',
-      { playerId: young.id, toClubId: bobClubView.clubId, seasons: 1, wageShare: 50 }, tokA);
-    assert.strictEqual(loan.status, 200, JSON.stringify(loan.data));
-    assert.strictEqual(loan.data.loan.status, 'pending', 'prêt HTTP en attente');
-    const loanOk = await call('POST', '/api/loans/respond',
-      { loanId: loan.data.loan.id, accept: true }, tokB);
-    assert.strictEqual(loanOk.data.loan.status, 'active', 'prêt HTTP accepté');
-    const recall = await call('POST', '/api/loans/recall', { loanId: loan.data.loan.id }, tokA);
-    assert.strictEqual(recall.data.loan.status, 'recalled', 'rappel HTTP');
+    /* Prêts supprimés via HTTP : routes en 404 propre, état sans champs. */
+    assert.strictEqual(clubA.data.state.loans, undefined, 'pas de loans dans l\'état HTTP');
+    assert.strictEqual(clubA.data.state.loanOffers, undefined, 'pas de loanOffers HTTP');
+    assert.strictEqual(clubA.data.state.loanClubs, undefined, 'pas de loanClubs HTTP');
+    assert.ok(clubA.data.state.squad.every(pl => !('loan' in pl)), 'pas de player.loan HTTP');
+    assert.strictEqual(clubA.data.state.wagesBreakdown.loanAdjustment, undefined,
+      'pas d\'ajustement salarial de prêt HTTP');
+    for (const [method, route] of [['GET', '/api/loans'], ['POST', '/api/loans/propose'],
+      ['POST', '/api/loans/respond'], ['POST', '/api/loans/recall']]) {
+      const gone = await call(method, route, method === 'POST' ? {} : null, tokA);
+      assert.strictEqual(gone.status, 404, 'route supprimée en 404 : ' + route);
+    }
 
     /* Officiel ligue 19h : analyse + carte via HTTP après le direct. */
     await call('POST', '/api/_test/clock', { now: '2027-01-04T19:30:00.000Z' });
