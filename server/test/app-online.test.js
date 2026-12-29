@@ -148,10 +148,17 @@ function openApp(setup) {
     window.localStorage.setItem('vp-save-v1', JSON.stringify(localState));
   });
   const doc4 = dom4.window.document;
-  await until(() => doc4.querySelector('#accountCard'), 'écran compte (partie locale présente)');
-  doc4.querySelector('#accUsername').value = 'migrant';
-  doc4.querySelector('#accPassword').value = 'motdepasse1';
-  doc4.querySelector('#accRegister').click();
+  /* Partie locale existante : préservée au démarrage, aucun écran compte
+     imposé ; l'inscription se fait depuis Club > Réglages & compte. */
+  await until(() => doc4.querySelector('#homeTiles'), 'accueil local (partie préservée)');
+  assert.strictEqual(dom4.window.VPApp.getMode(), 'local', 'mode local au démarrage avec partie existante');
+  assert.strictEqual(dom4.window.VPApp.getState().club.name, 'Local Migré VC');
+  [...doc4.querySelectorAll('[data-go]')].find(b => b.dataset.go === 'club').click();
+  [...doc4.querySelectorAll('#poleMenu [data-sub]')].find(b => b.dataset.sub === 'settings').click();
+  await until(() => doc4.querySelector('#setRegister'), 'formulaire compte dans les réglages');
+  doc4.querySelector('#setUsername').value = 'migrant';
+  doc4.querySelector('#setPassword').value = 'motdepasse1';
+  doc4.querySelector('#setRegister').click();
   await until(() => doc4.querySelector('#migrateCard'), 'migration proposée après inscription');
   assert.ok(doc4.body.textContent.includes('Local Migré VC'), 'club local nommé dans la proposition');
   doc4.querySelector('#migrateBtn').click();

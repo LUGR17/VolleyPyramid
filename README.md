@@ -42,11 +42,15 @@ l'installation et la sauvegarde existantes (invisibles pour le joueur) :
   cookie `vp_session`, variables `VP_*` : inchangées.
 - Dépôt GitHub : encore **VolleyPyramid**. Renommage par Lucas
   uniquement : Settings > General > Repository name.
-- Artefact CI : encore `volley-pyramid-android-debug`, workflow
-  « Volley Pyramid mobile » (`.github/workflows/mobile.yml`,
-  modifiable seulement par Lucas).
-- App Fly.io du serveur : encore `volley-pyramid`
-  (`https://volley-pyramid.fly.dev`), nom historique conservé.
+- Artefact CI : `net-ascent-android-debug`, workflow
+  « Net Ascent mobile » (`.github/workflows/mobile.yml`,
+  modifiable seulement par Lucas) ; l'APK debug est aussi publié en
+  release publique `apk-latest`.
+- Serveur du monde en ligne **déployé le 29 décembre 2026** : app
+  Fly.io `net-ascent` (`https://net-ascent.fly.dev`, Francfort,
+  512 Mo, auto-stop, volume 1 Go). L'app mobile l'utilise par défaut
+  (URL modifiable dans Club > Réglages & compte, partie locale
+  existante préservée, migration proposée après inscription).
 - Dossiers de travail : `volley-pyramid-app/` et `volley-pyramid-web/`
   (chemins référencés par les scripts de synchro et les tests).
 

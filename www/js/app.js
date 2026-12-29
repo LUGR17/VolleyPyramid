@@ -476,11 +476,25 @@ let serverFallbackWarned = false;
 let appMode = 'local';
 let accountUser = null; /* {username, hasClub} quand connecté au serveur */
 let bootScreen = null;  /* null | 'account' | 'offline' | 'migrate' */
+/* Serveur du monde en ligne, prérempli par défaut dans l'app native
+   (déployé sur Fly.io le 29 décembre 2026). Réglage modifiable dans
+   Club > Réglages & compte ; champ vidé = « none » mémorisé, retour au
+   tout-local. En web/test sans coquille native, pas de défaut : la
+   partie locale reste la norme tant qu'aucune URL n'est saisie. */
+const DEFAULT_SERVER_URL = 'https://net-ascent.fly.dev';
+function isNativeShell(){
+  try {
+    const cap = typeof window !== 'undefined' && window.Capacitor;
+    return !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+  } catch(e){ return false; }
+}
 function serverUrl(){
   const fromShell = (typeof window !== 'undefined' && window.VP_SERVER_URL) || '';
   let stored = '';
   try { stored = localStorage.getItem('vp-server-url') || ''; } catch(e){}
-  return String(fromShell || stored || '').trim().replace(/\/+$/, '');
+  if (!fromShell && stored === 'none') return '';
+  const fallback = isNativeShell() ? DEFAULT_SERVER_URL : '';
+  return String(fromShell || stored || fallback).trim().replace(/\/+$/, '');
 }
 function storedToken(){
   try { return localStorage.getItem('vp-token') || ''; } catch(e){ return ''; }
@@ -554,7 +568,11 @@ async function api(path, body){
           clearToken();
           bootScreen = 'account';
         }
-        toast(e.message || t('errGeneric'));
+        /* 401 au démarrage sans compte : pas une erreur à afficher,
+           l'écran compte (ou la partie locale) prend le relais. */
+        if (!(e.status === 401 && path === '/api/me' && !storedToken())){
+          toast(e.message || t('errGeneric'));
+        }
         throw e;
       }
       /* Serveur injoignable / timeout / 5xx. */
@@ -2790,8 +2808,9 @@ function viewClubSettings(){
   $('#serverSave').onclick = () => {
     const v = $('#serverUrlInput').value.trim().replace(/\/+$/, '');
     try {
-      if (v) localStorage.setItem('vp-server-url', v);
-      else localStorage.removeItem('vp-server-url');
+      /* Champ vidé = choix explicite « aucun serveur » : sans ce
+         marqueur, l'URL par défaut de l'app native reviendrait. */
+      localStorage.setItem('vp-server-url', v || 'none');
     } catch(e){}
     serverFallbackWarned = false;
     if (v) setPreferLocal(false);
@@ -3996,8 +4015,14 @@ async function boot(){
       bootScreen = 'offline';
       user = accountUser || {username: 'Manager'};
       state = null;
+    } else if (e && e.status === 401 && serverUrl() && !preferLocal() && localSave() && !storedToken()){
+      /* Partie locale existante, pas encore de compte : on la préserve
+         telle quelle, le compte en ligne se crée depuis les réglages
+         (migration proposée après inscription, jamais imposée). */
+      await loadLocalGame();
     } else if (e && e.status === 401 && serverUrl() && !preferLocal()){
-      /* Serveur configuré, pas connecté : écran compte (choix explicite). */
+      /* Serveur configuré, pas connecté, pas de partie locale :
+         écran compte (choix explicite, « rester en local » possible). */
       appMode = 'online';
       bootScreen = 'account';
       user = null; state = null;
@@ -4041,7 +4066,7 @@ setInterval(async () => {
 /* Hooks de test / débogage (aucun effet de bord). */
 window.VPApp = {
   api, notificationPlan, scheduleNotifications, notifPlugin,
-  startTutorial, endTutorial, serverUrl, boot,
+  startTutorial, endTutorial, serverUrl, DEFAULT_SERVER_URL, boot,
   getState: () => state, getMatch: () => match, getCourtState: () => courtState, liveOfficialMatch,
   enterReplay, isOfficialMatch,
   getMode: () => appMode, getAccountUser: () => accountUser, getBootScreen: () => bootScreen,

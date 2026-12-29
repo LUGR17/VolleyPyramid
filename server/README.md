@@ -263,26 +263,25 @@ pyramide dynamique et directs en cours y sont persistés), `audit`,
 Restauration : remettre le fichier en place puis redémarrer. Tester une
 restauration avant l'ouverture publique (non fait à ce stade, pas de prod).
 
-## Déployer sur Fly.io (dès déblocage de la limite d'essai)
+## Déployer sur Fly.io
 
-Le nom d'app Fly.io reste `volley-pyramid` (historique, conservé lors du
-renommage en Net Ascent le 28 décembre 2026 ; voir « Nom et identifiants »
-dans le README de l'app). Seuls les titres/commentaires portent le
-nouveau nom.
+**Déployé le 29 décembre 2026** : app `net-ascent`,
+https://net-ascent.fly.dev (saison 1, jour 1 le 29 décembre 2026,
+ligue 19h UTC le soir même). Parcours compte vérifié en production
+(inscription, création de club en D5, suppression du compte de test).
+Redéploiement :
 
 ```bash
-cd volley-pyramid-web
-flyctl apps create volley-pyramid --org personal
-flyctl volumes create volley_data --app volley-pyramid --region fra --size 1
-flyctl deploy --app volley-pyramid
-curl https://volley-pyramid.fly.dev/health
+cd server   # copie à jour (points 3-8) ; volley-pyramid-web/ est plus ancien
+flyctl deploy --app net-ascent
+curl https://net-ascent.fly.dev/health
 ```
 
 `fly.toml` : Francfort, `shared-cpu-1x` 512 Mo, auto-stop/auto-start,
 volume 1 Go sur `/data`, health check `/health`, HTTPS forcé. Aucune
 variable secrète à poser. Ensuite, dans l'app : Club > Compte > URL du
-serveur `https://volley-pyramid.fly.dev`, ou embarquer
-`window.VP_SERVER_URL` dans la coquille native avant publication store.
+serveur `https://net-ascent.fly.dev` ; l'app native l'utilise déjà par
+défaut (`DEFAULT_SERVER_URL` dans `www/js/app.js`).
 Attention auto-stop : machine endormie = direct préparé en rattrapage
 déterministe au premier réveil (résultat identique, mais le direct
 temps réel n'est vécu en direct que si la machine tourne à l'heure dite).

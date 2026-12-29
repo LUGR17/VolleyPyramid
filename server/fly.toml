@@ -4,7 +4,7 @@
 # simulés en rattrapage au premier réveil/connexion, résultat garanti.
 # Pour une simulation strictement à l'heure dite sans visiteur, passer
 # min_machines_running = 1 (machine allumée en permanence, coût supérieur).
-app = "volley-pyramid"
+app = "net-ascent"
 primary_region = "fra"
 
 [build]
