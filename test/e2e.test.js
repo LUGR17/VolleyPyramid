@@ -278,6 +278,7 @@ function openApp(beforeParse) {
   $('#mf-pos').dispatchEvent(new dom.window.Event('change'));
   await until(() => $$('.auction-row').length >= 2, 'enchères revenues après reset filtre');
   /* Clic ligne -> fiche précise complète */
+  const firstAuctionId = $$('.auction-row')[0].dataset.auction;
   $$('.auction-row')[0].click();
   await until(() => $('#auctionOverlay'), 'fiche enchère ouverte au clic');
   const sheet = $('#auctionOverlay');
@@ -303,8 +304,14 @@ function openApp(beforeParse) {
   $('#auctionBack').click();
   await until(() => !$('#auctionOverlay') && $$('.auction-row').length >= 2, 'retour liste depuis la fiche');
   assert.ok($('.auction-row .ar-watch.on'), 'étoile surveillé visible dans la liste');
-  $$('.auction-row')[1].click();
-  await until(() => $('#auctionOverlay [data-compare]'), 'seconde fiche ouverte');
+  /* La liste peut se réordonner après le rechargement marché : choisir
+     explicitement une autre enchère que la première sélectionnée. */
+  const secondRow = $$('.auction-row').find(r => r.dataset.auction !== firstAuctionId);
+  assert.ok(secondRow, 'seconde enchère distincte présente');
+  secondRow.click();
+  await until(() => $('#auctionOverlay [data-compare]') &&
+    $('#auctionOverlay [data-compare]').dataset.compare !== firstAuctionId,
+    'seconde fiche ouverte');
   $('#auctionOverlay [data-compare]').click();
   await until(() => $('#compareNowSheet'), 'comparaison prête depuis la fiche');
   $('#compareNowSheet').click();
