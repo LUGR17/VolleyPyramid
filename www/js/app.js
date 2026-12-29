@@ -208,6 +208,19 @@ fr:{
   insight_sideout_fragile:"Side-out fragile : {pct} % en réception.",
   insight_break_strong:"Break solide : {pct} % au service.",
   courtSides:"Ton équipe à droite du terrain",
+  loanStatus_pending:"En attente", loanStatus_active:"En cours", loanStatus_accepted:"Accepté",
+  loanStatus_refused:"Refusé", loanStatus_recalled:"Rappelé", loanStatus_expired:"Terminé",
+  loanStatus_completed:"Terminé", loanStatus_cancelled:"Annulé",
+  loanReason_playing_time:"Temps de jeu", loanReason_need_and_value:"Besoin et valeur",
+  loanReason_development:"Développement", loanReason_squad_depth:"Profondeur d'effectif",
+  loanReason_financial:"Équilibre financier",
+  loanDuration:"Durée", loanWageShareShort:"Part salaire", loanAmount:"Montant",
+  promoZone:"Montée", relegZone:"Descente", thisWeek:"cette semaine",
+  emptySeeAuctions:"Voir les enchères", emptySeeLeague:"Voir la ligue",
+  emptySeeManagers:"Voir les managers", emptySeeMatches:"Voir les matchs",
+  accountStateLocal:"Partie locale sur cet appareil", accountStateOnline:"Compte en ligne connecté",
+  dangerZone:"Zone dangereuse", notifDisabledWhy:"Indisponible ici : les rappels se règlent dans l'application mobile.",
+  modeLocalShort:"Local", modeOnlineShort:"En ligne",
   continentNames:{Europe:"Europe",Africa:"Afrique",Asia:"Asie","North America":"Amérique du Nord","South America":"Amérique du Sud",Oceania:"Océanie",Americas:"Amériques",EU:"Europe",AF:"Afrique",AS:"Asie",NA:"Amérique du Nord",SA:"Amérique du Sud",OC:"Océanie"}
 },
 en:{
@@ -415,6 +428,19 @@ en:{
   insight_sideout_fragile:"Fragile side-out: {pct}% on reception.",
   insight_break_strong:"Strong break: {pct}% on serve.",
   courtSides:"Your team on the right side of the court",
+  loanStatus_pending:"Pending", loanStatus_active:"Active", loanStatus_accepted:"Accepted",
+  loanStatus_refused:"Refused", loanStatus_recalled:"Recalled", loanStatus_expired:"Finished",
+  loanStatus_completed:"Finished", loanStatus_cancelled:"Cancelled",
+  loanReason_playing_time:"Playing time", loanReason_need_and_value:"Need and value",
+  loanReason_development:"Development", loanReason_squad_depth:"Squad depth",
+  loanReason_financial:"Financial balance",
+  loanDuration:"Duration", loanWageShareShort:"Wage share", loanAmount:"Amount",
+  promoZone:"Promotion", relegZone:"Relegation", thisWeek:"this week",
+  emptySeeAuctions:"See auctions", emptySeeLeague:"See the league",
+  emptySeeManagers:"See managers", emptySeeMatches:"See matches",
+  accountStateLocal:"Local game on this device", accountStateOnline:"Online account connected",
+  dangerZone:"Danger zone", notifDisabledWhy:"Unavailable here: reminders are set in the mobile app.",
+  modeLocalShort:"Local", modeOnlineShort:"Online",
   continentNames:{Europe:"Europe",Africa:"Africa",Asia:"Asia","North America":"North America","South America":"South America",Oceania:"Oceania",Americas:"Americas",EU:"Europe",AF:"Africa",AS:"Asia",NA:"North America",SA:"South America",OC:"Oceania"}
 }};
 let lang = localStorage.getItem('vp-lang') || 'fr';
@@ -723,12 +749,16 @@ function faceSVG(seed, size, colors){
   const fid = 'fc' + (++svgUid);
   return `<svg class="face" width="${w}" height="${w}" viewBox="0 0 100 100" role="img" aria-hidden="true">
     <defs><radialGradient id="${fid}" cx=".5" cy=".34" r=".85">
-      <stop offset="0" stop-color="${bg1}"/><stop offset="1" stop-color="${bg2}"/></radialGradient></defs>
+      <stop offset="0" stop-color="${bg1}"/><stop offset="1" stop-color="${bg2}"/></radialGradient>
+    <radialGradient id="${fid}s" cx=".42" cy=".36" r=".8">
+      <stop offset="0" stop-color="${skin}"/><stop offset="1" stop-color="${skin}" stop-opacity=".82"/></radialGradient></defs>
     <rect width="100" height="100" fill="url(#${fid})"/>
-    <path d="M14 100 Q20 82 50 81 Q80 82 86 100Z" fill="${bg2}"/>
-    <path d="M14 100 Q20 82 50 81 Q80 82 86 100" fill="none" stroke="${bg1}" stroke-width="3"/>
-    <rect x="43" y="72" width="14" height="14" rx="4" fill="${skin}"/>
-    <ellipse cx="50" cy="50" rx="26" ry="32" fill="${skin}"/>
+    <ellipse cx="50" cy="96" rx="34" ry="7" fill="rgba(0,0,0,.38)"/>
+    <path d="M12 100 Q18 80 50 79 Q82 80 88 100Z" fill="${bg1}"/>
+    <path d="M12 100 Q18 80 50 79 Q82 80 88 100" fill="none" stroke="${bg2}" stroke-width="3"/>
+    <path d="M38 82 Q50 90 62 82 L62 100 L38 100Z" fill="${bg2}" opacity=".8"/>
+    <rect x="43" y="70" width="14" height="15" rx="4" fill="${skin}"/>
+    <ellipse cx="50" cy="50" rx="26" ry="32" fill="url(#${fid}s)"/>
     <ellipse cx="24" cy="52" rx="4" ry="7" fill="${skin}"/><ellipse cx="76" cy="52" rx="4" ry="7" fill="${skin}"/>
     ${beardPath}
     <path d="M${50 - eyeGap - 6} ${browY} h11 M${50 + eyeGap - 5} ${browY} h11" stroke="${hair}" stroke-width="3" stroke-linecap="round"/>
@@ -737,6 +767,40 @@ function faceSVG(seed, size, colors){
     <path d="M42 72 Q50 76 58 72" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="2.5" stroke-linecap="round"/>
     ${hairPath}
   </svg>`;
+}
+
+/* Portrait encadré : fond club, code pays en coin, badge de fonction staff. */
+function portraitHTML(seed, size, colors, nat, roleBadge){
+  const w = size || 46;
+  return `<span class="portrait" style="width:${w}px;height:${w}px">${faceSVG(seed, w, colors)}
+    ${nat ? `<span class="portrait-nat">${esc(String(nat).slice(0, 3).toUpperCase())}</span>` : ''}
+    ${roleBadge ? `<span class="portrait-role">${esc(roleBadge)}</span>` : ''}</span>`;
+}
+const clubColors = () => state && state.club ? [state.club.color1, state.club.color2] : null;
+/* Désaturation vers le gris (couleurs adverses du direct, point 1 audit 2). */
+function desaturate(hex, keep){
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+  const mix = v => Math.round(gray + (v - gray) * (keep == null ? 0.7 : keep));
+  return '#' + [mix(r), mix(g), mix(b)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+/* État vide illustré (point 14 audit 2) : ligne or, phrase, action. */
+const EMPTY_ICONS = {
+  trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
+  eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  feather:'<path d="M20 4c-6 0-12 6-13 13l-2 3M20 4c1 7-4 13-11 13M7 17L17 7"/>',
+  hands:'<path d="M8 12l3.5 3.5a2 2 0 0 0 3 0L18 12M3 9l4-3 5 5M21 9l-4-3-5 5M7 15l-2 6M17 15l2 6"/>',
+  ball:'<circle cx="12" cy="12" r="9"/><path d="M3 12c4-3 14-3 18 0M7 4c3 5 3 11 0 16M17 4c-3 5-3 11 0 16"/>',
+};
+function emptyStateHTML(kind, text, actionLabel, actionAttr){
+  return `<div class="empty-state">
+    <svg class="empty-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EMPTY_ICONS[kind] || EMPTY_ICONS.ball}</svg>
+    <p>${esc(text)}</p>
+    ${actionLabel ? `<button class="btn sm" ${actionAttr || ''}>${esc(actionLabel)}</button>` : ''}
+  </div>`;
 }
 /* Emblème Net Ascent : filet en marches ascendantes (bandeau blanc, mailles
    or sur graphite), ballon doré au sommet de la dernière marche. */
@@ -1140,6 +1204,12 @@ function setShell(kind, inner, opts){
     + `<main id="view" class="${opts.noAnim ? '' : 'view-enter'}">${inner}</main>`;
   const bb = $('#navBack');
   if (bb) bb.onclick = () => handleBack();
+  $$('[data-empty-go]').forEach(b => b.onclick = () => {
+    const dest = {auctions: ['transfers','auctions'], league: ['tournaments','league'],
+      matches: ['tournaments','matches'], managers: null}[b.dataset.emptyGo];
+    if (dest) go(dest[0], dest[1]);
+    else { const el = $('#managerRankingCard'); if (el) el.scrollIntoView({behavior: 'smooth'}); }
+  });
   syncHistory();
 }
 function bindLang(){
@@ -1479,10 +1549,10 @@ async function renderCreateClub(){
     </div>
     <label class="f"><span>${t('jerseyStyle')}</span></label>
     <div class="jerseys" id="ccJerseys">
-      ${[0,1,2,3,4,5].map(j => `<button type="button" data-j="${j}" class="${clubDraft.jersey === j ? 'on' : ''}">${jerseySVG(clubDraft.color1, clubDraft.color2, j, 56)}${t('j' + j)}</button>`).join('')}
+      ${[0,1,2,3,4,5].map(j => `<button type="button" data-j="${j}" class="${clubDraft.jersey === j ? 'on' : ''}">${jerseySVG(clubDraft.color1, clubDraft.color2, j, 40)}${t('j' + j)}</button>`).join('')}
     </div>
-    <div class="row" style="justify-content:center;margin:var(--s21) 0">
-      <span id="ccPreview">${jerseySVG(clubDraft.color1, clubDraft.color2, clubDraft.jersey, 110)}</span>
+    <div class="row" style="justify-content:center;margin:var(--s8) 0">
+      <span id="ccPreview">${jerseySVG(clubDraft.color1, clubDraft.color2, clubDraft.jersey, 64)}</span>
     </div>
     <div class="row">
       <button class="btn" id="ccBack" style="flex:1">${t('back')}</button>
@@ -1490,7 +1560,7 @@ async function renderCreateClub(){
     </div>`;
   } else {
     body = `<div class="vs">
-      <div>${jerseySVG(clubDraft.color1, clubDraft.color2, clubDraft.jersey, 88)}
+      <div>${jerseySVG(clubDraft.color1, clubDraft.color2, clubDraft.jersey, 64)}
         <div class="tn">${esc(clubDraft.name)}</div>
         <div class="muted small">${esc(countryName(clubDraft.country))} · ${t('j' + clubDraft.jersey)}</div></div>
     </div>
@@ -1500,24 +1570,24 @@ async function renderCreateClub(){
       <button class="btn primary" id="ccCreate" style="flex:2">${t('createBtn')}</button>
     </div>`;
   }
-  setShell('home', `${brandHeadHTML()}
-  <div class="create-hero">${netAscentSVG(88)}<div class="create-brand">Net <em>Ascent</em></div>
-    <div class="muted small">${t('createClubSub')}</div></div>
-  <div class="card create-card">
-    <h2>${t('createClub')}</h2>
-    <p class="muted small" style="margin-bottom:var(--s13)">${t('createClubSub')}</p>
-    ${stepsHead}
-    <div style="margin-top:var(--s21)">${body}</div>
+  setShell('home', `
+  <div class="create-wrap">
+    <div class="create-hero">${netAscentSVG(64)}<div class="create-brand">Net <em>Ascent</em></div>
+      <button class="iconbtn" id="langBtn" aria-label="${esc(t('language'))}">${lang === 'fr' ? 'EN' : 'FR'}</button></div>
+    <div class="card create-card">
+      <div class="create-head"><h2>${t('createClub')}</h2>${stepsHead}</div>
+      <div class="create-body">${body}</div>
+    </div>
   </div>`);
   bindLang();
   const redrawJerseys = () => {
     $$('#ccJerseys button').forEach(b => {
       const j = Number(b.dataset.j);
       b.className = clubDraft.jersey === j ? 'on' : '';
-      b.innerHTML = jerseySVG(clubDraft.color1, clubDraft.color2, j, 56) + t('j' + j);
+      b.innerHTML = jerseySVG(clubDraft.color1, clubDraft.color2, j, 40) + t('j' + j);
     });
     const pv = $('#ccPreview');
-    if (pv) pv.innerHTML = jerseySVG(clubDraft.color1, clubDraft.color2, clubDraft.jersey, 110);
+    if (pv) pv.innerHTML = jerseySVG(clubDraft.color1, clubDraft.color2, clubDraft.jersey, 64);
   };
   const cont = $('#ccContinent');
   if (cont) cont.onchange = e => {
@@ -1635,9 +1705,20 @@ function subInfo(id){
     case 'league': { const p = clubPosition(); return 'D' + state.club.division + (p ? ' · ' + p + (lang === 'fr' ? 'e' : '') : ''); }
     case 'watch': return String(n(state.watchlist));
     case 'loans': return String(n(state.loanOffers));
-    case 'social': return String(subBadges().social || '');
+    case 'social': { const n = subBadges().social; return n ? String(n) : t('friends'); }
     case 'auctions': return fmtMoney(state.budget);
-    default: return '';
+    case 'staff': return t('level') + ' ' + Math.max(1, ...['assistant','scout','preparer','analyst']
+      .map(r => ((state.staff || {})[r] || {}).level || 1)) + ' max';
+    case 'identity': return esc(state.club.name);
+    case 'journal': return String(n(state.journal));
+    case 'settings': return appMode === 'online' ? t('modeOnlineShort') : t('modeLocalShort');
+    case 'tactics': return ((state.tactics || {}).system || '5-1');
+    case 'training': return state.trainDoneToday ? '✓' : '—';
+    case 'matches': return t('matchday') + ' ' + state.matchday + '/18';
+    case 'cups': return (state.cup && state.cup.alive) ? esc(state.cup.roundName || '') : '—';
+    case 'stats': return String(n((state.stats || {}).players));
+    case 'palmares': return String(n(state.trophies)) + ' 🏆'.replace(' 🏆','');
+    default: return '—';
   }
 }
 function viewPole(pole){
@@ -1661,15 +1742,17 @@ function viewPole(pole){
   viewEl().innerHTML = `
   <div class="polewrap" id="poleMenu" data-pole="${pole}">
     <div class="polehead">
-      <svg class="poleicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>
+      ${pole === 'club'
+        ? crestOf(state.identity ? {identity: state.identity, name: club.name} : club, 44)
+        : `<svg class="poleicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`}
       <div class="poletitle"><h1>${t(titleKey)}</h1><p>${t(descKey)}</p></div>
       <div class="poleinfos">${infos[pole] || ''}${liveBtnHTML('poleLiveBtn')}</div>
     </div>
-    <nav class="polegrid" aria-label="${esc(t(titleKey))}">
+    <nav class="polegrid polegrid-${SUBS[pole].length}" aria-label="${esc(t(titleKey))}">
       ${SUBS[pole].map(([id, key]) => `<button class="polebtn" data-sub="${id}">
-        <span class="pb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SUB_ICONS[id] || ''}</svg></span>
+        <span class="pb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SUB_ICONS[id] || ''}</svg></span>
         <span class="pb-main"><span class="pb-title">${t(key)}</span>
-        ${subInfo(id) ? `<span class="pb-info">${esc(subInfo(id))}</span>` : ''}</span>
+        <span class="pb-info">${esc(subInfo(id))}</span></span>
         ${badges[id] ? `<span class="navbadge pb-badge">${badges[id]}</span>` : ''}
         <span class="pb-arrow" aria-hidden="true">›</span>
       </button>`).join('')}
@@ -1715,14 +1798,19 @@ function renderGame(){
   refreshNotifications();
 }
 function standingsTable(rows, highlightMe){
-  if (!rows || !rows.length) return `<div class="empty">${t('noNews')}</div>`;
-  return `<div class="tablewrap"><table>
-    <tr><th>${t('pos')}</th><th>${t('team')}</th><th>${t('pts')}</th><th class="col-opt">${t('w')}</th><th class="col-opt">${t('l')}</th><th>${t('sets')}</th></tr>
+  if (!rows || !rows.length) return emptyStateHTML('ball', t('noNews'));
+  return `<div class="tablewrap"><table class="league-table">
+    <colgroup><col class="c-pos"><col class="c-crest"><col class="c-team"><col class="c-num"><col class="c-num col-opt"><col class="c-num col-opt"><col class="c-num"></colgroup>
+    <tr><th class="th-pos">${t('pos')}</th><th class="th-crest" aria-hidden="true"></th><th class="th-team">${t('team')}</th><th>${t('pts')}</th><th class="col-opt">${t('w')}</th><th class="col-opt">${t('l')}</th><th>${t('sets')}</th></tr>
     ${rows.map((r, i) => {
       const pos = r.pos || i + 1;
-      const cls = [highlightMe && r.me ? 'me' : '', pos >= 9 ? 'releg' : '', pos <= 2 ? 'promo' : ''].join(' ');
-      return `<tr class="${cls}"><td>${pos}</td>
-        <td><span class="teamcell">${crestOf(r, 26)}<span>${esc(r.name)}${r.me ? ' <span class="gold">' + t('you') + '</span>' : ''}</span></span></td>
+      const zone = pos <= 2 ? 'promo' : pos >= 9 ? 'releg' : '';
+      const cls = [highlightMe && r.me ? 'me' : '', zone, i % 2 ? 'zebra' : ''].join(' ');
+      const zoneTag = pos === 1 ? `<span class="zone-tag promo-tag">▲ ${t('promoZone')}</span>`
+        : pos === 9 ? `<span class="zone-tag releg-tag">▼ ${t('relegZone')}</span>` : '';
+      return `<tr class="${cls}"><td class="td-pos">${pos}${zoneTag}</td>
+        <td class="td-crest">${crestOf(r, 26)}</td>
+        <td class="td-team"><span class="teamcell"><span>${esc(r.name)}${r.me ? ' <span class="gold">' + t('you') + '</span>' : ''}</span></span></td>
         <td><strong>${r.pts}</strong></td><td class="col-opt">${r.w}</td><td class="col-opt">${r.l}</td><td>${r.setsW}–${r.setsL}</td></tr>`;
     }).join('')}
   </table></div>`;
@@ -1783,6 +1871,7 @@ function maybeShowAbsence(){
   const ov = document.createElement('div');
   ov.className = 'overlay'; ov.id = 'absenceOverlay';
   ov.innerHTML = `<div class="sheet">
+    <span class="sheet-grab" aria-hidden="true"></span>
     <h2 class="cond" style="color:var(--gold2)">${t('absenceTitle')}</h2>
     <p class="muted small" style="margin:var(--s8) 0 var(--s13)">${t('absenceSince')} ${fmtDateTime(sum.since)}</p>
     <ul class="news">${events.slice(-30).reverse().map(e =>
@@ -1939,18 +2028,25 @@ function moraleBadge(p){
   const m = p.morale == null ? null : Math.round(p.morale);
   if (m == null) return '';
   const cls = m >= 70 ? 'green' : m >= 45 ? 'gold' : 'red';
-  return `<span class="${cls}" title="${t('morale')}">${t('morale')} ${m}</span>`;
+  const arrow = m >= 70 ? '▲' : m >= 45 ? '●' : '▼';
+  return `<span class="${cls}" title="${t('morale')}">${arrow} ${t('morale')} ${m}</span>`;
+}
+function miniGauge(label, value, cls){
+  if (value == null) return '';
+  const v = Math.max(0, Math.min(100, Math.round(value)));
+  return `<span class="mini-gauge" title="${esc(label)} ${v}"><span class="mg-lab">${esc(label)}</span>
+    <span class="mg-bar ${cls || ''}"><span style="width:${v}%"></span></span><strong>${v}</strong></span>`;
 }
 function playerRow(p){
   const contract = p.contractSeasons != null
     ? ` · <span class="${p.contractSeasons <= 1 ? 'red' : ''}">${t('contract')} ${p.contractSeasons} ${t('seasonWord').toLowerCase()}</span>` : '';
   return `<button class="player" data-pid="${esc(p.id)}">
-    ${faceSVG(p.faceSeed, 46, state.club ? [state.club.color1, state.club.color2] : null)}
+    <span class="player-face">${portraitHTML(p.faceSeed, 44, clubColors(), p.nat)}
+      <span class="rating-medal">${p.rating}</span></span>
     <span class="player-main"><span class="nm">${esc(p.name)}</span> <span class="pos ${esc(p.pos)}">${esc(p.pos)}</span>
-    <span class="meta" style="display:block">${esc(countryName(p.nat) || p.nat)} · ${p.age} ${t('age')} · ${p.height ? p.height + ' cm' : ''}${contract}</span>
-    <span class="meta" style="display:block">${moraleBadge(p)}${p.form != null ? ' · ' + t('form') + ' ' + Math.round(p.form) : ''} · ${t('potentialEst')} ${esc(potentialLabel(p))}</span>
-    <span style="display:block">${traitsHTML(p)}</span></span>
-    <span class="rating">${p.rating}</span></button>`;
+    <span class="meta" style="display:block">${esc(countryName(p.nat) || p.nat)} · ${p.age} ${t('age')} · ${p.height ? p.height + ' cm' : ''}${contract} · ${t('potentialEst')} ${esc(potentialLabel(p))}</span>
+    <span class="player-gauges">${miniGauge(t('form'), p.form)}${miniGauge(t('morale'), p.morale, 'blue')}</span>
+    <span style="display:block">${traitsHTML(p)}</span></span></button>`;
 }
 function viewSquad(){
   const order = {S:0, OH:1, MB:2, OPP:3, L:4};
@@ -2005,6 +2101,7 @@ function openPlayer(p, compareId, opts){
   const ov = document.createElement('div');
   ov.className = 'overlay';
   ov.innerHTML = `<div class="sheet">
+    <span class="sheet-grab" aria-hidden="true"></span>
     <div class="row player-head">
       ${faceSVG(p.faceSeed, 72)}
       <div class="player-head-main"><div style="font-size:22px;font-weight:800">${esc(p.name)} <span class="pos ${esc(p.pos)}">${esc(p.pos)}</span></div>
@@ -2103,13 +2200,14 @@ function foreignersCount(){
   return ids.map(playerById).filter(isForeign).length;
 }
 // positions terrain (vue de dessus, filet en haut de notre moitié) : P4 P3 P2 / P5 P6 P1
-const SLOT_XY = [[68,74],[38,74],[38,50],[38,26],[68,26],[68,50]];
+const SLOT_XY = [[76,74],[46,74],[46,50],[46,26],[76,26],[76,50]];
 const SLOT_LABEL = ['P1','P2','P3','P4','P5','P6'];
 function chipHTML(p, sel){
-  return `<div class="chip ${sel ? 'sel' : ''} ${isForeign(p) ? 'foreign' : ''}" draggable="true" data-pid="${esc(p.id)}">
-    ${faceSVG(p.faceSeed, 28, state.club ? [state.club.color1, state.club.color2] : null)}
+  return `<div class="chip ${sel ? 'sel' : ''}" draggable="true" data-pid="${esc(p.id)}">
+    ${isForeign(p) ? `<span class="nat-badge" title="${esc(countryName(p.nat) || p.nat)}">${esc(String(p.nat).slice(0, 3).toUpperCase())}</span>` : ''}
+    ${faceSVG(p.faceSeed, 28, clubColors())}
     <div class="pn">${esc(p.name.split(' ').slice(-1)[0])}</div>
-    <div class="pp">${esc(p.pos)} · ${p.rating}${isForeign(p) ? ' · ' + esc(p.nat) : ''}</div></div>`;
+    <div class="pp">${esc(p.pos)} · ${p.rating}</div></div>`;
 }
 function settingsHTML(prefix, s){
   const dist = s.distribution || {};
@@ -2151,6 +2249,10 @@ function viewTactics(){
   <div class="card">
     <h2>${t('tacticsTitle')}</h2>
     <p class="muted small" style="margin-bottom:var(--s13)">${t('tacticsHelp')}</p>
+    <div class="court-legend-row">
+      <span class="legend-pill"><span class="nat-badge static">GB</span>${lang === 'fr' ? 'Étranger' : 'Foreign'} (max 3)</span>
+      <span class="legend-pill"><span class="legend-swatch sel"></span>${lang === 'fr' ? 'Sélectionné' : 'Selected'}</span>
+    </div>
     <div class="tacticsgrid">
       <div class="court court-land" id="court">
         ${tac.lineup.map((id, i) => {
@@ -2159,8 +2261,6 @@ function viewTactics(){
             ${p ? chipHTML(p, String(tacSel) === String(p.id)) : `<div class="empty-slot">${SLOT_LABEL[i]}</div>`}
           </div>`;
         }).join('')}
-        <div class="court-legend"><span class="legend-swatch foreign"></span>${lang === 'fr' ? 'Étranger' : 'Foreign'} (max 3)
-          <span class="legend-swatch sel"></span>${lang === 'fr' ? 'Sélectionné' : 'Selected'}</div>
       </div>
       <div class="tacticsside">
         <label class="f"><span>${t('system')}</span>
@@ -2178,8 +2278,8 @@ function viewTactics(){
         </div>
         <h3 class="cond" style="margin-top:var(--s13)">${t('bench')}</h3>
         <div class="bench" id="bench">
-          ${bench.map(p => `<button class="benchchip ${String(tacSel) === String(p.id) ? 'sel' : ''} ${isForeign(p) ? 'foreign' : ''}" draggable="true" data-pid="${esc(p.id)}">
-            ${faceSVG(p.faceSeed, 26)}<span>${esc(p.name)} <span class="muted">${esc(p.pos)} · ${p.rating}</span></span></button>`).join('') || '<span class="muted small">—</span>'}
+          ${bench.map(p => `<button class="benchchip ${String(tacSel) === String(p.id) ? 'sel' : ''}" draggable="true" data-pid="${esc(p.id)}">
+            ${faceSVG(p.faceSeed, 26, clubColors())}<span>${esc(p.name)} <span class="muted">${esc(p.pos)} · ${p.rating}</span>${isForeign(p) ? ` <span class="nat-badge static">${esc(String(p.nat).slice(0, 3).toUpperCase())}</span>` : ''}</span></button>`).join('') || '<span class="muted small">—</span>'}
         </div>
       </div>
     </div>
@@ -2405,7 +2505,7 @@ function viewComps(){
     ${myCoef ? `<p class="small">${esc(countryName(myCoef.code))} : <strong class="gold">${t('rank')} ${myCoef.rank}</strong>
       · ${t('coefficient')} ${myCoef.coefficient}
       · ${t('placesElite')} ${myCoef.placesElite} · ${t('placesCup2')} ${myCoef.placesCup2}</p>` : ''}
-    <div class="scroll-y" style="max-height:420px"><table>
+    <div class="scroll-y" style="max-height:420px"><table class="sticky-table">
       <tr><th>${t('rank')}</th><th>${t('country')}</th><th>${t('coefficient')}</th><th>${t('placesElite')}</th><th class="col-opt">${t('placesCup2')}</th></tr>
       ${(coef.table || []).map(r => `<tr class="${r.code === state.club.country ? 'me' : ''}">
         <td>${r.rank}</td><td style="text-align:left">${esc(lang === 'fr' ? r.fr : r.en)}</td>
@@ -2429,12 +2529,29 @@ function viewHome(){
   const club = state.club;
   const ev = nextEvent();
   const pos = clubPosition();
+  const calNext = (state.calendar || []).find(c => c.md === state.matchday)
+    || (state.calendar || []).find(c => !c.score);
+  const oppOf = ev2 => {
+    if (!ev2) return null;
+    if (ev2.type === 'league' && calNext){
+      const oppName = calNext.home === club.name ? calNext.away : calNext.home;
+      return (state.standings || []).find(r => r.name === oppName) || {name: oppName};
+    }
+    if (ev2.type === 'cup' && state.cup && state.cup.opponent) return state.cup.opponent;
+    if ((ev2.type === 'continental1' || ev2.type === 'continental2')
+        && state.continental && state.continental.opponent) return state.continental.opponent;
+    if (ev2.type === 'playoff' && state.playoff && state.playoff.opponent) return state.playoff.opponent;
+    return null;
+  };
+  const nextOpp = oppOf(ev);
   const watchAlerts = (state.watchlist || []).filter(w => (w.alerts || []).length).length;
   const loanOffers = (state.loanOffers || []).length;
   const tile = (pole, badge) => {
     const [, titleKey, descKey, icon] = poleMeta(pole);
     return `<button class="hometile" data-go="${pole}">
-       <span class="ht-icowrap"><svg class="ht-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg></span>
+       <span class="ht-icowrap">${pole === 'club'
+         ? crestOf(state.identity ? {identity: state.identity, name: club.name} : club, 34)
+         : `<svg class="ht-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`}</span>
        <span class="ht-title">${t(titleKey)}</span>
        <span class="ht-desc">${t(descKey)}</span>
        ${badge ? `<span class="navbadge ht-badge">${badge} ${t('alertsWord')}</span>` : ''}
@@ -2461,13 +2578,18 @@ function viewHome(){
       ${tile('transfers', watchAlerts + loanOffers || '')}
     </div>
     <div class="card homenext" id="homeNext">
-      ${ev ? `<div style="flex:1;min-width:0"><strong>${t('topNext')} · ${esc(eventLabel(ev))}</strong>
-        <div class="muted small">${fmtDateTime(ev.date)} · ${EVENT_UTC_HOUR[ev.type] || ''}</div></div>
-      ${ev.due ? `<button class="btn primary" data-play-type="${esc(ev.type)}">${t('playNow2')}</button>`
-               : `<div class="eventcd" data-countdown="${esc(ev.date)}">--:--:--</div>`}`
+      ${ev ? `<div class="duel">
+        <span class="duel-side">${crestOf(state.identity ? {identity: state.identity, name: club.name} : club, 34)}<span class="duel-name">${esc(club.name)}</span></span>
+        <span class="duel-vs">VS</span>
+        <span class="duel-side">${nextOpp ? crestOf(nextOpp, 34) : ''}<span class="duel-name">${esc(nextOpp ? nextOpp.name : '—')}</span></span>
+        <span class="duel-meta"><strong>${t('topNext')} · ${esc(eventLabel(ev))}</strong>
+          <span class="muted small">${fmtDateTime(ev.date)} · ${EVENT_UTC_HOUR[ev.type] || ''}</span>
+          ${ev.due ? '' : `<span class="cd-pill" data-countdown="${esc(ev.date)}">--:--:--</span>`}</span>
+      </div>
+      ${ev.due ? `<button class="btn primary" data-play-type="${esc(ev.type)}">${t('playNow2')}</button>` : ''}`
       : `<div style="flex:1;min-width:0"><strong>${esc(club.name)}</strong></div>`}
       ${liveBtnHTML('homeLiveBtn')}
-      <button class="btn" id="homeFriendly">${t('playFriendly')}</button>
+      <button class="btn sm btn-ghost" id="homeFriendly">${t('playFriendly')}</button>
     </div>
   </div>`;
   $$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
@@ -2497,13 +2619,20 @@ function budgetCurveSVG(history){
   if (pts.length < 2) return '';
   const vals = pts.map(h => h.balance);
   const min = Math.min(...vals, 0), max = Math.max(...vals, 1);
-  const X = i => 8 + i * 504 / (pts.length - 1);
-  const Y = v => 86 - (v - min) / (max - min || 1) * 68;
+  const X = i => 64 + i * 392 / (pts.length - 1);
+  const Y = v => 70 - (v - min) / (max - min || 1) * 52;
   const line = pts.map((h, i) => `${X(i).toFixed(1)},${Y(h.balance).toFixed(1)}`).join(' ');
-  return `<svg class="budgetcurve" viewBox="0 0 520 96" role="img" aria-label="${esc(t('financeHistory'))}">
-    <polygon points="8,92 ${line} 512,92" fill="rgba(201,162,39,.16)"/>
+  const grid = [min, (min + max) / 2, max].map(v =>
+    `<line x1="64" y1="${Y(v)}" x2="456" y2="${Y(v)}" class="bc-grid"/>
+     <text x="60" y="${Y(v) + 4}" class="bc-lab" text-anchor="end">${esc(fmtMoney(v))}</text>`).join('');
+  return `<svg class="budgetcurve" viewBox="0 0 520 84" role="img" aria-label="${esc(t('financeHistory'))}">
+    ${grid}
+    <polygon points="64,76 ${line} 456,76" fill="rgba(201,162,39,.12)"/>
     <polyline points="${line}" fill="none" stroke="#e6c65a" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="${X(0)}" cy="${Y(vals[0])}" r="4" fill="#98a3bd"/>
+    <text x="${X(0)}" y="${Math.max(12, Y(vals[0]) - 8)}" class="bc-lab" text-anchor="middle">${esc(fmtMoney(vals[0]))}</text>
     <circle cx="${X(pts.length - 1)}" cy="${Y(vals[vals.length - 1])}" r="4.5" fill="#e6c65a"/>
+    <text x="${X(pts.length - 1) + 6}" y="${Y(vals[vals.length - 1]) + 4}" class="bc-lab bc-end">${esc(fmtMoney(vals[vals.length - 1]))}</text>
   </svg>`;
 }
 function viewClubFinances(){
@@ -2514,7 +2643,7 @@ function viewClubFinances(){
   <div class="card"><h2>${esc(state.club.name)}</h2>
     <div class="kpi">
       ${kpiBox(fmtMoney(state.budget) + (fin.history && fin.history.length
-        ? `<span class="kpi-var ${fin.history[fin.history.length - 1].amount >= 0 ? 'green' : 'red'}">${fin.history[fin.history.length - 1].amount >= 0 ? '+' : ''}${fmtMoney(fin.history[fin.history.length - 1].amount)}</span>` : ''), t('budget'))}
+        ? `<span class="kpi-var ${fin.history[fin.history.length - 1].amount >= 0 ? 'green' : 'red'}">${fin.history[fin.history.length - 1].amount >= 0 ? '▲ +' : '▼ '}${fmtMoney(fin.history[fin.history.length - 1].amount)} · ${t('thisWeek')}</span>` : ''), t('budget'))}
       ${kpiBox(fmtNum(state.credits), t('credits'))}
       ${kpiBox(fmtMoney(wages), t('wages'))}
       ${kpiBox('D' + state.club.division, t('division') + ' · ' + t('group') + ' ' + state.club.group)}
@@ -2541,7 +2670,7 @@ function viewClubFinances(){
     ${fin.history && fin.history.length ? `<div class="scroll-y" style="max-height:320px"><table>
       ${[...fin.history].reverse().map(h => `<tr>
         <td style="text-align:left">${esc(h.label)}<span class="muted small" style="display:block">${fmtDateTime(h.at)}</span></td>
-        <td class="${h.amount >= 0 ? 'green' : 'red'}"><strong>${h.amount >= 0 ? '+' : ''}${fmtMoney(h.amount)}</strong></td>
+        <td class="${h.amount >= 0 ? 'green' : 'red'}"><strong>${h.amount >= 0 ? '▲ +' : '▼ '}${fmtMoney(h.amount)}</strong></td>
         <td class="muted">${fmtMoney(h.balance)}</td></tr>`).join('')}
     </table></div>` : `<div class="empty">—</div>`}
   </div>
@@ -2641,7 +2770,7 @@ function viewStaff(){
     <div class="staffgrid">
     ${roles.map(role => { const m = staff[role] || {};
       return `<div class="staffbox">
-        ${faceSVG(m.faceSeed, 52)}
+        ${portraitHTML(m.faceSeed, 52, clubColors(), m.nat, t('role_' + role).split(' ')[0])}
         <div style="flex:1;min-width:0">
           <strong>${esc(m.name || '—')}</strong> <span class="badge gold">${t('level')} ${m.level || '—'}</span>
           <div class="muted small">${t('role_' + role)} · ${esc(countryName(m.nat) || m.nat || '')} · ${m.age || ''} ${t('age')} · ${fmtMoney(m.wage)}</div>
@@ -2657,7 +2786,7 @@ function viewStaff(){
   <div class="card" id="staffMarketCard"><h2>${t('staffMarket')}</h2>
     <div class="staffgrid">
     ${market.map(c => `<div class="staffbox">
-        ${faceSVG(c.faceSeed, 52)}
+        ${portraitHTML(c.faceSeed, 52, clubColors(), c.nat, t('role_' + c.role).split(' ')[0])}
         <div style="flex:1;min-width:0">
           <strong>${esc(c.name)}</strong> <span class="badge gold">${t('level')} ${c.level}</span>
           <div class="muted small">${t('role_' + c.role)} · ${esc(countryName(c.nat) || c.nat || '')} · ${c.age} ${t('age')} · ${fmtMoney(c.wage)}</div>
@@ -2817,10 +2946,10 @@ function viewSocial(){
     <h3>${t('friends')} (${friends.length})</h3>
     ${friends.length ? friends.map(f => `<div class="eventrow"><div style="flex:1;min-width:0">${profileLine(f)}</div>
       <button class="btn sm" data-friend-remove="${esc(f.id)}">${t('removeFriend')}</button></div>`).join('')
-      : `<div class="empty">${t('noFriends')}</div>`}
+      : emptyStateHTML('hands', t('noFriends'), t('emptySeeManagers'), 'data-empty-go="managers"')}
   </div>
   <div class="card" id="managerRankingCard"><h2>${t('managerRanking')} · ${esc(countryName(social.country) || social.country || '')}</h2>
-    <div class="scroll-y" style="max-height:420px"><table>
+    <div class="scroll-y" style="max-height:420px"><table class="sticky-table">
       <tr><th>${t('rank')}</th><th>${t('player')}</th><th>${t('club')}</th><th class="col-opt">${t('division')}</th><th>${t('score')}</th><th></th></tr>
       ${ranking.map(r => `<tr class="${r.me ? 'me' : ''}"><td>${r.rank || ''}</td>
         <td style="text-align:left">${esc(r.username || '')}${r.me ? ' <span class="gold">' + t('you') + '</span>' : ''}</td>
@@ -2858,25 +2987,39 @@ function viewClubJournal(){
         <span class="muted small">${r.played} ${t('played')} · ${r.won} ${t('won')} · ${r.lost} ${t('lost')} · ${t('sets')} ${r.setsW}–${r.setsL}</span>
         ${r.lastResults && r.lastResults.length ? `<div class="muted small">${t('lastMeetings')} :
           ${r.lastResults.map(x => `${esc(x.score)} (${esc(x.comp)}, ${t('seasonWord')} ${x.season})`).join(' · ')}</div>` : ''}
-      </div>`).join('') : `<div class="empty">${t('noRivalry')}</div>`}
+      </div>`).join('') : emptyStateHTML('ball', t('noRivalry'), t('emptySeeMatches'), 'data-empty-go="matches"')}
   </div>
   <div class="card" id="journalCard"><h2>${t('journalTitle')}</h2>
     <p class="muted small" style="margin-bottom:var(--s8)">${t('lockerRoom')}</p>
     ${journal.length ? `<ul class="news">${journal.map(e =>
       `<li><span class="badge">${esc(e.type || '')}</span> ${esc(e.text)}
        <span class="muted small" style="display:block">${fmtDateTime(e.at)}</span></li>`).join('')}</ul>`
-    : `<div class="empty">—</div>`}
+    : emptyStateHTML('feather', t('noNews'), t('emptySeeMatches'), 'data-empty-go="matches"')}
   </div>
   <div class="card"><h2>${t('news')}</h2>
     ${(state.news && state.news.length) ? `<ul class="news">${state.news.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : `<div class="empty">${t('noNews')}</div>`}
   </div>`;
 }
 function viewClubSettings(){
+  const online = !!accountUser;
   viewEl().innerHTML = `
+  <div class="card account-state-card" id="accountCard">
+    <h2>${t('accountTitle')}</h2>
+    <p class="account-state"><span class="state-dot ${online ? 'on' : 'local'}" aria-hidden="true"></span>
+      <strong>${online ? esc(accountUser.username) : t('modeLocalShort')}</strong>
+      <span class="muted small">${online ? t('accountStateOnline') : t('accountStateLocal')}</span></p>
+    ${online
+      ? `<button class="btn block" id="accountLogoutBtn">${t('accountLogout')}</button>`
+      : `<p class="muted small" style="margin-bottom:var(--s8)">${t('loginFirst')}</p>
+         ${accountFormHTML('set')}`}
+  </div>
   <div class="card" id="settingsCard"><h2>${t('settingsTitle')}</h2>
     <div class="row" style="justify-content:space-between;margin-bottom:var(--s13)">
       <span class="small">${t('language')}</span>
-      <button class="iconbtn" id="langBtn" aria-label="${esc(t('language'))}">${lang === 'fr' ? 'EN' : 'FR'}</button>
+      <span class="lang-switch" role="group" aria-label="${esc(t('language'))}">
+        <button class="lang-pill ${lang === 'fr' ? 'on' : ''}" data-lang="fr">FR</button>
+        <button class="lang-pill ${lang === 'en' ? 'on' : ''}" data-lang="en">EN</button>
+      </span>
     </div>
     <button class="btn block" id="replayTutorial">${t('helpTutorial')}</button>
     <h3>${t('notifTitle')}</h3>
@@ -2884,28 +3027,35 @@ function viewClubSettings(){
     <p class="small" id="notifStatus" style="margin:var(--s8) 0">${notifPlugin()
       ? (notifState.permission === 'granted' ? t('notifOn') + ' (' + notifState.scheduled + ')' : t('notifOff'))
       : t('notifUnsupported')}</p>
-    <button class="btn block" id="notifEnable" ${notifPlugin() ? '' : 'disabled'}>${t('notifEnable')}</button>
+    ${notifPlugin()
+      ? `<button class="btn block" id="notifEnable">${t('notifEnable')}</button>`
+      : `<p class="disabled-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>${t('notifDisabledWhy')}</p>
+         <button class="btn block" id="notifEnable" disabled>${t('notifEnable')}</button>`}
     <h3>${t('serverTitle')}</h3>
     <p style="margin-bottom:var(--s8)">${modeBadgeHTML()} <span class="muted small">${appMode === 'online' ? t('sourceOnline') : appMode === 'offline' ? t('sourceOffline') : t('sourceLocal')}</span></p>
     <p class="muted small" style="margin-bottom:var(--s8)">${t('serverD')}</p>
     <label class="f"><span>${t('serverUrl')}</span>
       <input type="text" id="serverUrlInput" placeholder="https://…" value="${esc(serverUrl())}"></label>
     <button class="btn block" id="serverSave">${t('serverSave')}</button>
-    <h3>${t('accountTitle')}</h3>
-    ${accountUser
-      ? `<p class="small" style="margin-bottom:var(--s8)">${tpl(t('accountConnected'), {username: esc(accountUser.username)})}</p>
-         <button class="btn block" id="accountLogoutBtn">${t('accountLogout')}</button>
-         <p class="muted small" style="margin:var(--s13) 0 var(--s8)">${t('accountDeleteD')}</p>
+    <button class="btn block" id="privacyBtn" style="margin-top:var(--s13)">${t('privacyBtn')}</button>
+    <div id="privacySlot"></div>
+  </div>
+  <div class="card danger-zone" id="dangerCard">
+    <h2>${t('dangerZone')}</h2>
+    ${online
+      ? `<p class="muted small" style="margin-bottom:var(--s8)">${t('accountDeleteD')}</p>
          <label class="f"><span>${t('password')}</span>
            <input type="password" id="deletePassword" maxlength="128" autocomplete="current-password"></label>
          <button class="btn block danger" id="accountDeleteBtn">${t('accountDelete')}</button>`
-      : `<p class="muted small" style="margin-bottom:var(--s8)">${t('loginFirst')}</p>
-         ${accountFormHTML('set')}
-         <button class="btn block danger" id="resetLocalBtn" style="margin-top:var(--s13)">${t('logout')}</button>`}
-    <button class="btn block" id="privacyBtn" style="margin-top:var(--s13)">${t('privacyBtn')}</button>
-    <div id="privacySlot"></div>
+      : `<button class="btn block danger" id="resetLocalBtn">${t('logout')}</button>`}
   </div>`;
-  bindLang();
+  $$('[data-lang]').forEach(b => b.onclick = () => {
+    if (lang === b.dataset.lang) return;
+    lang = b.dataset.lang;
+    localStorage.setItem('vp-lang', lang);
+    document.documentElement.lang = lang;
+    render();
+  });
   $('#replayTutorial').onclick = () => startTutorial(0);
   $('#notifEnable').onclick = async () => {
     const r = await scheduleNotifications({request: true});
@@ -2997,7 +3147,7 @@ function viewAcademy(){
       ? `<button class="btn block" id="academyUpgrade" style="margin:var(--s13) 0">${t('upgradeAcademy')} · ${fmtMoney(academy.upgradeCost)}</button>` : ''}
     <h3>${t('youths')} (${(academy.youths || []).length})</h3>
     ${(academy.youths || []).length ? academy.youths.map(y => `<div class="player" style="cursor:default">
-        ${faceSVG(y.faceSeed, 46)}
+        <span class="player-face">${portraitHTML(y.faceSeed, 44, clubColors(), y.nat)}<span class="rating-medal">${y.rating}</span></span>
         <span><span class="nm">${esc(y.name)}</span> <span class="pos ${esc(y.pos)}">${esc(y.pos)}</span>
         <span class="meta" style="display:block">${esc(countryName(y.nat) || y.nat)} · ${y.age} ${t('age')} · ${t('rating')} ${y.rating} · ${t('potentialEst')} ${esc(potentialLabel(y))}</span>
         <span class="meta" style="display:block">${moraleBadge(y)} ${traitsHTML(y)}</span></span>
@@ -3022,7 +3172,7 @@ const pctCell = v => v == null ? '—'
 function statsHTML(){
   const stats = state.stats || {};
   return `<div class="card" id="statsPlayersCard"><h2>${t('statsPlayers')}</h2>
-    ${(stats.players && stats.players.length) ? `<div class="tablewrap"><table>
+    ${(stats.players && stats.players.length) ? `<div class="tablewrap"><table class="sticky-table">
       <tr><th>${t('rank')}</th><th>${t('player')}</th><th class="col-opt">${t('club')}</th><th>${t('st_pts')}</th><th class="col-opt">${t('st_aces')}</th><th class="col-opt">${t('st_blocks')}</th><th>${t('st_attPct')}</th><th>${t('st_recPct')}</th><th>${t('st_assists')}</th></tr>
       ${[...stats.players].sort((a, b) => (b.pts || 0) - (a.pts || 0)).slice(0, 30).map((p, i) =>
         `<tr class="${i % 2 ? 'zebra' : ''} ${p.club === state.club.name ? 'me' : ''}">
@@ -3051,7 +3201,7 @@ function viewPalmares(){
     ${(state.trophies || []).length
       ? `<ul class="news">${[...state.trophies].reverse().map(x =>
           `<li><strong class="gold">${esc(x.label)}</strong></li>`).join('')}</ul>`
-      : `<div class="empty">${t('noTrophy')}</div>`}
+      : emptyStateHTML('trophy', t('noTrophy'), t('emptySeeLeague'), 'data-empty-go="league"')}
     <h3>${t('records')}</h3>
     <table>
       <tr><td style="text-align:left">${t('bestPos')}</td><td><strong>${records.bestLeaguePos != null ? records.bestLeaguePos : '—'}</strong></td></tr>
@@ -3095,30 +3245,45 @@ function auctionCardHTML(a){
   const selected = compareSel.includes(String(a.id));
   const topAttr = a.topAttr && typeof a.topAttr === 'object' ? a.topAttr
     : (a.topAttr && p.attrs ? { key: a.topAttr, value: p.attrs[a.topAttr] } : null);
+  const meta = (lab, val) => `<span class="meta-pill"><small>${lab}</small> <strong>${val}</strong></span>`;
   return `<div class="card auction" data-auction="${esc(a.id)}">
-    <div class="head">
-      ${faceSVG(p.faceSeed, 52)}
-      <div style="flex:1;min-width:0"><strong>${esc(p.name || '')}</strong> <span class="pos ${esc(p.pos || '')}">${esc(p.pos || '')}</span>
-        <div class="muted small">${esc(countryName(p.nat) || p.nat || '')} · ${p.age || ''} ${t('age')} · ${t('rating')} ${p.rating || ''} · ${t('potentialEst')} ${esc(potentialLabel(p))}</div>
-        <div class="small">${traitsHTML(p)}${topAttr && topAttr.key && isFinite(topAttr.value) ? ` <span class="muted">${t('topAttr')} : ${t('a_' + topAttr.key)} ${Math.round(topAttr.value)}</span>` : ''}</div>
-        <div class="muted small">${t('seller')} : ${esc(a.seller || t('free'))}</div></div>
-      <div style="text-align:right"><div class="price">${fmtMoney(price)}</div>
-        <div class="muted small">${t('currentBid')}</div>
-        <div class="small">${t('leader')} : <strong>${esc(a.leader || '—')}</strong></div>
-        <div class="auction-ends" data-ends="${esc(a.endsAt || '')}">…</div></div>
+    <div class="auction-head">
+      ${portraitHTML(p.faceSeed, 48, null, p.nat)}
+      <div class="auction-id"><strong class="auction-name">${esc(p.name || '')}</strong>
+        <span class="pos ${esc(p.pos || '')}">${esc(p.pos || '')}</span>
+        <span class="rating-medal inline">${p.rating || ''}</span>
+        <div class="small auction-traits">${traitsHTML(p)}</div></div>
     </div>
-    <div class="row" style="margin-top:var(--s13)">
-      <input type="number" min="0" step="1000" id="bid-${esc(a.id)}" placeholder="${t('yourBid')}"
-             value="${Math.round((price || 0) * 1.05 / 1000) * 1000}" style="flex:1;min-width:96px">
-      <button class="btn primary sm" data-bid="${esc(a.id)}">${t('bid')}</button>
-      <button class="btn sm ${a.watching ? 'on' : ''}" data-watch="${esc(a.id)}">${a.watching ? '★ ' + t('watching') : '☆ ' + t('watch')}</button>
-      <button class="btn sm ${selected ? 'on' : ''}" data-compare="${esc(a.id)}">${t('compareSelect')}${selected ? ' ✓' : ''}</button>
-      <button class="btn sm" data-market-player="${esc(a.id)}">${t('rating')}</button>
+    <div class="auction-meta">
+      ${meta(t('country'), esc(countryName(p.nat) || p.nat || '—'))}
+      ${meta(t('age'), (p.age || '—') + ' ' + t('age'))}
+      ${meta(t('potentialEst'), esc(potentialLabel(p)))}
+      ${topAttr && topAttr.key && isFinite(topAttr.value)
+        ? meta(t('topAttr') + ' :', t('a_' + topAttr.key) + ' ' + Math.round(topAttr.value)) : ''}
+      ${meta(t('seller'), esc(a.seller || t('free')))}
+      ${meta(t('leader'), esc(a.leader || '—'))}
     </div>
     <ul class="bidhist"><li class="cond" style="color:var(--muted)">${t('bidHistory')}</li>
-      ${(a.bids && a.bids.length) ? [...a.bids].reverse().slice(0, 3).map(b =>
+      ${(a.bids && a.bids.length) ? [...a.bids].reverse().slice(0, 2).map(b =>
         `<li>${esc(b.by)} — <strong>${fmtMoney(b.amount)}</strong></li>`).join('') : `<li>${t('noBid')}</li>`}
-    </ul></div>`;
+    </ul>
+    <div class="auction-foot">
+      <div class="auction-pricebox"><div class="price">${fmtMoney(price)}</div>
+        <div class="muted small">${t('currentBid')}</div>
+        <div class="auction-ends" data-ends="${esc(a.endsAt || '')}">…</div></div>
+      <div class="auction-actions">
+        <span class="auction-bidrow">
+          <input type="number" min="0" step="1000" id="bid-${esc(a.id)}" placeholder="${t('yourBid')}"
+                 value="${Math.round((price || 0) * 1.05 / 1000) * 1000}">
+          <button class="btn primary sm" data-bid="${esc(a.id)}">${t('bid')}</button>
+        </span>
+        <span class="auction-bidrow">
+          <button class="btn sm ${a.watching ? 'on' : ''}" data-watch="${esc(a.id)}">${a.watching ? '★ ' + t('watching') : '☆ ' + t('watch')}</button>
+          <button class="btn sm ${selected ? 'on' : ''}" data-compare="${esc(a.id)}">${t('compareSelect')}${selected ? ' ✓' : ''}</button>
+          <button class="btn sm" data-market-player="${esc(a.id)}">${t('rating')}</button>
+        </span>
+      </div>
+    </div></div>`;
 }
 async function viewMarket(){
   if (!marketData) await loadMarket();
@@ -3225,6 +3390,7 @@ function openCompare(a, b){
     <div class="muted small">${esc(countryName(p.nat) || p.nat)} · ${p.age} ${t('age')} · ${t('rating')} ${p.rating} · ${t('potentialEst')} ${esc(potentialLabel(p))}</div>
     <div class="small">${traitsHTML(p)}</div></div></div>`;
   ov.innerHTML = `<div class="sheet sheet-wide">
+    <span class="sheet-grab" aria-hidden="true"></span>
     <div class="row" style="justify-content:space-between"><h2 class="cond" style="color:var(--gold2)">${t('compare')}</h2>
     <button class="iconbtn" id="closeCompare">${t('close')}</button></div>
     <div class="grid2" style="margin:var(--s13) 0">${head(a)}${head(b)}</div>
@@ -3246,7 +3412,7 @@ function viewWatchlist(){
       </div>
       <div class="eventcd" data-ends="${esc(w.endsAt || '')}">…</div>
       <button class="btn sm" data-unwatch="${esc(w.auctionId)}">${t('removeFriend')}</button>
-    </div>`).join('') : `<div class="empty">${t('noWatch')}</div>`}
+    </div>`).join('') : emptyStateHTML('eye', t('noWatch'), t('emptySeeAuctions'), 'data-empty-go="auctions"')}
   </div>`;
   const tick = () => $$('[data-ends]').forEach(el => {
     const ms = new Date(el.dataset.ends) - Date.now();
@@ -3262,14 +3428,38 @@ function viewWatchlist(){
     } catch(e){}
   });
 }
+function loanStatusLabel(status){
+  const key = 'loanStatus_' + String(status || '').replace(/-/g, '_');
+  return t(key) !== key ? t(key) : (lang === 'fr' ? 'En attente' : 'Pending');
+}
+function loanReasonLabel(reason){
+  if (!reason) return '';
+  const key = 'loanReason_' + String(reason).replace(/-/g, '_');
+  if (t(key) !== key) return t(key);
+  /* Motif inconnu : jamais le code brut, libellé générique traduit. */
+  return /^[a-z][a-z0-9_-]*$/i.test(String(reason))
+    ? (lang === 'fr' ? 'Proposition du club' : 'Club proposal') : String(reason);
+}
 function loanLineHTML(l, actions){
-  return `<div class="eventrow">
-    <div style="flex:1;min-width:0"><strong>${esc(l.playerName || '')}</strong>
-      <span class="pos ${esc(l.pos || '')}">${esc(l.pos || '')}</span>
-      <span class="muted small">${l.age || ''} ${t('age')} · ${esc(countryName(l.nat) || l.nat || '')} · ${t('rating')} ${l.rating || ''}</span>
-      <div class="muted small">${esc(l.fromClub || '')} → ${esc(l.toClub || '')} · ${l.seasons || 1} ${t('seasonWord').toLowerCase()} · ${t('wageShare')} ${l.wageShare != null ? l.wageShare + ' %' : ''} · ${fmtMoney(l.wage)}</div>
-      <div class="muted small">${esc(l.status || '')}${l.reason ? ' · ' + esc(l.reason) : ''}</div>
-    </div>${actions || ''}</div>`;
+  const kpi = (lab, val) => `<span class="loan-kpi"><small>${lab}</small><strong>${val}</strong></span>`;
+  return `<div class="loan-card">
+    <div class="loan-head">
+      <div class="loan-player"><strong>${esc(l.playerName || '')}</strong>
+        <span class="pos ${esc(l.pos || '')}">${esc(l.pos || '')}</span>
+        <span class="muted small">${l.age || ''} ${t('age')} · ${esc(countryName(l.nat) || l.nat || '')}</span></div>
+      <span class="badge ${l.status === 'pending' ? 'gold' : ''}">${esc(loanStatusLabel(l.status))}</span>
+      ${l.reason ? `<span class="badge">${esc(loanReasonLabel(l.reason))}</span>` : ''}
+    </div>
+    <div class="loan-route"><span>${esc(l.fromClub || '')}</span>
+      <span class="loan-arrow" aria-hidden="true">→</span><span>${esc(l.toClub || '')}</span></div>
+    <div class="loan-kpis">
+      ${kpi(t('loanDuration'), (l.seasons || 1) + ' ' + t('seasonWord').toLowerCase())}
+      ${kpi(t('loanWageShareShort'), l.wageShare != null ? l.wageShare + ' %' : '—')}
+      ${kpi(t('loanAmount'), fmtMoney(l.wage))}
+      ${kpi(t('rating'), l.rating || '—')}
+    </div>
+    ${actions ? `<div class="loan-actions">${actions}</div>` : ''}
+  </div>`;
 }
 function viewLoans(){
   const loans = state.loans || [];
@@ -3373,17 +3563,18 @@ function analysisHTML(analysis){
         <span>${zz.att || 0} att · ${zz.kill || 0} ✓</span>
         <span class="gold">${zz.pct != null ? Math.round(zz.pct) + ' %' : '—'}</span></div>`; };
     return `<div class="analysis-team">
-      <h3>${esc(tm.name || '')}</h3>
+      <h3><span class="team-pill">${esc(tm.name || '')}</span></h3>
       <p class="small">${t('sideOut')} : <strong class="gold">${tm.k1 ? Math.round(tm.k1.pct) : '—'} %</strong> (${tm.k1 ? tm.k1.won + '/' + tm.k1.played : ''})
         · ${t('breakPct')} : <strong class="gold">${tm.k2 ? Math.round(tm.k2.pct) : '—'} %</strong> (${tm.k2 ? tm.k2.won + '/' + tm.k2.played : ''})</p>
       <p class="muted small">${t('bestRotation')} : ${tm.bestRotation || '—'} · ${t('worstRotation')} : ${tm.worstRotation || '—'}</p>
-      <h4 class="cond" style="margin:var(--s8) 0">${t('rotations')}</h4>
+      ${idx === 0 ? `<h4 class="cond analysis-rot-head">${t('rotations')}
+        <span class="eff-scale"><span>−25%</span><span>0</span><span>+25%</span></span></h4>` : ''}
       <div class="tablewrap"><table>
         <tr><th>R</th><th>J</th><th>${t('w')}–${t('l')}</th><th>Eff.</th><th>K1</th><th>K2</th></tr>
         ${(tm.rotations || []).map(r => `<tr>
           <td>R${r.rotation}</td><td>${r.played}</td><td>${r.won}–${r.lost}</td>
-          <td><span class="effcell"><span class="effbar"><span class="${r.efficiency >= 0 ? 'pos' : 'neg'}" style="width:${Math.min(50, Math.abs(r.efficiency) * 1.6)}%"></span></span>
-            <strong class="${r.efficiency >= 0 ? 'green' : 'red'}">${r.efficiency > 0 ? '+' : ''}${Math.round(r.efficiency)}%</strong></span></td>
+          <td><span class="effcell"><span class="effbar effbar-lg"><span class="${r.efficiency >= 0 ? 'pos' : 'neg'}" style="width:${Math.min(50, Math.abs(r.efficiency) * 2)}%"></span></span>
+            <strong class="${r.efficiency >= 0 ? 'green' : 'red'}">${r.efficiency > 0 ? '▲ +' : r.efficiency < 0 ? '▼ ' : ''}${Math.round(r.efficiency)}%</strong></span></td>
           <td>${r.sideOut ? Math.round(r.sideOut.pct) + ' %' : '—'}</td>
           <td>${r.break ? Math.round(r.break.pct) + ' %' : '—'}</td></tr>`).join('')}
       </table></div>
@@ -3418,11 +3609,13 @@ function analysisHTML(analysis){
 function openAnalysis(analysis, resultCard){
   const ov = document.createElement('div');
   ov.className = 'overlay';
+  ov.className = 'overlay overlay-analysis';
   ov.innerHTML = `<div class="sheet sheet-wide">
+    <span class="sheet-grab" aria-hidden="true"></span>
     <div class="row" style="justify-content:space-between">
       <h2 class="cond" style="color:var(--gold2)">${t('analysisTitle')}</h2>
       <span class="row">
-        ${resultCard ? `<button class="btn sm primary" id="shareCardBtn">${t('shareCard')}</button>` : ''}
+        ${resultCard ? `<button class="btn sm btn-outline-gold" id="shareCardBtn">${t('shareCard')}</button>` : ''}
         <button class="iconbtn" id="closeAnalysis">${t('close')}</button>
       </span>
     </div>
@@ -3573,14 +3766,17 @@ function scoreboardHTML(){
   const sets = (m.sets || []).map((s, i) =>
     `<span class="st ${!done && i === m.setIndex ? 'cur' : ''}">${s[0]}–${s[1]}</span>`).join('');
   const big = done ? (m.setsWon || [0, 0]) : (m.score || [0, 0]);
-  const side = (team, which) => `<div class="sb-side">${crestOf(team, 40)}
-      <div class="tn" title="${esc(team.name)}">${!done && m.serving === which ? '<span class="serve-dot"></span>' : ''}<span class="sb-name">${esc(team.name)}</span></div></div>`;
+  const side = team => `<div class="sb-side">${crestOf(team, 40)}
+      <div class="tn sb-name-2l" title="${esc(team.name)}">${esc(team.name)}</div></div>`;
+  const serveDot = which => (!done && m.serving === which)
+    ? '<span class="serve-dot serve-dot-score" aria-label="service"></span>'
+    : '<span class="serve-dot ghost"></span>';
   return `<div class="card scoreboard ${done ? 'done' : ''}">
     <div class="badge gold">${done ? t('matchOver') : m.replay ? t('replayLocalTitle') : t('live')} · ${esc(m.compLabel || t('friendly'))}${done ? '' : ' · ' + t('set') + ' ' + ((m.setIndex || 0) + 1)}</div>
     <div class="teams" style="margin-top:var(--s8)">
-      ${side(m.home, 'home')}
-      <div class="big">${big[0]}<span class="sep">–</span>${big[1]}</div>
-      ${side(m.away, 'away')}
+      ${side(m.home)}
+      <div class="big">${serveDot('home')}${big[0]}<span class="sep">–</span>${big[1]}${serveDot('away')}</div>
+      ${side(m.away)}
     </div>
     ${done ? '' : `<div class="muted small">${t('sets')} : <strong class="gold">${(m.setsWon || [0,0])[0]} – ${(m.setsWon || [0,0])[1]}</strong></div>`}
     <div class="setsline">${sets}</div>
@@ -3647,13 +3843,20 @@ function reportHTML(){
         <td>${x.attPct != null ? x.attPct + '%' : '—'}</td><td>${x.recPct != null ? x.recPct + '%' : '—'}</td></tr>`).join('')}
     </table></div>` : '<div class="empty">—</div>'}
     <h3>${t('reportPlayers')}</h3>
-    ${players.length ? `<div class="tablewrap"><table>
-      <tr><th>${t('player')}</th><th class="col-opt">${t('team')}</th><th>${t('st_pts')}</th><th class="col-opt">${t('st_aces')}</th><th class="col-opt">${t('st_blocks')}</th><th>${t('st_kills')}</th><th class="col-opt">${t('st_digs')}</th><th>${t('st_assists')}</th></tr>
-      ${[...players].sort((a, b) => (b.pts || 0) - (a.pts || 0)).map(x =>
-        `<tr><td style="text-align:left">${esc(x.name)}</td><td style="text-align:left" class="muted col-opt">${esc(x.team || '')}</td>
-         <td><strong>${x.pts || 0}</strong></td><td class="col-opt">${x.aces || 0}</td><td class="col-opt">${x.blocks || 0}</td>
-         <td>${x.attKill != null ? x.attKill : (x.kills || 0)}</td><td class="col-opt">${x.digs || 0}</td><td>${x.assists || 0}</td></tr>`).join('')}
-    </table></div>` : '<div class="empty">—</div>'}
+    ${players.length ? (() => {
+      const byTeam = {};
+      players.forEach(x => { const k = x.team || ''; (byTeam[k] = byTeam[k] || []).push(x); });
+      const teamObj = name => [match && match.home, match && match.away].find(tm => tm && tm.name === name) || {name};
+      return Object.entries(byTeam).map(([teamName, list]) => `
+      <div class="report-team-head">${crestOf(teamObj(teamName), 26)}<strong>${esc(teamName)}</strong></div>
+      <div class="tablewrap"><table class="sticky-table">
+        <tr><th>${t('player')}</th><th>${t('st_pts')}</th><th class="col-opt">${t('st_aces')}</th><th class="col-opt">${t('st_blocks')}</th><th>${t('st_kills')}</th><th class="col-opt">${t('st_digs')}</th><th>${t('st_assists')}</th></tr>
+        ${[...list].sort((a, b) => (b.pts || 0) - (a.pts || 0)).map((x, i) =>
+          `<tr class="${i % 2 ? 'zebra' : ''}"><td style="text-align:left">${esc(x.name)}</td>
+           <td><strong>${x.pts || 0}</strong></td><td class="col-opt">${x.aces || 0}</td><td class="col-opt">${x.blocks || 0}</td>
+           <td>${x.attKill != null ? x.attKill : (x.kills || 0)}</td><td class="col-opt">${x.digs || 0}</td><td>${x.assists || 0}</td></tr>`).join('')}
+      </table></div>`).join('');
+    })() : '<div class="empty">—</div>'}
     <div class="row" style="margin-top:var(--s13)">
       ${(r.analysis || (match && match.analysis)) ? `<button class="btn primary" id="reportAnalysisBtn" style="flex:1">${t('analysisTitle')}</button>` : ''}
       <button class="btn" id="reportShareBtn" style="flex:1">${t('shareCard')}</button>
@@ -3697,8 +3900,9 @@ function zonePos(side, zone){
   return isRight(side) ? {x, y} : {x: COURT_W - x, y: COURT_H - y};
 }
 function subPos(side){
-  /* Zone de remplacement : hors du terrain, côté banc de chaque équipe. */
-  return isRight(side) ? {x: 682, y: 220} : {x: 38, y: 220};
+  /* Zone de remplacement intégrée à la carte (34px écran de chaque côté),
+     hors du terrain, côté banc de chaque équipe. */
+  return isRight(side) ? {x: 688, y: 220} : {x: 32, y: 220};
 }
 function serveBallPos(side){
   return isRight(side) ? {x: 668, y: 392} : {x: 52, y: 48};
@@ -3720,7 +3924,10 @@ function courtSVGHTML(){
   const sideHTML = side => {
     const team = match[side] || {};
     const kit = kitOf(team, side === 'home' ? 'home' : 'away');
-    const c1 = esc(kit.color1 || '#c9a227'), c2 = esc(kit.color2 || '#0d1220');
+    const mine = side === courtState.userSide;
+    /* Adversaire désaturé à 70 % + contour sombre : le graphite/or domine. */
+    const c1 = esc(mine ? (kit.color1 || '#c9a227') : desaturate(kit.color1 || '#c9a227', 0.7));
+    const c2 = esc(mine ? (kit.color2 || '#0d1220') : desaturate(kit.color2 || '#0d1220', 0.7));
     const onCourt = snap ? (snap[side] || []) : [];
     const sub = snap ? snap[side + 'Sub'] : -1;
     return sidePlayersUI(side).map((pl0, pidx) => {
@@ -3731,20 +3938,31 @@ function courtSVGHTML(){
       const last = (pl.name || '').split(' ').slice(-1)[0];
       const label = isLibero ? last + ' · L' : last;
       const clipId = 'tok-' + side + '-' + pidx;
-      return `<g class="${pidx === sub ? 'court-sub' : onCourt.includes(pidx) ? 'court-player' : 'court-bench'}" data-side="${side}" data-pidx="${pidx}"
+      if (pidx === sub){
+        const rot = isRight(side) ? 90 : -90;
+        return `<g class="court-sub" data-side="${side}" data-pidx="${pidx}"
+            style="transform:translate(${pos.x}px,${pos.y}px)">
+          <circle class="halo" r="21"></circle>
+          <circle class="body sub-body" r="15" fill="${fill}" stroke="#e6c65a" stroke-width="2" stroke-dasharray="4 3"></circle>
+          <text class="pnum sub-num" y="1" fill="${contrastText(fill)}">${pl.number}</text>
+          <text class="ppos-in" y="11" fill="${contrastText(fill)}">${esc(pl.pos)}</text>
+          <text class="pname sub-name" transform="rotate(${rot})" y="26">${esc(label)}</text>
+        </g>`;
+      }
+      return `<g class="${onCourt.includes(pidx) ? 'court-player' : 'court-bench'}" data-side="${side}" data-pidx="${pidx}"
           style="transform:translate(${pos.x}px,${pos.y}px)">
         <ellipse class="tok-shadow" cx="0" cy="22" rx="19" ry="5"></ellipse>
         <circle class="halo" r="28"></circle>
         <clipPath id="${clipId}"><circle r="21"></circle></clipPath>
-        <circle class="body" r="21" fill="${fill}" stroke="${stroke}" stroke-width="4"></circle>
+        <circle class="body" r="21" fill="${fill}" stroke="${mine ? stroke : '#141d33'}" stroke-width="4"></circle>
         <g clip-path="url(#${clipId})">
           <rect x="-21" y="-21" width="42" height="13" fill="${stroke}" opacity=".55"/>
           <rect x="-21" y="12" width="42" height="9" fill="${stroke}" opacity=".35"/>
         </g>
-        <text class="pnum" y="6" fill="${contrastText(fill)}">${pl.number}</text>
+        <text class="pnum" y="2" fill="${contrastText(fill)}">${pl.number}</text>
+        <text class="ppos-in" y="14" fill="${contrastText(fill)}">${esc(pl.pos)}</text>
         ${isLibero ? `<g class="libero-badge"><circle cx="16" cy="-16" r="10"></circle><text x="16" y="-11">L</text></g>` : ''}
         <text class="pname" y="38">${esc(label)}</text>
-        <text class="ppos" y="-27">${esc(pl.pos)}</text>
       </g>`;
     }).join('');
   };
@@ -3762,17 +3980,17 @@ function courtSVGHTML(){
       <pattern id="netMesh" width="9" height="9" patternUnits="userSpaceOnUse">
         <path d="M0 0H9M0 0V9" stroke="rgba(238,241,248,.55)" stroke-width="1"/></pattern>
     </defs>
-    <rect x="52" y="28" width="616" height="384" rx="10" class="court-floor" fill="url(#courtFloorGrad)"></rect>
-    <rect x="52" y="28" width="616" height="384" rx="10" fill="none" stroke="rgba(238,241,248,.5)" stroke-width="2.5"></rect>
+    <rect x="64" y="28" width="592" height="384" rx="10" class="court-floor" fill="url(#courtFloorGrad)"></rect>
+    <rect x="64" y="28" width="592" height="384" rx="10" fill="none" stroke="rgba(238,241,248,.5)" stroke-width="2.5"></rect>
     <line x1="${NET_X - 102}" y1="28" x2="${NET_X - 102}" y2="412" class="court-line"></line>
     <line x1="${NET_X + 102}" y1="28" x2="${NET_X + 102}" y2="412" class="court-line"></line>
     <rect x="${NET_X - 7}" y="24" width="14" height="392" fill="url(#netMesh)"></rect>
     <rect x="${NET_X - 7}" y="24" width="14" height="9" fill="#f5f7ff"></rect>
     <rect x="${NET_X - 7}" y="407" width="14" height="9" fill="rgba(245,247,255,.75)"></rect>
-    <rect x="${subLeft.x - 22}" y="${subLeft.y - 40}" width="44" height="80" rx="8" class="court-subzone"></rect>
-    <rect x="${subRight.x - 22}" y="${subRight.y - 40}" width="44" height="80" rx="8" class="court-subzone"></rect>
-    <text class="court-sublabel" x="${subLeft.x}" y="${subLeft.y + 58}">${t('subZone')}</text>
-    <text class="court-sublabel" x="${subRight.x}" y="${subRight.y + 58}">${t('subZone')}</text>
+    <rect x="${subLeft.x - 24}" y="${subLeft.y - 86}" width="48" height="172" rx="8" class="court-subzone"></rect>
+    <rect x="${subRight.x - 24}" y="${subRight.y - 86}" width="48" height="172" rx="8" class="court-subzone"></rect>
+    <text class="court-sublabel" transform="rotate(-90 ${subLeft.x} ${subLeft.y - 62})" x="${subLeft.x}" y="${subLeft.y - 62}">${t('subZone')}</text>
+    <text class="court-sublabel" transform="rotate(90 ${subRight.x} ${subRight.y - 62})" x="${subRight.x}" y="${subRight.y - 62}">${t('subZone')}</text>
     <text class="court-team" x="190" y="52">${esc(leftTeam.name || '')}</text>
     <text class="court-team" x="530" y="52">${esc(rightTeam.name || '')}</text>
     ${sideHTML('away')}${sideHTML('home')}
@@ -3925,7 +4143,7 @@ function renderMatch(){
         ${matchRunning || replay ? '' : `<button class="btn primary block" id="resumeMatch" style="margin-bottom:var(--s13)">${t('resume')}</button>`}
         <div id="mtPanel">${matchTacticsOpen && !replay ? matchTacticsHTML() : ''}</div>
         <div class="card journalcard"><div class="journal" id="journal">
-          ${matchJournal.slice(-120).map(l => `<div class="jl ${esc(l.cls)}">${esc(l.text)}</div>`).join('')}
+          ${matchJournal.slice(-120).map(l => `<div class="jl ${esc(l.cls)}"${l.edge ? ` style="border-left-color:${esc(l.edge)}"` : ''}>${esc(l.text)}</div>`).join('')}
         </div></div>
         <div id="otherScores">${otherScoresHTML()}</div>
       </div>
@@ -4016,16 +4234,29 @@ function bindMatchTactics(){
   const to = $('#timeoutBtn');
   if (to) to.onclick = () => apply({timeout: true});
 }
+function journalLine(a){
+  const text = lang === 'en' && a.textEn ? a.textEn : (a.text || '');
+  const low = text.toLowerCase();
+  const highlight = /ace|bloc gagnant|block point|stuff block/.test(low);
+  const cls = (a.t === 'point' ? 'point ' : a.t === 'info' ? 'info ' : 'action ')
+    + (a.team || '') + (highlight ? ' highlight' : '');
+  const team = a.team && match ? match[a.team] : null;
+  const kit = team ? kitOf(team, a.team === 'home' ? 'home' : 'away') : null;
+  const edge = kit && kit.color1 ? desaturate(kit.color1, 0.85) : '';
+  const icon = highlight ? (/ace/.test(low) ? '◆ ' : '▦ ') : '';
+  return {text: icon + text, cls, edge};
+}
 function appendJournal(actions){
   const j = $('#journal');
   actions.forEach(a => {
     if (matchFast && !match.replay && a.t !== 'point' && a.t !== 'info') return;
-    const cls = (a.t === 'point' ? 'point ' : a.t === 'info' ? 'info ' : '') + (a.team || '');
-    matchJournal.push({text: lang === 'en' && a.textEn ? a.textEn : (a.text || ''), cls});
+    const line = journalLine(a);
+    matchJournal.push(line);
     if (j){
       const div = document.createElement('div');
-      div.className = 'jl ' + cls;
-      div.textContent = lang === 'en' && a.textEn ? a.textEn : (a.text || '');
+      div.className = 'jl ' + line.cls;
+      if (line.edge) div.style.borderLeftColor = line.edge;
+      div.textContent = line.text;
       j.appendChild(div);
     }
   });

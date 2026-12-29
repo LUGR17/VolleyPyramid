@@ -883,3 +883,286 @@ tr.zebra.me td{background:rgba(201,162,39,.18)}
   .pb-icon{width:34px;height:34px}
   .pb-title{font-size:14px}
 }
+
+/* ================= audit visuel 2 (29 déc. 2026) : 20 améliorations =================
+   Purement graphique. Fibonacci, graphite/or, paysage téléphone d'abord. */
+
+/* 17 accessibilité : textes secondaires contraste >= 4,5:1 sur graphite */
+:root{--muted:#aeb9d4}
+.muted,.ht-desc,.pb-info,.homestat small,.polechip small,.poletitle p{color:#b9c4de}
+label.f{color:#b9c4de}
+th{color:#b9c4de}
+.journal .jl.info{color:#b9c4de}
+
+/* 4 EN : titres de tuile auto-ajustés, jamais de coupure de mot */
+.ht-title{font-size:clamp(15px,2.6vw,26px);letter-spacing:0;overflow-wrap:normal;word-break:normal;hyphens:none;line-height:1.08;white-space:nowrap}
+@media(max-width:760px){.ht-title{font-size:13.5px}}
+.pb-title,.poletitle h1,.card h2{overflow-wrap:normal;word-break:normal;hyphens:none}
+.auction-name{overflow-wrap:anywhere}
+
+/* 16 iconographie unique : blanc cassé, or actif/alerté seulement */
+.ht-icon,.poleicon,.pb-icon{color:#e8ecf7}
+.ht-icowrap,.pb-icon{background:rgba(232,236,247,.07);border-color:rgba(232,236,247,.28)}
+.hometile:hover .ht-icon,.polebtn:hover .pb-icon{color:var(--gold2)}
+.pb-arrow{color:#aeb9d4}
+.polebtn:hover .pb-arrow{color:var(--gold2)}
+
+/* 3 création compacte : héros 64, tout visible sans scroll paysage */
+.create-wrap{display:flex;flex-direction:column;gap:var(--s8);min-height:100%;justify-content:center}
+.create-hero{position:relative;display:flex;align-items:center;justify-content:center;gap:var(--s13);padding:0}
+.create-hero .net-emblem{width:64px;height:auto;margin:0}
+.create-brand{font-size:26px}
+.create-hero #langBtn{position:absolute;right:0;top:50%;transform:translateY(-50%)}
+.create-card{width:min(880px,100%);margin:0 auto;padding:var(--s13) var(--s21)}
+.create-head{display:flex;align-items:center;gap:var(--s13);flex-wrap:wrap}
+.create-head h2{margin:0}
+.create-head .cc-progress{margin:0 0 0 auto}
+.create-head .muted{margin:0}
+.create-body{margin-top:var(--s8)}
+.create-body .jerseys button{padding:var(--s5);font-size:11px}
+.create-body .jerseys svg{width:40px;height:40px}
+.create-card .btn.primary.block,.create-card .row:last-child{position:sticky;bottom:0}
+@media(max-height:430px){
+  .create-brand{font-size:22px}
+  .create-card{padding:var(--s8) var(--s13)}
+  .create-body label.f{margin-bottom:var(--s5)}
+}
+
+/* 12 duel prochain match */
+.duel{flex:1;min-width:0;display:flex;align-items:center;gap:var(--s13)}
+.duel-side{display:flex;align-items:center;gap:var(--s8);min-width:0}
+.duel-name{font-weight:800;text-transform:uppercase;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.duel-vs{color:var(--gold2);font-weight:900;font-size:13px;flex:none}
+.duel-meta{display:flex;flex-direction:column;gap:var(--s2);min-width:0;margin-left:var(--s8)}
+.cd-pill{align-self:flex-start;background:rgba(201,162,39,.16);border:var(--s1) solid rgba(201,162,39,.55);
+  color:var(--gold2);border-radius:999px;padding:var(--s2) var(--s8);font-weight:800;font-size:12px;white-space:nowrap}
+.cd-pill.urgent{animation:urgentPulse 1s ease-in-out infinite;color:#f0b3ae;border-color:var(--red)}
+.btn-ghost{background:transparent;border-color:var(--line);color:#b9c4de;text-transform:none;letter-spacing:0}
+@media(max-width:760px){.duel-name{max-width:96px;font-size:11.5px}.duel{gap:var(--s8)}}
+
+/* 13 menus pôles : grille selon nombre d'entrées, sans scroll paysage */
+.polegrid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.polegrid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.polegrid-5{grid-template-columns:repeat(3,minmax(0,1fr))}
+.polegrid-7{grid-template-columns:repeat(4,minmax(0,1fr))}
+.polegrid-5 .polebtn:nth-child(4),.polegrid-5 .polebtn:nth-child(5){grid-column:span 1}
+@media(max-height:430px){
+  .polehead{padding:var(--s5) var(--s13)}
+  .poletitle h1{font-size:24px}
+  .polebtn{min-height:0}
+}
+
+/* 14 états vides illustrés */
+.empty-state{display:flex;flex-direction:column;align-items:center;gap:var(--s8);
+  text-align:center;padding:var(--s13);max-width:520px;margin:0 auto}
+.empty-ico{width:44px;height:44px;color:var(--gold2);opacity:.9}
+.empty-state p{color:#b9c4de;font-size:13px;line-height:1.45}
+
+/* 15 portraits encadrés */
+.portrait{position:relative;display:inline-block;flex:none;border-radius:50%}
+.portrait .face{display:block;border-radius:50%;border:var(--s2) solid rgba(201,162,39,.45);
+  box-shadow:0 var(--s5) var(--s13) rgba(0,0,0,.4)}
+.portrait-nat{position:absolute;right:-4px;bottom:-3px;background:#0d1220;color:var(--gold2);
+  border:var(--s1) solid rgba(201,162,39,.6);border-radius:999px;padding:0 var(--s5);
+  font-size:9px;font-weight:900;letter-spacing:.04em;line-height:15px}
+.portrait-role{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);white-space:nowrap;
+  background:rgba(13,18,32,.92);color:#e8ecf7;border:var(--s1) solid var(--line);border-radius:999px;
+  padding:0 var(--s5);font-size:9px;font-weight:800;line-height:15px;text-transform:uppercase}
+.staffbox .portrait{margin-bottom:var(--s8)}
+
+/* 7 effectif : médaillon note + mini-jauges, lignes resserrées */
+.player{padding:var(--s5) 0;align-items:center}
+.player-face{position:relative;flex:none}
+.rating-medal{position:absolute;right:-7px;top:-5px;min-width:24px;height:24px;padding:0 var(--s3);
+  display:inline-flex;align-items:center;justify-content:center;border-radius:999px;
+  background:linear-gradient(180deg,#f0d47a,#c9a227);color:#171106;border:var(--s1) solid #f0d47a;
+  font-size:12.5px;font-weight:900;box-shadow:0 var(--s3) var(--s8) rgba(0,0,0,.45)}
+.rating-medal.inline{position:static;min-width:26px;height:22px}
+.player-gauges{display:flex;gap:var(--s13);flex-wrap:wrap;margin:var(--s2) 0}
+.mini-gauge{display:inline-flex;align-items:center;gap:var(--s5);font-size:11.5px;color:#b9c4de}
+.mg-bar{width:34px;height:6px;background:var(--bg2);border-radius:999px;overflow:hidden;display:inline-block}
+.mg-bar span{display:block;height:100%;background:linear-gradient(90deg,#7a6414,var(--gold2));border-radius:999px}
+.mg-bar.blue span{background:linear-gradient(90deg,#2c4a7c,#7aa7e0)}
+
+/* 8 feuille de match : gouttières, badge pays, sélection halo or */
+.slot .chip{position:relative;border-color:var(--line)}
+.slot .chip.sel,.benchchip.sel{border-color:var(--gold);box-shadow:0 0 0 var(--s3) rgba(201,162,39,.45),0 0 var(--s21) rgba(201,162,39,.35)}
+.slot .chip.foreign,.benchchip.foreign{border-color:var(--line)}
+.nat-badge{position:absolute;top:-7px;right:-7px;z-index:3;background:#0d1220;color:var(--gold2);
+  border:var(--s1) solid rgba(201,162,39,.65);border-radius:999px;padding:0 var(--s5);
+  font-size:9px;font-weight:900;line-height:15px;letter-spacing:.04em}
+.nat-badge.static{position:static;display:inline-block}
+.court-legend-row{display:flex;gap:var(--s8);flex-wrap:wrap;margin-bottom:var(--s8)}
+.legend-pill{display:inline-flex;align-items:center;gap:var(--s5);background:rgba(13,18,32,.8);
+  border:var(--s1) solid var(--line);border-radius:999px;padding:var(--s3) var(--s8);
+  font-size:11px;color:#c3cbdf}
+.court-land{background:linear-gradient(90deg,#1a2745 0 100%)}
+.slot{width:min(19%,96px)}
+
+/* 9 finances courbe */
+.budgetcurve{height:84px}
+.bc-grid{stroke:#2a3554;stroke-width:1}
+.bc-lab{fill:#b9c4de;font-size:10.5px;font-weight:700}
+.bc-end{fill:var(--gold2)}
+
+/* 11 ligue grille + zones */
+.league-table{table-layout:fixed}
+.league-table .c-pos{width:64px}.league-table .c-crest{width:34px}
+.league-table .c-num{width:44px}
+.league-table th,.league-table td{padding-right:var(--s13)}
+.league-table .th-pos,.league-table .td-pos{text-align:left;position:relative}
+.league-table .th-crest,.league-table .td-crest{text-align:center;padding-left:0;padding-right:0}
+.league-table .th-team,.league-table .td-team{text-align:left}
+.league-table tr.promo td{background:rgba(63,164,106,.09)}
+.league-table tr.releg td{background:rgba(192,69,62,.09)}
+.league-table tr.me td{background:rgba(201,162,39,.18)}
+.zone-tag{display:block;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.promo-tag{color:#7cc79c}.releg-tag{color:#f0b3ae}
+@media(max-width:760px){.league-table .c-pos{width:56px}.league-table .c-num{width:38px}}
+
+/* 5 enchères carte 3 zones */
+.auction{display:flex;flex-direction:column;gap:var(--s8);max-height:100%}
+.auction-head{display:flex;align-items:center;gap:var(--s13);min-width:0}
+.auction-id{flex:1;min-width:0;display:flex;align-items:center;gap:var(--s8);flex-wrap:wrap}
+.auction-name{font-size:16px}
+.auction-traits{flex-basis:100%}
+.auction-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5)}
+.meta-pill{display:flex;flex-direction:column;gap:1px;background:var(--bg2);border:var(--s1) solid var(--line);
+  border-radius:var(--s8);padding:var(--s5) var(--s8);min-width:0}
+.meta-pill small{color:#b9c4de;font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta-pill strong{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auction .bidhist{margin:0}
+.auction-foot{display:flex;gap:var(--s13);align-items:flex-end;margin-top:auto;
+  border-top:var(--s1) solid var(--line);padding-top:var(--s8)}
+.auction-pricebox{flex:none}
+.auction-actions{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--s5)}
+.auction-bidrow{display:flex;gap:var(--s5);min-width:0}
+.auction-bidrow input{flex:1;min-width:76px}
+.auction-bidrow .btn{flex:1;white-space:nowrap;padding-left:var(--s8);padding-right:var(--s8)}
+@media(max-width:760px){.auction-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 6 prêts */
+.loan-card{background:var(--bg2);border:var(--s1) solid var(--line);border-radius:var(--s8);
+  padding:var(--s8) var(--s13);margin-bottom:var(--s8)}
+.loan-head{display:flex;align-items:center;gap:var(--s8);flex-wrap:wrap}
+.loan-player{flex:1;min-width:0;display:flex;align-items:center;gap:var(--s8);flex-wrap:wrap}
+.loan-route{display:flex;align-items:center;gap:var(--s13);font-weight:800;font-size:15px;margin:var(--s5) 0}
+.loan-route span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loan-arrow{color:var(--gold2);font-size:20px;flex:none}
+.loan-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s5)}
+.loan-kpi{display:flex;flex-direction:column;background:rgba(13,18,32,.55);border:var(--s1) solid var(--line);
+  border-radius:var(--s8);padding:var(--s5) var(--s8);min-width:0}
+.loan-kpi small{color:#b9c4de;font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loan-actions{display:flex;gap:var(--s8);margin-top:var(--s8)}
+.loan-actions .btn{flex:1}
+
+/* 10 analyse */
+.overlay-analysis{background:rgba(5,8,16,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.team-pill{display:inline-block;background:rgba(201,162,39,.14);border:var(--s1) solid rgba(201,162,39,.55);
+  color:var(--gold2);border-radius:999px;padding:var(--s3) var(--s13);font-size:13px}
+.analysis-rot-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s13)}
+.eff-scale{display:inline-flex;gap:var(--s21);color:#b9c4de;font-size:10.5px;font-weight:700;text-transform:none;letter-spacing:0}
+.effbar-lg{height:8px;width:72px}
+.btn-outline-gold{background:transparent;border:var(--s1) solid var(--gold);color:var(--gold2)}
+
+/* 18 tableaux longs + bilan regroupé */
+.sticky-table th{position:sticky;top:0;z-index:2;background:#141d33;
+  box-shadow:0 var(--s1) 0 var(--line)}
+.tablewrap td:last-child,.tablewrap th:last-child{padding-right:var(--s13)}
+.report-team-head{display:flex;align-items:center;gap:var(--s8);margin:var(--s13) 0 var(--s5);
+  background:rgba(201,162,39,.1);border:var(--s1) solid rgba(201,162,39,.4);
+  border-radius:var(--s8);padding:var(--s5) var(--s13)}
+
+/* 19 compte/réglages */
+.account-state{display:flex;align-items:center;gap:var(--s8);flex-wrap:wrap;margin-bottom:var(--s13)}
+.state-dot{width:11px;height:11px;border-radius:50%;flex:none}
+.state-dot.on{background:var(--green);box-shadow:0 0 0 var(--s3) rgba(63,164,106,.3)}
+.state-dot.local{background:var(--gold);box-shadow:0 0 0 var(--s3) rgba(201,162,39,.3)}
+.lang-switch{display:inline-flex;background:var(--bg2);border:var(--s1) solid var(--line);
+  border-radius:999px;padding:var(--s2)}
+.lang-pill{background:transparent;border:none;border-radius:999px;padding:var(--s5) var(--s13);
+  font-weight:900;color:#b9c4de}
+.lang-pill.on{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171106}
+.disabled-note{display:flex;align-items:center;gap:var(--s8);color:#b9c4de;font-size:12.5px;margin-bottom:var(--s8)}
+.disabled-note svg{width:18px;height:18px;flex:none;color:var(--gold2)}
+.danger-zone{border-color:rgba(192,69,62,.55)}
+.danger-zone h2{color:#f0b3ae}
+
+/* 20 scroll/modales */
+#view,.sheet,.journal,.scroll-y,.tacticsside .bench{
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 21px),transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 21px),transparent 100%)}
+.journal{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 21px),transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 21px),transparent 100%)}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:rgba(201,162,39,.6)}
+.sheet-grab{display:block;width:44px;height:5px;border-radius:999px;background:rgba(230,198,90,.65);
+  margin:0 auto var(--s8)}
+.backbtn{background:rgba(13,18,32,.97);box-shadow:0 var(--s5) var(--s13) rgba(0,0,0,.5)}
+
+/* 1+2 direct : remplaçants, jetons, scoreboard, journal */
+#liveCourt .court-sub .body{opacity:1}
+#liveCourt .sub-num{font-size:12px;font-weight:900;text-anchor:middle}
+#liveCourt .ppos-in{font-size:9px;font-weight:900;text-anchor:middle;letter-spacing:.03em}
+#liveCourt .sub-name{font-size:10px}
+#liveCourt .court-sublabel{font-size:10px}
+.scoreboard .sb-name-2l{font-size:13px;line-height:1.15;white-space:normal;overflow-wrap:normal;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center}
+.serve-dot-score{width:10px;height:10px;margin:0 var(--s5);vertical-align:baseline;
+  box-shadow:0 0 0 var(--s3) rgba(201,162,39,.3)}
+.journal .jl.action{color:#c3cbdf;font-size:12px;background:rgba(17,24,43,.65)}
+.journal .jl.point{color:#fff;font-weight:800;font-size:13.5px;background:rgba(29,39,66,.9);
+  border-left-width:var(--s5)}
+.journal .jl.highlight{background:rgba(201,162,39,.22);color:#fff7dd;font-weight:800}
+.journal .jl.info{font-size:12px}
+.auction-bidrow{flex-wrap:wrap}
+.auction-bidrow .btn{font-size:11.5px;padding:var(--s8) var(--s5);min-width:0}
+.sheet .kpi .v{white-space:normal;overflow-wrap:anywhere}
+.sheet .attr{grid-template-columns:minmax(96px,150px) minmax(0,1fr) 40px}
+.sheet .attr.withbuy{grid-template-columns:minmax(84px,150px) minmax(0,1fr) 38px auto}
+@media(max-width:760px){
+  .sheet .col-opt{display:none}
+  .sheet table{font-size:12px}
+  .sheet th{white-space:normal}
+  .analysis table th,.analysis table td{white-space:nowrap}
+  .effbar-lg{width:52px}
+}
+/* retouches après captures après (audit 2) */
+.serve-dot-score{width:8px;height:8px}
+.player{flex-wrap:nowrap}
+.player-main{min-width:0}
+.player-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot .chip{min-height:54px}
+.slot.libero-slot{width:100%}
+.auction{padding:var(--s8) var(--s13);gap:var(--s5)}
+.auction-head .portrait .face{width:40px;height:40px}
+.meta-pill{padding:var(--s3) var(--s8)}
+.auction .bidhist{display:flex;align-items:center;gap:var(--s8);font-size:12px}
+.auction .bidhist .muted{margin:0}
+.auction-foot{padding-top:var(--s5)}
+.auction-foot .price{font-size:19px}
+.player .meta{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.player{padding:var(--s3) 0}
+.player-face .face{width:40px;height:40px}
+.player .trait{font-size:10.5px;padding:1px var(--s5)}
+.player-gauges{margin:0}
+#liveCourt .court-sub .shadow{display:none}
+#liveCourt .court-sub .body{fill:#26345c}
+.slot .chip{padding:var(--s3) var(--s5);gap:1px}
+.slot .chip .face{width:26px;height:26px}
+.slot .pn{font-size:12px;line-height:1.1}
+.slot .pp{font-size:11px;line-height:1.1}
+.auction .bidhist .muted:first-child{display:none}
+.auction{gap:var(--s3)}
+.meta-pill strong{font-size:11.5px}
+.auction-name{font-size:15px}
+.auction .trait{font-size:10.5px;padding:1px var(--s5)}
+details.filters summary{padding:var(--s8) var(--s13)}
+.player .pname{font-size:14px}
+.player .meta{font-size:11px}
+.mini-gauge{font-size:11px}
+.card>h2:first-child{margin-bottom:var(--s5)}
+.auction .bidhist>span:first-child{display:none}
+.auction .bidhist li.cond{display:none}
+.auction .bidhist{list-style:none;padding:0}

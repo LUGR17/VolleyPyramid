@@ -493,7 +493,17 @@ async function main() {
       localStorage.setItem('vp-onboarding-v1', JSON.stringify({done:true}));`);
     await cdp.waitFor(`!!document.querySelector('#homeTiles')`, 'accueil EN');
     await measure(640, 'en-home');
-    for (const [pole, sub] of [['club','identity'],['club','staff'],['team','tactics'],
+    /* Audit 2 point 4 : aucun titre de tuile EN coupé en plein mot
+       (« TOURNAMEN TS ») : hauteur <= 2 lignes, pas de débordement. */
+    const tileTitles = await cdp.eval(`[...document.querySelectorAll('.ht-title')].map(el => ({
+      text: el.textContent, h: el.getBoundingClientRect().height,
+      lh: parseFloat(getComputedStyle(el).lineHeight) || 0,
+      overflow: el.scrollWidth > el.clientWidth + 1 }))`);
+    for (const tt of tileTitles) {
+      assert.ok(!tt.overflow, 'titre tuile EN sans débordement : ' + tt.text);
+      assert.ok(tt.h <= tt.lh * 2.2, 'titre tuile EN <= 2 lignes : ' + tt.text + ' h=' + tt.h + ' lh=' + tt.lh);
+    }
+    for (const [pole, sub] of [['club','identity'],['club','staff'],['club','settings'],['team','tactics'],
                                ['transfers','auctions'],['transfers','loans'],['tournaments','cups']]) {
       assert.ok(await clickPole(pole), 'pôle EN ' + pole);
       assert.ok(await clickSub(sub), 'sous-page EN ' + sub);
