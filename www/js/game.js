@@ -263,10 +263,12 @@ function acceptSponsor(state, offerId) {
   migrate(state);
   const offer = state.sponsorOffers.find(o => o.id === offerId);
   if (!offer) throw new Error('Offre sponsor introuvable');
-  state.sponsor = { ...offer, seasonsLeft: 1 };
+  const sponsorMult = facilityEffects(state).sponsorMultiplier;
+  state.sponsor = { ...offer, amount: Math.round(offer.amount * sponsorMult),
+    perMatch: Math.round(offer.perMatch * sponsorMult), seasonsLeft: 1 };
   state.sponsorOffers = [];
-  addFinance(state, `Sponsor ${offer.name} (signature)`, offer.amount);
-  addNews(state, `${offer.name} devient sponsor principal : ${offer.amount} € + ${offer.perMatch} €/journée.`);
+  addFinance(state, `Sponsor ${offer.name} (signature)`, state.sponsor.amount);
+  addNews(state, `${offer.name} devient sponsor principal : ${state.sponsor.amount} € + ${state.sponsor.perMatch} €/journée.`);
   return state.sponsor;
 }
 
@@ -305,7 +307,7 @@ function createGame(input) {
     nextKickoff: kickoff.toISOString(),
     teams, fixtures: makeFixtures(), results: {},
     sponsor: null, sponsorOffers: sponsorOffers(division),
-    auctions: [], news: [`Bienvenue à ${input.name} ! Départ en Division ${division}, poule ${group}. Premier match de ligue à 19h00 UTC, coupe nationale à 13h00 UTC les jours de tour.`],
+    auctions: [], news: [`${input.name} · Division ${division}, poule ${group}. Ligue à 19h00 UTC, coupe nationale à 13h00 UTC les jours de tour, continentales à 16h00 UTC.`],
     lastDaily: null, trainDoneToday: false, liveMatch: null,
   };
   migrate(state); /* initialise coupe, continental, coefficients, académie, objectifs… */
@@ -621,7 +623,10 @@ function staffWageTotal(state) {
 
 /* ---- Marché : filtres, surveillance (point 6) ---- */
 function scoutLevelOf(state) {
-  return state && state.staff && state.staff.scout ? state.staff.scout.level : 1;
+  const staff = state && state.staff && state.staff.scout ? state.staff.scout.level : 1;
+  const bonus = state && state.stadium && state.stadium.facilities
+    ? (clamp(parseInt(state.stadium.facilities.scouting) || 1, 1, 5) - 1) * 0.5 : 0;
+  return staff + bonus;
 }
 function auctionPublicView(state, a) {
   const scout = scoutLevelOf(state);
@@ -1133,6 +1138,19 @@ function courtSnapshot(match, phase) {
   return snap;
 }
 
+/* Vitesses affichées/animées, dérivées des attributs (jamais décoratives) :
+   service ~70-128 km/h, attaque ~75-132 km/h selon puissance effective. */
+function serveSpeedKmh(server, ctx, risk) {
+  return Math.round(clamp(56 + eff(server, 'servePow', ctx) * 0.62 + (risk - 3) * 2.5, 66, 132));
+}
+function attackSpeedKmh(attacker, ctx, kind) {
+  return Math.round(clamp(60 + eff(attacker, 'attPow', ctx) * 0.58 + (kind === 'MB' ? 4 : kind === 'PIPE' ? 2 : 0), 70, 138));
+}
+/* Durée d'une frappe : plus c'est rapide, plus le ballon traverse vite. */
+function strikeDur(kmh, base) {
+  return Math.round(clamp(base - (kmh - 80) * 5.5, 360, 980));
+}
+
 function genRally(state, match) {
   const actions = [];
   const S = match.serving, R = 1 - S;
@@ -1180,7 +1198,8 @@ function genRally(state, match) {
   });
   const server = serverOf(sSide);
   const risk = (sTactics.k2 && sTactics.k2.serveRisk) || 3;
-  act('info', S, `${server.name} au service`, `${server.name} to serve`, 650, server);
+  act('info', S, `${server.name} au service`, `${server.name} to serve`, 560, server,
+    { viz: { kind: 'servePrep', fromId: server.id } });
 
   /* Réceptionneurs : les ailiers sur le terrain + le libéro entré à la
      place du central arrière (+ pointe si formation à 4). Le central
@@ -1208,32 +1227,52 @@ function genRally(state, match) {
 
   const servePower = (f(eff(server,'servePow',ctxFor(S,server))) + f(eff(server,'serveAcc',ctxFor(S,server)))) / 2 + (risk - 3) * 3;
   const recSkill = f(eff(receiver,'reception',ctxFor(R,receiver)));
+  const serveKmh = serveSpeedKmh(server, ctxFor(S, server), risk);
+  const recZone = ((rEff.players.indexOf(receiver) - (rSide.rotation % 6)) + 6) % 6;
+  const serveLane = [0.8, 0.8, 0.5, 0.2, 0.2, 0.5][recZone] + rand(-0.07, 0.07);
+  const serveDepth = clamp(0.62 + rand(-0.18, 0.3) + (risk - 3) * 0.04, 0.3, 0.97);
   const errP = clamp(0.075 + (risk - 3) * 0.018 - (f(eff(server,'serveAcc',ctxFor(S,server))) - 80) * 0.0012, 0.02, 0.2);
   const aceP = clamp(0.105 + (servePower - recSkill) * 0.006, 0.015, 0.3);
   const rollServe = rng();
   st(sSide, server);
   if (rollServe < errP) {
     st(sSide, server).serveErr++;
-    act('serve', S, `Service faute de ${server.name}`, `Service error by ${server.name}`, 800, server);
+    act('serve', S, `Service faute de ${server.name} (${serveKmh} km/h)`, `Service error by ${server.name} (${serveKmh} km/h)`,
+      strikeDur(serveKmh, 900), server,
+      { viz: { kind: 'serve', outcome: 'error', speedKmh: serveKmh, fromId: server.id, toId: receiver.id, lane: serveLane, depth: 1.08 } });
     return finishRally(match, actions, R, `Point ${match.sides[R].team.name} — faute de service`);
   }
   st(rSide, receiver).rec++;
   if (rollServe < errP + aceP) {
     st(sSide, server).aces++; st(sSide, server).pts++;
     st(rSide, receiver).recErr++;
-    act('serve', S, `ACE de ${server.name} !`, `ACE by ${server.name}!`, 850, server);
+    act('serve', S, `ACE de ${server.name} ! (${serveKmh} km/h)`, `ACE by ${server.name}! (${serveKmh} km/h)`,
+      strikeDur(serveKmh, 950), server,
+      { viz: { kind: 'serve', outcome: 'ace', speedKmh: serveKmh, fromId: server.id, toId: receiver.id, lane: serveLane, depth: serveDepth, quality: 0 } });
     return finishRally(match, actions, S, `Point ${match.sides[S].team.name} — ace de ${server.name}`);
   }
-  /* Qualité de réception 0..3 */
+  /* Qualité de réception 0..3 : parfaite = sur le passeur, bonne = passeur
+     court, faible = passe de secours probable, manquée = hors zone. */
   const qRoll = rng() + (recSkill - servePower) * 0.006;
   const recQ = qRoll > 0.82 ? 3 : qRoll > 0.45 ? 2 : qRoll > 0.16 ? 1 : 0;
   if (recQ >= 2) st(rSide, receiver).recPos++;
   if (recQ === 3) st(rSide, receiver).recPerf++;
   const recLabel = ['Réception manquée', 'Réception faible', 'Bonne réception', 'Réception parfaite'][recQ];
   const recLabelEn = ['Poor reception', 'Weak reception', 'Good reception', 'Perfect reception'][recQ];
-  act('reception', R, `${recLabel} de ${receiver.name}`, `${recLabelEn} by ${receiver.name}`, 700, receiver);
+  const recPrecision = Math.round(clamp(([3.6, 2.1, 0.9, 0.25][recQ] + rand(-0.3, 0.5))
+    * clamp(78 / Math.max(30, eff(receiver, 'reception', ctxFor(R, receiver))), 0.55, 1.7), 0.05, 5.5) * 10) / 10;
+  const receptionAction = {
+    t: 'reception', team: R === 0 ? 'home' : 'away',
+    text: `${recLabel} de ${receiver.name}`, textEn: `${recLabelEn} by ${receiver.name}`,
+    dur: Math.round(strikeDur(serveKmh, 900) + 300), actorId: receiver.id,
+    court: courtSnapshot(match, 'rally'),
+    viz: { kind: 'reception', quality: recQ, precision: recPrecision, speedKmh: serveKmh,
+      fromId: server.id, toId: receiver.id, lane: serveLane, depth: serveDepth },
+  };
+  actions.push(receptionAction);
   if (recQ === 0 && rng() < 0.35) {
     st(rSide, receiver).recErr++;
+    receptionAction.viz.outcome = 'error';
     return finishRally(match, actions, S, `Point ${match.sides[S].team.name} — réception manquée`);
   }
   /* Échanges : attaque de l'équipe R, puis contre-attaques */
@@ -1262,79 +1301,176 @@ function genRally(state, match) {
     }
     const setQ = clamp(firstTouchQ + (f(eff(setter,'setAcc',ctxFor(atkSide,setter))) - 82) * 0.02 + rand(-0.5, 0.5), 0, 3.4);
     st(aSide, setter).sets++;
-    act('set', atkSide, backup ? `Passe de secours de ${setter.name}` : `Passe de ${setter.name}`,
-        backup ? `Emergency set by ${setter.name}` : `Set by ${setter.name}`, 650, setter);
-    /* Choix de l'attaquant selon distribution et disponibilité */
+    if (exchange === 0 && receptionAction) receptionAction.viz.setterId = setter.id;
+    const setPrecision = Math.round(clamp((3.4 - setQ) * 0.55
+      * clamp(80 / Math.max(30, eff(setter, 'setAcc', ctxFor(atkSide, setter))), 0.55, 1.7)
+      + rand(-0.1, 0.25), 0.05, 3.2) * 10) / 10;
+    const setTempo = eff(setter, 'setTempo', ctxFor(atkSide, setter));
+    const setAction = {
+      t: 'set', team: atkSide === 0 ? 'home' : 'away',
+      text: backup ? `Passe de secours de ${setter.name}` : `Passe de ${setter.name}`,
+      textEn: backup ? `Emergency set by ${setter.name}` : `Set by ${setter.name}`,
+      dur: Math.round(clamp(680 - (setTempo - 55) * 4.5 - (setQ - 1.8) * 55, 380, 800)),
+      actorId: setter.id, court: courtSnapshot(match, 'rally'),
+      viz: { kind: 'set', quality: Math.round(setQ * 10) / 10, precision: setPrecision,
+        fromId: firstToucher ? firstToucher.id : null, setterId: setter.id, backup: !!backup },
+    };
+    actions.push(setAction);
+    /* Choix de l'attaquant selon distribution et disponibilité.
+       Le passeur (titulaire ou de secours) ne peut pas attaquer sa propre
+       passe : la passe va quasiment toujours sur un attaquant, puis
+       l'attaque est montrée. Seule exception : la feinte de deuxième
+       touche, rare (~1 % des passes éligibles) et journalisée. */
     const front = frontRowIndices(aSide).map(i => aEff.players[i]);
     const dist = plan.distribution || { oh: 42, mb: 24, opp: 24, pipe: 10 };
+    const notSetter = p => p && p.id !== setter.id;
     const options = [];
-    const ohFront = front.filter(p => p.pos === 'OH');
-    const ohBack = aEff.players.filter(p => p.pos === 'OH' && !front.includes(p));
-    const mbFront = front.filter(p => p.pos === 'MB');
-    const oppFront = front.filter(p => p.pos === 'OPP');
-    const oppBack = aEff.players.filter(p => p.pos === 'OPP' && !front.includes(p));
+    const ohFront = front.filter(p => p.pos === 'OH' && notSetter(p));
+    const ohBack = aEff.players.filter(p => p.pos === 'OH' && !front.includes(p) && notSetter(p));
+    const mbFront = front.filter(p => p.pos === 'MB' && notSetter(p));
+    const oppFront = front.filter(p => p.pos === 'OPP' && notSetter(p));
+    const oppBack = aEff.players.filter(p => p.pos === 'OPP' && !front.includes(p) && notSetter(p));
     if (ohFront.length) options.push({ pool: ohFront, w: dist.oh, kind: 'OH' });
     if (mbFront.length && setQ >= 1.8) options.push({ pool: mbFront, w: dist.mb * (setQ >= 2.6 ? 1.25 : 0.7), kind: 'MB' });
     if (oppFront.length || oppBack.length) options.push({ pool: [...oppFront, ...oppBack], w: dist.opp, kind: 'OPP' });
     if (ohBack.length && setQ >= 1.4) options.push({ pool: ohBack, w: dist.pipe, kind: 'PIPE' });
-    if (!options.length) options.push({ pool: aEff.players.filter(p => p.pos !== 'S' && p.pos !== 'L'), w: 1, kind: 'OH' });
+    if (!options.length) options.push({ pool: aEff.players.filter(p => p.pos !== 'S' && p.pos !== 'L' && notSetter(p)), w: 1, kind: 'OH' });
     tot = options.reduce((a, o) => a + o.w, 0); roll = rng() * tot;
     let chosen = options[0];
     for (const o of options) { roll -= o.w; if (roll <= 0) { chosen = o; break; } }
-    const attacker = pick(chosen.pool);
-    /* Bloc adverse : deux bloqueurs de première ligne */
-    const dFront = frontRowIndices(dSide).map(i => dEff.players[i]).filter(p => p.pos !== 'L');
-    const blockers = dFront.sort((a, b) => (b.attrs.blockRead + b.attrs.blockTime) - (a.attrs.blockRead + a.attrs.blockTime)).slice(0, 2);
+    let attacker = pick(chosen.pool);
+    const setterFront = front.includes(setter);
+    const dump = !backup && setter.pos === 'S' && setterFront && setQ >= 2.2 && rng() < 0.016;
+    if (dump) { attacker = setter; chosen = { pool: [setter], w: 1, kind: 'DUMP' }; }
+    const atkIdx = aEff.players.indexOf(attacker);
+    const atkZoneNum = ((atkIdx - (aSide.rotation % 6)) + 6) % 6;
+    const atkZone = chosen.kind === 'PIPE' ? 'pipe' : String(atkZoneNum + 1);
+    const atkPhase = exchange === 0 ? 'K1' : 'K2';
+    /* Couloir d'attaque (0 = aile gauche de l'attaquant, 1 = aile droite)
+       et cible au sol : croisée ou ligne selon précision d'attaque. */
+    const baseLane = chosen.kind === 'MB' || chosen.kind === 'PIPE' ? 0.5
+      : chosen.kind === 'OPP' ? 0.84 : chosen.kind === 'DUMP' ? 0.62 : 0.16;
+    const attAccEff = eff(attacker, 'attAcc', ctxFor(atkSide, attacker));
+    const cross = rng() < clamp(0.35 + (attAccEff - 55) * 0.006, 0.2, 0.75);
+    const targetLane = clamp(cross ? 1 - baseLane + rand(-0.12, 0.12)
+      : baseLane + rand(-0.1, 0.1), 0.04, 0.96);
+    const targetDepth = clamp(rand(0.35, 0.92) + (chosen.kind === 'MB' ? -0.18 : 0), 0.12, 0.97);
+    const atkKmh = dump ? Math.round(clamp(34 + eff(setter, 'setAcc', ctxFor(atkSide, setter)) * 0.22, 40, 62))
+      : attackSpeedKmh(attacker, ctxFor(atkSide, attacker), chosen.kind);
+    setAction.viz.toId = attacker.id;
+    setAction.viz.attackerId = attacker.id;
+    setAction.viz.attackKind = chosen.kind;
+    setAction.viz.lane = baseLane;
+    setAction.viz.dump = !!dump;
+    if (chosen.kind === 'MB') setAction.dur = Math.round(setAction.dur * 0.72); /* passe rapide centrale */
+    /* Bloc adverse : bloqueurs de première ligne qui se déplacent face à
+       l'attaquant. Nombre selon lisibilité de la passe et lecture :
+       passe faible/lisible = bloc triple plus souvent, centrale rapide =
+       bloc simple/double en retard. */
+    const dFrontAll = frontRowIndices(dSide).map(i => dEff.players[i]).filter(p => p.pos !== 'L');
+    const laneOfDef = p => {
+      const z = ((dEff.players.indexOf(p) - (dSide.rotation % 6)) + 6) % 6;
+      return [0.8, 0.8, 0.5, 0.2, 0.2, 0.5][z];
+    };
+    const readAvg = dFrontAll.length
+      ? dFrontAll.reduce((a, b) => a + eff(b, 'blockRead', ctxFor(1 - atkSide, b)), 0) / dFrontAll.length : 55;
+    let blockCount = 2;
+    const bcRoll = rng() + (readAvg - 62) * 0.006 + (2.1 - setQ) * 0.16
+      + (chosen.kind === 'MB' ? -0.34 : chosen.kind === 'PIPE' ? -0.18 : 0)
+      + (dump ? -0.5 : 0);
+    if (bcRoll > 0.86) blockCount = 3;
+    else if (bcRoll < 0.3) blockCount = 1;
+    blockCount = clamp(blockCount, 1, Math.max(1, dFrontAll.length));
+    const blockers = dFrontAll.slice()
+      .sort((a, b) => Math.abs(laneOfDef(a) - (1 - baseLane)) - Math.abs(laneOfDef(b) - (1 - baseLane))
+        || (b.attrs.blockRead + b.attrs.blockTime) - (a.attrs.blockRead + a.attrs.blockTime))
+      .slice(0, blockCount);
     const blockSkill = blockers.length ? blockers.reduce((a, b) => a + (f(eff(b,'blockRead',ctxFor(1-atkSide,b))) + f(eff(b,'blockTime',ctxFor(1-atkSide,b)))) / 2, 0) / blockers.length : 60;
+    const defendersAll = backRowIndices(dSide).map(i => dEff.players[i]).filter(Boolean);
+    const digSkill = defendersAll.length
+      ? defendersAll.reduce((a, b) => a + f(eff(b, 'defense', ctxFor(1 - atkSide, b))), 0) / defendersAll.length : 70;
     const attSkill = (f(eff(attacker,'attPow',ctxFor(atkSide,attacker))) + f(eff(attacker,'attAcc',ctxFor(atkSide,attacker)))) / 2 + (setQ - 1.8) * 4 + (chosen.kind === 'MB' ? 4 : 0);
     const diff = attSkill - blockSkill;
-    const killP = clamp(0.47 + diff * 0.005, 0.14, 0.78);
-    const blockP = clamp(0.125 - diff * 0.0028 + ((plan.block === 'commit') ? 0.01 : 0), 0.02, 0.22);
-    const attErrP = clamp(0.085 - (f(eff(attacker,'attAcc',ctxFor(atkSide,attacker))) - 80) * 0.0012 - (setQ - 1.8) * 0.012, 0.025, 0.2);
+    let killP = clamp(0.47 + diff * 0.005 - (digSkill - 82) * 0.0016 - (blockCount - 2) * 0.035, 0.14, 0.78);
+    let blockP = clamp(0.125 - diff * 0.0028 + ((plan.block === 'commit') ? 0.01 : 0) + (blockCount - 2) * 0.03, 0.02, 0.24);
+    let attErrP = clamp(0.085 - (f(eff(attacker,'attAcc',ctxFor(atkSide,attacker))) - 80) * 0.0012 - (setQ - 1.8) * 0.012, 0.025, 0.2);
+    if (dump) { killP = clamp(0.58 + (setQ - 2.2) * 0.12 - (readAvg - 62) * 0.004, 0.35, 0.78); blockP = 0.03; attErrP = 0.05; }
     st(aSide, attacker).att++;
-    const atkIdx = aEff.players.indexOf(attacker);
-    const atkZone = chosen.kind === 'PIPE' ? 'pipe'
-      : String(((atkIdx - (aSide.rotation % 6)) + 6) % 6 + 1);
-    const atkPhase = exchange === 0 ? 'K1' : 'K2';
     const recordAttack = outcome => match._rallyMeta.attacks.push({
       team: atkSide, actorId: attacker.id, kind: chosen.kind, zone: atkZone,
       phase: atkPhase, outcome,
     });
+    const atkViz = outcome => ({ kind: dump ? 'dump' : 'attack', outcome, speedKmh: atkKmh,
+      attackerId: attacker.id, setterId: setter.id, attackKind: chosen.kind,
+      lane: baseLane, targetLane, targetDepth,
+      blockerIds: blockers.map(b => b.id), blockCount });
     const r2 = rng();
     if (r2 < killP) {
       st(aSide, attacker).attKill++; st(aSide, attacker).pts++;
-      if (setter.id !== attacker.id) st(aSide, setter).assists++;
+      if (!dump && setter.id !== attacker.id) st(aSide, setter).assists++;
       recordAttack('kill');
-      act('attack', atkSide, `Attaque gagnante de ${attacker.name} !`, `Kill by ${attacker.name}!`, 800, attacker,
-        { zone: atkZone, kind: chosen.kind, phase: atkPhase, outcome: 'kill' });
-      return finishRally(match, actions, atkSide, `Point ${aSide.team.name} — attaque de ${attacker.name}`);
+      act('attack', atkSide,
+        dump ? `Feinte du passeur (deuxième touche) de ${attacker.name} : point !`
+             : `Attaque gagnante de ${attacker.name} ! (${atkKmh} km/h)`,
+        dump ? `Setter dump (second touch) by ${attacker.name}: point!`
+             : `Kill by ${attacker.name}! (${atkKmh} km/h)`,
+        strikeDur(atkKmh, dump ? 760 : 900), attacker,
+        { zone: atkZone, kind: chosen.kind, phase: atkPhase, outcome: 'kill', viz: atkViz('kill') });
+      return finishRally(match, actions, atkSide, `Point ${aSide.team.name} — ${dump ? 'feinte du passeur' : 'attaque'} de ${attacker.name}`);
     }
     if (r2 < killP + blockP) {
-      const blocker = blockers[0];
+      const blocker = blockers.slice().sort((a, b) =>
+        (b.attrs.blockRead + b.attrs.blockTime) - (a.attrs.blockRead + a.attrs.blockTime))[0];
       if (blocker) { st(dSide, blocker).blocks++; st(dSide, blocker).pts++; }
       recordAttack('blocked');
-      act('block', 1 - atkSide, `BLOC de ${blocker ? blocker.name : dSide.team.name} !`, `BLOCK by ${blocker ? blocker.name : dSide.team.name}!`, 800, blocker,
-        { zone: atkZone, kind: chosen.kind, phase: atkPhase, outcome: 'blocked' });
+      act('block', 1 - atkSide,
+        `${blockCount >= 3 ? 'TRIPLE BLOC' : blockCount === 2 ? 'DOUBLE BLOC' : 'BLOC'} de ${blocker ? blocker.name : dSide.team.name} !`,
+        `${blockCount >= 3 ? 'TRIPLE BLOCK' : blockCount === 2 ? 'DOUBLE BLOCK' : 'BLOCK'} by ${blocker ? blocker.name : dSide.team.name}!`,
+        strikeDur(atkKmh, 880), blocker,
+        { zone: atkZone, kind: chosen.kind, phase: atkPhase, outcome: 'blocked', viz: atkViz('blocked') });
       return finishRally(match, actions, 1 - atkSide, `Point ${dSide.team.name} — bloc`);
     }
     if (r2 < killP + blockP + attErrP) {
       st(aSide, attacker).attErr++;
       recordAttack('error');
-      act('attack', atkSide, `Attaque faute de ${attacker.name}`, `Attack error by ${attacker.name}`, 750, attacker,
-        { zone: atkZone, kind: chosen.kind, phase: atkPhase, outcome: 'error' });
+      act('attack', atkSide,
+        dump ? `Feinte du passeur (deuxième touche) faute de ${attacker.name}`
+             : `Attaque faute de ${attacker.name}`,
+        dump ? `Setter dump (second touch) error by ${attacker.name}`
+             : `Attack error by ${attacker.name}`,
+        strikeDur(atkKmh, 860), attacker,
+        { zone: atkZone, kind: chosen.kind, phase: atkPhase, outcome: 'error', viz: atkViz('error') });
       return finishRally(match, actions, 1 - atkSide, `Point ${dSide.team.name} — faute d'attaque`);
     }
     /* Défense puis contre-attaque : les 3 arrières effectifs (libéro
-       inclus, central arrière sorti exclu), tirage pondéré défense. */
-    const defenders = backRowIndices(dSide).map(i => dEff.players[i]).filter(Boolean);
-    let dTot = defenders.reduce((a, p) => a + Math.max(5, p.attrs.defense), 0), dRoll = rng() * dTot;
+       inclus, central arrière sorti exclu), tirage pondéré par la défense
+       et la proximité avec la cible de l'attaque. Qualité de défense
+       selon défense du joueur face à la puissance d'attaque. */
+    const defenders = defendersAll;
+    const laneOfBack = p => {
+      const z = ((dEff.players.indexOf(p) - (dSide.rotation % 6)) + 6) % 6;
+      return [0.8, 0.8, 0.5, 0.2, 0.2, 0.5][z];
+    };
+    const dWeights = defenders.map(p => Math.max(5, p.attrs.defense)
+      * clamp(1.55 - Math.abs(laneOfBack(p) - targetLane) * 1.5, 0.45, 1.55)
+      * (p.pos === 'L' ? 1.3 : 1));
+    let dTot = dWeights.reduce((a, w) => a + w, 0), dRoll = rng() * dTot;
     let defender = defenders[0];
-    for (const p of defenders) { dRoll -= Math.max(5, p.attrs.defense); if (dRoll <= 0) { defender = p; break; } }
+    for (let i = 0; i < defenders.length; i++) { dRoll -= dWeights[i]; if (dRoll <= 0) { defender = defenders[i]; break; } }
     st(dSide, defender).digs++;
     recordAttack('dig');
-    act('defense', 1 - atkSide, `Défense de ${defender.name} !`, `Dig by ${defender.name}!`, 700, defender,
-      { zone: atkZone, kind: chosen.kind, phase: atkPhase, outcome: 'dig' });
-    firstTouchQ = rng() < 0.45 ? 2 : 1;
+    const digQroll = rng() + (f(eff(defender, 'defense', ctxFor(1 - atkSide, defender))) - attSkill) * 0.007;
+    const digQ = digQroll > 0.86 ? 3 : digQroll > 0.52 ? 2 : digQroll > 0.2 ? 1 : 0;
+    const digPrecision = Math.round(clamp(([3.4, 2.0, 0.9, 0.3][digQ] + rand(-0.25, 0.45))
+      * clamp(78 / Math.max(30, eff(defender, 'defense', ctxFor(1 - atkSide, defender))), 0.55, 1.7), 0.05, 5) * 10) / 10;
+    act('defense', 1 - atkSide,
+      dump ? `Défense de ${defender.name} sur la feinte du passeur !` : `Défense de ${defender.name} !`,
+      dump ? `Dig by ${defender.name} on the setter dump!` : `Dig by ${defender.name}!`,
+      Math.round(strikeDur(atkKmh, 880) + 280), defender,
+      { zone: atkZone, kind: chosen.kind, phase: atkPhase, outcome: 'dig',
+        viz: { ...atkViz('dig'), kind: 'defense', defenderId: defender.id,
+          quality: digQ, precision: digPrecision } });
+    firstTouchQ = digQ;
     firstToucher = defender;
     atkSide = 1 - atkSide;
   }
@@ -1342,8 +1478,8 @@ function genRally(state, match) {
   return finishRally(match, actions, winner, `Point ${match.sides[winner].team.name} — long échange`);
 }
 function finishRally(match, actions, winner, label) {
-  actions.push({ t: 'point', team: winner === 0 ? 'home' : 'away', text: label, textEn: label, dur: 900, winner,
-    actorId: null, court: courtSnapshot(match, 'rally'),
+  actions.push({ t: 'point', team: winner === 0 ? 'home' : 'away', text: label, textEn: label, dur: 760, winner,
+    actorId: null, court: courtSnapshot(match, 'rally'), viz: { kind: 'point', winner },
     meta: match._rallyMeta ? JSON.parse(JSON.stringify(match._rallyMeta)) : null });
   return actions;
 }
@@ -1776,7 +1912,7 @@ function finalizeMatch(state, match) {
          en localStorage, lecture replay inchangée. */
       actions: (match.actionsLog || []).map(a => {
         const out = { t: a.t, team: a.team, text: a.text, textEn: a.textEn, dur: a.dur,
-          actorId: a.actorId, court: a.court };
+          actorId: a.actorId, court: a.court, viz: a.viz || null };
         if (a.zone) { out.zone = a.zone; out.kind = a.kind; out.phase = a.phase; out.outcome = a.outcome; }
         if (a.meta) out.meta = a.meta;
         if (a.t === 'point') {
@@ -2278,6 +2414,12 @@ function ensureDaily(state, opts) {
     } else state.loginStreak = 1;
     state.lastDaily = today;
     state.trainDoneToday = false;
+    const medLvl = state.stadium && state.stadium.facilities
+      ? clamp(parseInt(state.stadium.facilities.medical) || 1, 1, 5) : 1;
+    if (medLvl > 1) for (const p of state.teams[0].squad) {
+      p.form = clamp(p.form + (medLvl - 1) * 0.8, 0, 100);
+      p.morale = clamp(p.morale + (medLvl - 1) * 0.3, 0, 100);
+    }
     state.objectives.dailyDate = today;
     state.objectives.daily = dailyObjectives();
     const wk = weekKeyOf(now);
@@ -2317,7 +2459,8 @@ function train(state, axis) {
   const effects = staffEffects(state.staff);
   const sector = axis === 'set' ? 'setting' : axis;
   const staffMult = effects.assistant.trainingMultiplier
-    * (effects.preparer.sector === sector ? effects.preparer.trainingMultiplierOnSector : 1);
+    * (effects.preparer.sector === sector ? effects.preparer.trainingMultiplierOnSector : 1)
+    * facilityEffects(state).trainingMultiplier;
   const hasMentor = state.teams[0].squad.some(p => (p.traits || []).includes('mentor'));
   for (const p of state.teams[0].squad) {
     ensurePlayerIdentity(p);
@@ -2643,6 +2786,99 @@ const CONT_ROUNDS = [
   { md: 20, stage: 'finale', label: 'Finale' },
 ];
 const STADIUM_LEVELS = [1500, 3000, 5000, 8000, 12000, 18000, 25000];
+/* Infrastructures du stade (niveaux 1..5, tribunes 1..7 et centre de
+   formation 1..5 existants inclus dans la même page). Chaque bâtiment a
+   un effet réel et chiffré, affiché avant achat ; coûts croissants
+   calibrés sur l'économie (budget de départ 60 000 € en bas de pyramide,
+   sponsor D5 ~12 000 €/saison + billetterie) : un bâtiment niveau 2 est
+   accessible dès la première saison, le niveau 5 est un objectif D1/D2. */
+const FACILITIES = [
+  { id: 'stands', max: 7 },
+  { id: 'shop', max: 5 },
+  { id: 'academy', max: 5 },
+  { id: 'gym', max: 5 },
+  { id: 'medical', max: 5 },
+  { id: 'scouting', max: 5 },
+  { id: 'fanzone', max: 5 },
+  { id: 'parking', max: 5 },
+];
+const FACILITY_IDS = FACILITIES.map(f => f.id);
+function defaultFacilities() {
+  return { shop: 1, gym: 1, medical: 1, scouting: 1, fanzone: 1, parking: 1 };
+}
+/* Bots : infrastructures selon division (déterministe par nom), effet réel
+   sur leur progression (musculation) — pas de décor. */
+function botFacilities(team) {
+  const div = clamp(team.division || 5, 1, 5);
+  const r = detRng('facilities-' + (team.name || '') + '-' + div);
+  const base = [0, 4, 3, 3, 2, 1][div];
+  const out = {};
+  for (const id of Object.keys(defaultFacilities()))
+    out[id] = clamp(base + Math.floor(r() * 2) - (div >= 4 ? 0 : 1), 1, 5);
+  return out;
+}
+function ensureFacilities(state) {
+  if (!state.stadium) state.stadium = { capacity: STADIUM_LEVELS[0], level: 1 };
+  if (!state.stadium.facilities || typeof state.stadium.facilities !== 'object')
+    state.stadium.facilities = defaultFacilities();
+  for (const id of Object.keys(defaultFacilities())) {
+    const v = parseInt(state.stadium.facilities[id]) || 1;
+    state.stadium.facilities[id] = clamp(v, 1, 5);
+  }
+  return state.stadium.facilities;
+}
+function facilityLevel(state, id) {
+  if (id === 'stands') return (state.stadium && state.stadium.level) || 1;
+  if (id === 'academy') return (state.academy && state.academy.level) || 1;
+  return ensureFacilities(state)[id] || 1;
+}
+/* Effets chiffrés courants (niveau actuel) : source unique UI + moteur. */
+function facilityEffects(state) {
+  const lvl = id => facilityLevel(state, id);
+  return {
+    shopPerSpectator: Math.round((0.35 + (lvl('shop') - 1) * 0.45) * 100) / 100,
+    academyYouthBonus: (lvl('academy') - 1) * 2,
+    trainingMultiplier: Math.round((1 + (lvl('gym') - 1) * 0.07) * 100) / 100,
+    formRecovery: (lvl('medical') - 1) * 0.8,
+    moraleLossReduction: (lvl('medical') - 1) * 0.6,
+    scoutBonus: Math.round((lvl('scouting') - 1) * 0.5 * 10) / 10,
+    fillBonus: Math.round(((lvl('fanzone') - 1) * 0.02 + (lvl('parking') - 1) * 0.015) * 1000) / 1000,
+    sponsorMultiplier: Math.round((1 + (lvl('fanzone') - 1) * 0.04) * 100) / 100,
+  };
+}
+function facilityUpgradeCost(state, id) {
+  if (id === 'stands') return stadiumUpgradeCost(state);
+  if (id === 'academy') return state.academy.level >= 5 ? null : 15000 * state.academy.level;
+  const meta = FACILITIES.find(f => f.id === id);
+  if (!meta) throw new Error('Infrastructure inconnue : ' + id);
+  const lvl = facilityLevel(state, id);
+  if (lvl >= meta.max) return null;
+  const base = { shop: 9000, gym: 11000, medical: 10000, scouting: 8000, fanzone: 12000, parking: 7000 }[id] || 10000;
+  return Math.round(base * Math.pow(1.85, lvl - 1) / 100) * 100;
+}
+function upgradeFacility(state, id) {
+  migrate(state);
+  if (id === 'stands') return { id, ...upgradeStadium(state) };
+  if (id === 'academy') return { id, ...upgradeAcademy(state) };
+  const cost = facilityUpgradeCost(state, id);
+  if (cost == null) throw new Error('Infrastructure déjà au niveau maximum');
+  if (state.budget < cost) throw new Error(`Budget insuffisant : infrastructure ${cost} €`);
+  addFinance(state, `Infrastructure : ${id} niveau ${facilityLevel(state, id) + 1}`, -cost);
+  ensureFacilities(state)[id]++;
+  const level = facilityLevel(state, id);
+  addNews(state, `Infrastructure améliorée : ${id} niveau ${level}.`);
+  return { id, level, cost, nextCost: facilityUpgradeCost(state, id), effects: facilityEffects(state) };
+}
+function facilitiesView(state) {
+  const effects = facilityEffects(state);
+  return FACILITIES.map(meta => ({
+    id: meta.id, level: facilityLevel(state, meta.id), max: meta.max,
+    upgradeCost: facilityUpgradeCost(state, meta.id),
+    capacity: meta.id === 'stands' ? state.stadium.capacity : undefined,
+    nextCapacity: meta.id === 'stands' && state.stadium.level < STADIUM_LEVELS.length
+      ? STADIUM_LEVELS[state.stadium.level] : undefined,
+  })).concat([]);
+}
 const TICKET_PRICE = [0, 18, 15, 12, 10, 8]; /* par division */
 const STAT_CAP_PER_SEASON = 40; /* points d'attribut achetables max / saison */
 const DAILY_CREDITS = 5;
@@ -2767,11 +3003,13 @@ function attendancePreview(state, oppName) {
   const ticketPrice = ticketPriceForDivision(state.club.division);
   const rivalry = state.rivalries && oppName ? state.rivalries[oppName] : null;
   const formBonus = clamp((state.records ? state.records.currentWinStreak : 0) * 0.02, 0, 0.12);
-  const fill = clamp(0.45 + (5 - div) * 0.09 + formBonus + (rivalry && rivalry.played >= 3 ? 0.08 : 0), 0.15, 0.98);
+  const fx = facilityEffects(state);
+  const fill = clamp(0.45 + (5 - div) * 0.09 + formBonus + (rivalry && rivalry.played >= 3 ? 0.08 : 0) + fx.fillBonus, 0.15, 0.98);
   const attendance = Math.round(state.stadium.capacity * fill);
+  const shopIncome = Math.round(attendance * fx.shopPerSpectator);
   return { attendance, capacity: state.stadium.capacity,
     fill: Math.round(fill * 100) / 100, fillPct: Math.round(fill * 1000) / 10,
-    ticketPrice, expectedIncome: attendance * ticketPrice,
+    ticketPrice, shopIncome, expectedIncome: attendance * ticketPrice + shopIncome,
     arenaName: state.teams[0].identity.arenaName,
     stands: attendanceBreakdown(state, attendance) };
 }
@@ -2779,12 +3017,14 @@ function gateIncome(state, oppName) {
   const div = state.club.division;
   const rivalry = state.rivalries && oppName ? state.rivalries[oppName] : null;
   const formBonus = clamp((state.records ? state.records.currentWinStreak : 0) * 0.02, 0, 0.12);
-  const fill = clamp(0.45 + (5 - div) * 0.09 + formBonus + (rivalry && rivalry.played >= 3 ? 0.08 : 0) + rand(-0.05, 0.05), 0.15, 0.98);
+  const fx = facilityEffects(state);
+  const fill = clamp(0.45 + (5 - div) * 0.09 + formBonus + (rivalry && rivalry.played >= 3 ? 0.08 : 0) + fx.fillBonus + rand(-0.05, 0.05), 0.15, 0.98);
   const attendance = Math.round(state.stadium.capacity * fill);
   const ticketPrice = ticketPriceForDivision(div);
-  const income = attendance * ticketPrice;
+  const shopIncome = Math.round(attendance * fx.shopPerSpectator);
+  const income = attendance * ticketPrice + shopIncome;
   return { attendance, capacity: state.stadium.capacity, fill: Math.round(fill * 100) / 100,
-    fillPct: Math.round(fill * 1000) / 10, ticketPrice, income,
+    fillPct: Math.round(fill * 1000) / 10, ticketPrice, shopIncome, income,
     stands: attendanceBreakdown(state, attendance) };
 }
 
@@ -2837,6 +3077,13 @@ function migrate(state) {
     if (!state.seasonStart) state.seasonStart = seasonStartDate(state).toISOString();
     if (!state.phase) state.phase = state.matchday > 18 ? 'intersaison' : 'league';
     if (!state.stadium) state.stadium = { capacity: STADIUM_LEVELS[0], level: 1 };
+    ensureFacilities(state);
+    /* Actualités : retirer les anciens messages de bienvenue parlant de
+       l'équipe/IA remplacée (demande Lucas) des parties déjà créées. */
+    if (Array.isArray(state.news)) {
+      state.news = state.news.filter(n => !/bienvenue/i.test(String(n))
+        && !/place de l'IA|équipe.*remplac|club repris|tu hérites de la position/i.test(String(n)));
+    }
     if (!state.finance) state.finance = { history: [], debtLevel: 0, pointsPenalty: 0, penaltySeason: null };
     if (state.finance.pointsPenalty == null) state.finance.pointsPenalty = 0;
     if (!state.journal) state.journal = [];
@@ -2901,7 +3148,10 @@ function migrate(state) {
     /* ---- Points 3-8 (schéma v3), migration déterministe sans perte ---- */
     for (const team of state.teams) {
       ensureTeamIdentity(team);
-      if (team.bot) { ensureStaff(team, true, team); ensureBotManagerProfile(team); }
+      if (team.bot) {
+        ensureStaff(team, true, team); ensureBotManagerProfile(team);
+        if (!team.facilities) team.facilities = botFacilities(team);
+      }
       for (const pl of team.squad) ensurePlayerIdentity(pl);
     }
     if (!state.staff) {
@@ -2963,7 +3213,7 @@ function makeYouth(state) {
   const p = makePlayer(pos, base, rng() < 0.8 ? state.club.country : pick(COUNTRIES).code);
   p.age = randi(16, 19);
   p.rating = ratingOf(p);
-  p.potential = p.rating + randi(12, 30);
+  p.potential = p.rating + randi(12, 30) + ((state.academy ? state.academy.level : 1) - 1) * 2;
   p.contractSeasons = 3;
   p.value = valueOf(p); p.wage = Math.max(30, Math.round(wageOf(p) * 0.5));
   return p;
@@ -3116,7 +3366,8 @@ function evolveBotTeam(state, bot, intensity) {
   const division = bot.division || state.club.division;
   const target = DIV_BASE[division] + (bot.trend || 0);
   ensureStaff(bot, true, bot);
-  const assistantMult = staffEffects(bot.staff).assistant.trainingMultiplier;
+  const assistantMult = staffEffects(bot.staff).assistant.trainingMultiplier
+    * (1 + (((bot.facilities || {}).gym || 1) - 1) * 0.07);
   for (const p of bot.squad) {
     ensurePlayerIdentity(p);
     const growth = (p.age < 25 ? rand(0, intensity) : p.age > 32 ? rand(-intensity, 0) : rand(-intensity / 3, intensity / 2))
@@ -3164,8 +3415,10 @@ function applyMoraleAfterMatch(state, match, userWon, bonus) {
       p.matchesPlayed = (p.matchesPlayed || 0) + 1;
       p.benchStreak = 0;
       const amp = (p.traits || []).includes('inconsistent') ? 1.8 : 1;
-      p.morale = clamp(p.morale + (userWon ? 4 : -4) + (bonus || 0), 0, 100);
-      p.form = clamp(Math.round(p.form + (userWon ? 2 : -2) * amp), 0, 100);
+      const med = state.stadium && state.stadium.facilities
+        ? clamp(parseInt(state.stadium.facilities.medical) || 1, 1, 5) : 1;
+      p.morale = clamp(p.morale + (userWon ? 4 : -4 + (med - 1) * 0.6) + (bonus || 0), 0, 100);
+      p.form = clamp(Math.round(p.form + ((userWon ? 2 : -2) + (med - 1) * 0.8) * amp), 0, 100);
     } else {
       p.benchStreak = (p.benchStreak || 0) + 1;
       if (p.benchStreak >= 3) p.morale = clamp(p.morale - 3, 0, 100);
@@ -3509,6 +3762,291 @@ function beginIntersaison(state) {
 }
 
 
+
+/* ---------------- Continentales en spectateur ----------------
+   Les deux compétitions de chaque continent sont visibles même sans y
+   participer (demande Lucas) : champ complet déterministe construit sur
+   les places du coefficient des pays (même source que la qualification
+   du joueur, solo et en ligne), poules, classements, résultats révélés
+   à l'heure du coup d'envoi (16h UTC), directs pendant ~14 minutes,
+   phase finale (8 meilleurs premiers de poule -> quarts). Le club du
+   joueur, s'il est qualifié, est injecté avec ses vrais adversaires et
+   ses vrais résultats ; les clubs réels du monde en ligne aussi
+   (state.continentalRealClubs, injecté par le serveur). Aucune donnée
+   persistée : tout est régénéré à graine égale. */
+function contSeededSets(r, strengthDiff) {
+  const winP = clamp(0.5 + strengthDiff * 0.035, 0.12, 0.88);
+  const homeWon = r() < winP;
+  const loserSets = r() < 0.42 ? 0 : r() < 0.72 ? 1 : 2;
+  const sets = [];
+  let hw = 0, aw = 0;
+  const order = [];
+  for (let i = 0; i < 3; i++) order.push(homeWon ? 0 : 1);
+  for (let i = 0; i < loserSets; i++) order.push(homeWon ? 1 : 0);
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  if (loserSets === 2) { /* 5e set décisif en dernier */
+    order.sort((a, b) => 0);
+    const last = homeWon ? 0 : 1;
+    order.splice(order.indexOf(last), 1); order.push(last);
+  }
+  for (const w of order) {
+    const fifth = sets.length === 4;
+    const target = fifth ? 15 : 25;
+    const loserPts = Math.floor(r() * (target - 7)) + (fifth ? 4 : 11);
+    const deuce = r() < 0.14;
+    const winPts = deuce ? target + 2 + Math.floor(r() * 3) : target;
+    const losePts = deuce ? winPts - 2 : Math.min(loserPts, target - 2);
+    sets.push(w === 0 ? [winPts, losePts] : [losePts, winPts]);
+    if (w === 0) hw++; else aw++;
+  }
+  return { sets, setsWon: [hw, aw] };
+}
+function continentalSpectator(state, continent, nowMs) {
+  migrate(state);
+  const userCountry = countryByCode(state.club.country);
+  const continents = [...new Set(COUNTRIES.map(c => c.continent))];
+  if (!continents.includes(continent)) continent = userCountry.continent;
+  const now = nowMs == null ? Date.now() : nowMs;
+  const coef = (state.allCoefficients && state.allCoefficients[continent])
+    || (state.coefficients && state.coefficients.continent === continent
+      ? state.coefficients : initCoefficients(continent, state.season));
+  const champions = (state.allContinentalChampions && state.allContinentalChampions[continent])
+    || (continent === userCountry.continent ? state.continentalChampions : []);
+  const schedule = CONT_ROUNDS.map(r => ({ md: r.md, stage: r.stage, label: r.label,
+    kickoff: kickoffForMd(state, r.md, CONT_HOUR) }));
+  const LIVE_MS = 14 * 60 * 1000;
+  const statusOf = kickoff => {
+    const t = new Date(kickoff).getTime();
+    return now < t ? 'upcoming' : now < t + LIVE_MS ? 'live' : 'done';
+  };
+  const entries = Object.values(coef.countries).sort((a, b) => a.rank - b.rank);
+  const cont = state.continental || {};
+  const userInContinent = continent === userCountry.continent;
+
+  const buildComp = comp => {
+    const elite = comp === 'continental1';
+    const used = new Set([state.club.name]);
+    const clubs = [];
+    for (const entry of entries) {
+      const country = countryByCode(entry.code);
+      const places = elite ? entry.placesElite : entry.placesCup2;
+      for (let i = 0; i < places; i++) {
+        const r = seededRng(hashSeed(`contclub-${continent}-${state.season}-${comp}-${entry.code}-${i}`));
+        const save = rng; rng = r;
+        const name = botClubName(used);
+        rng = save;
+        clubs.push({ name, country: entry.code, countryFr: country.fr, countryEn: country.en,
+          division: elite ? 1 : Math.min(2, country.divisions),
+          strength: Math.round((62 + entry.coefficient * 0.55 - i * 3.2 + (r() * 8 - 4)) * 10) / 10,
+          me: false, myCountry: entry.code === state.club.country, seed: clubs.length });
+      }
+    }
+    /* Clubs réels (monde en ligne) : remplacent des clubs générés du même pays. */
+    const realClubs = (state.continentalRealClubs || []).filter(c => c.comp === comp
+      && countryByCode(c.country) && countryByCode(c.country).continent === continent);
+    for (const rc of realClubs) {
+      if (clubs.some(c => c.name === rc.name)) continue;
+      const idx = clubs.findIndex(c => c.country === rc.country && !c.me);
+      const entry = coef.countries[rc.country] || { coefficient: 10 };
+      const club = { name: rc.name, country: rc.country,
+        countryFr: (countryByCode(rc.country) || {}).fr, countryEn: (countryByCode(rc.country) || {}).en,
+        division: rc.division || (elite ? 1 : 2),
+        strength: Math.round((62 + entry.coefficient * 0.55) * 10) / 10,
+        me: !!rc.me, myCountry: rc.country === state.club.country, real: true, seed: idx >= 0 ? clubs[idx].seed : clubs.length };
+      if (idx >= 0) clubs[idx] = club; else clubs.push(club);
+    }
+    /* Club du joueur qualifié : vrais adversaires de poule injectés. */
+    const userQualified = userInContinent && cont.comp === comp;
+    let userGroupClubs = null;
+    if (userQualified) {
+      const opponents = (cont.group || []).filter(g => !g.me);
+      const mine = { name: state.club.name, country: state.club.country,
+        countryFr: userCountry.fr, countryEn: userCountry.en, division: state.club.division,
+        strength: 70, me: true, myCountry: true, seed: -1 };
+      const oppClubs = opponents.map((g, i) => {
+        const c = countryByCode(g.country) || userCountry;
+        return { name: g.name, country: g.country, countryFr: c.fr, countryEn: c.en,
+          division: elite ? 1 : 2, strength: 68 - i * 2, me: false,
+          myCountry: g.country === state.club.country, seed: 1000 + i };
+      });
+      const removeNames = new Set([mine.name, ...oppClubs.map(c => c.name)]);
+      for (let i = clubs.length - 1; i >= 0; i--) if (removeNames.has(clubs[i].name)) clubs.splice(i, 1);
+      /* Retirer autant de clubs générés que d'injectés (champ constant),
+         en préservant les clubs du pays du joueur quand c'est possible. */
+      let toRemove = 1 + oppClubs.length;
+      for (let i = clubs.length - 1; i >= 0 && toRemove > 0; i--) {
+        if (!clubs[i].myCountry && !clubs[i].real) { clubs.splice(i, 1); toRemove--; }
+      }
+      userGroupClubs = [mine, ...oppClubs];
+    }
+    /* Tirage des poules déterministe (graine continent+saison+compétition). */
+    const drawRng = seededRng(hashSeed(`contdraw-${continent}-${state.season}-${comp}`));
+    const shuffled = clubs.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(drawRng() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    const groupCount = Math.max(1, Math.ceil((shuffled.length + (userGroupClubs ? userGroupClubs.length : 0)) / 4));
+    const groups = [];
+    let cursor = 0;
+    for (let gi = 0; gi < groupCount; gi++) {
+      let members;
+      if (gi === 0 && userGroupClubs) members = userGroupClubs.slice();
+      else {
+        const remainingGroups = groupCount - gi - (userGroupClubs && gi === 0 ? 0 : 0);
+        const size = clamp(Math.ceil((shuffled.length - cursor) / Math.max(1, groupCount - gi - (userGroupClubs ? 1 : 0) + (userGroupClubs ? 0 : 0))), 3, 4);
+        members = shuffled.slice(cursor, cursor + (gi === groupCount - 1 ? shuffled.length - cursor : size));
+        cursor += members.length;
+      }
+      if (!members.length) continue;
+      const letter = gi < 26 ? String.fromCharCode(65 + gi) : 'A' + (gi - 25);
+      const pairsByRound = members.length === 4
+        ? [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]]
+        : members.length === 3
+          ? [[[0, 1]], [[0, 2]], [[1, 2]]]
+          : [[[0, 1]], [[0, 2]], [[1, 2]]].map(rd => rd.filter(([a, b]) => members[a] && members[b]));
+      const table = members.map(c => ({ ...c, pts: 0, w: 0, l: 0, setsW: 0, setsL: 0 }));
+      const matches = [];
+      pairsByRound.forEach((pairs, roundIdx) => {
+        for (const [hi, ai] of pairs) {
+          const home = members[hi], away = members[ai];
+          if (!home || !away) continue;
+          const kickoff = schedule[roundIdx].kickoff;
+          const status = statusOf(kickoff);
+          const r = seededRng(hashSeed(`contmatch-${continent}-${state.season}-${comp}-${letter}-${roundIdx}-${home.name}-${away.name}`));
+          let result = contSeededSets(r, home.strength - away.strength + 1.2);
+          /* Vrais résultats du joueur dans sa poule. */
+          if (userQualified && gi === 0 && (home.me || away.me)) {
+            const oppName = home.me ? away.name : home.name;
+            const hist = (cont.history || []).filter(h => h.opponent === oppName
+              && /Poule/.test(h.stage))[0];
+            if (hist && hist.sets) {
+              const sets = hist.home === home.me || (home.me && hist.home) || (!home.me && !hist.home)
+                ? hist.sets : hist.sets.map(x => [x[1], x[0]]);
+              result = { sets, setsWon: [sets.filter(x => x[0] > x[1]).length, sets.filter(x => x[1] > x[0]).length] };
+            }
+          }
+          const liveSets = status === 'live'
+            ? result.sets.slice(0, Math.max(0, Math.floor((now - new Date(kickoff).getTime()) / LIVE_MS * result.sets.length)))
+            : status === 'done' ? result.sets : [];
+          const shownSetsWon = [liveSets.filter(x => x[0] > x[1]).length, liveSets.filter(x => x[1] > x[0]).length];
+          matches.push({ round: roundIdx + 1, stage: 'group', group: letter,
+            home: home.name, away: away.name, homeCountry: home.country, awayCountry: away.country,
+            homeCountryFr: home.countryFr, homeCountryEn: home.countryEn,
+            awayCountryFr: away.countryFr, awayCountryEn: away.countryEn,
+            kickoff, status, sets: liveSets, setsWon: shownSetsWon,
+            me: !!(home.me || away.me), myCountry: !!(home.myCountry || away.myCountry) });
+          if (status === 'done') {
+            const th = table[hi], ta = table[ai];
+            th.pts += leaguePoints(result.setsWon); ta.pts += leaguePoints([result.setsWon[1], result.setsWon[0]]);
+            th.setsW += result.setsWon[0]; th.setsL += result.setsWon[1];
+            ta.setsW += result.setsWon[1]; ta.setsL += result.setsWon[0];
+            if (result.setsWon[0] > result.setsWon[1]) { th.w++; ta.l++; } else { ta.w++; th.l++; }
+          }
+        }
+      });
+      /* Poule du joueur : classement réel du moteur si disponible. */
+      if (userQualified && gi === 0 && cont.group && cont.group.length) {
+        for (const row of table) {
+          const real = cont.group.find(g => g.name === row.name);
+          if (real) { row.pts = real.pts; row.w = real.w; row.l = real.l; row.setsW = real.setsW; row.setsL = real.setsL; }
+        }
+      }
+      table.sort((a, b) => b.pts - a.pts || (b.setsW - b.setsL) - (a.setsW - a.setsL) || b.strength - a.strength);
+      table.forEach((row, i) => { row.pos = i + 1; });
+      groups.push({ name: letter, clubs: table, matches });
+    }
+    /* Phase finale : 8 meilleurs premiers de poule (provisoire tant que
+       la poule n'est pas terminée). */
+    const groupDone = statusOf(schedule[2].kickoff) === 'done';
+    const winners = groups.map(g => ({ ...g.clubs[0], group: g.name }))
+      .sort((a, b) => b.pts - a.pts || (b.setsW - b.setsL) - (a.setsW - a.setsL) || b.strength - a.strength);
+    let qualifiers = winners.slice(0, 8);
+    if (qualifiers.length < 8) {
+      /* Petits continents (moins de 8 poules) : compléter avec les
+         meilleurs deuxièmes pour garder quarts/demies/finale. */
+      const runners = groups.map(g => ({ ...g.clubs[1], group: g.name }))
+        .filter(c => c.name)
+        .sort((a, b) => b.pts - a.pts || (b.setsW - b.setsL) - (a.setsW - a.setsL) || b.strength - a.strength);
+      qualifiers = [...qualifiers, ...runners].slice(0, 8);
+    }
+    if (userQualified && cont.stageIndex >= 3 && !qualifiers.some(c => c.me)) {
+      const mine = groups[0].clubs.find(c => c.me);
+      if (mine) qualifiers = [...qualifiers.slice(0, 7), { ...mine, group: groups[0].name }];
+    }
+    const tie = (stageIdx, a, b, label) => {
+      if (!a || !b) return null;
+      const kickoff = schedule[stageIdx].kickoff;
+      const status = statusOf(kickoff);
+      const r = seededRng(hashSeed(`contko-${continent}-${state.season}-${comp}-${label}-${a.name}-${b.name}`));
+      let result = contSeededSets(r, a.strength - b.strength);
+      if (userQualified && (a.me || b.me)) {
+        const oppName = a.me ? b.name : a.name;
+        const hist = (cont.history || []).find(h => h.opponent === oppName
+          && ((stageIdx === 3 && /Quart/.test(h.stage)) || (stageIdx === 4 && /Demi/.test(h.stage)) || (stageIdx === 5 && /Finale/.test(h.stage))));
+        if (hist && hist.sets) {
+          const sets = (a.me && hist.home) || (!a.me && !hist.home) ? hist.sets : hist.sets.map(x => [x[1], x[0]]);
+          result = { sets, setsWon: [sets.filter(x => x[0] > x[1]).length, sets.filter(x => x[1] > x[0]).length] };
+        }
+      }
+      const liveSets = status === 'live'
+        ? result.sets.slice(0, Math.max(0, Math.floor((now - new Date(kickoff).getTime()) / LIVE_MS * result.sets.length)))
+        : status === 'done' ? result.sets : [];
+      const winner = status === 'done' ? (result.setsWon[0] > result.setsWon[1] ? a : b) : null;
+      return { stage: schedule[stageIdx].stage, label,
+        home: a.name, away: b.name, homeCountry: a.country, awayCountry: b.country,
+        homeCountryFr: a.countryFr, homeCountryEn: a.countryEn,
+        awayCountryFr: b.countryFr, awayCountryEn: b.countryEn,
+        kickoff, status, sets: liveSets,
+        setsWon: [liveSets.filter(x => x[0] > x[1]).length, liveSets.filter(x => x[1] > x[0]).length],
+        me: !!(a.me || b.me), myCountry: !!(a.myCountry || b.myCountry),
+        winner: winner ? winner.name : null, winnerCountry: winner ? winner.country : null,
+        _winnerClub: winner, _a: a, _b: b };
+    };
+    const q = qualifiers;
+    const quart = q.length >= 8
+      ? [tie(3, q[0], q[7], 'Quart de finale 1'), tie(3, q[3], q[4], 'Quart de finale 2'),
+         tie(3, q[1], q[6], 'Quart de finale 3'), tie(3, q[2], q[5], 'Quart de finale 4')]
+      : [];
+    const semiClubs = quart.map(t => t && t._winnerClub ? t._winnerClub : (t ? t._a : null));
+    const demi = semiClubs.length >= 4 && semiClubs.every(Boolean)
+      ? [tie(4, semiClubs[0], semiClubs[1], 'Demi-finale 1'), tie(4, semiClubs[2], semiClubs[3], 'Demi-finale 2')]
+      : [];
+    const finalClubs = demi.map(t => t && t._winnerClub ? t._winnerClub : (t ? t._a : null));
+    const finale = finalClubs.length >= 2 && finalClubs.every(Boolean)
+      ? [tie(5, finalClubs[0], finalClubs[1], 'Finale')] : [];
+    const strip = ties => ties.filter(Boolean).map(({ _winnerClub, _a, _b, ...rest }) => rest);
+    const champion = finale.length && finale[0].status === 'done' ? finale[0].winner : null;
+    const championCountry = finale.length && finale[0].status === 'done' ? finale[0].winnerCountry : null;
+    const allClubs = groups.flatMap(g => g.clubs.map(c => ({ ...c, group: g.name })));
+    return { id: comp, elite, clubsCount: allClubs.length, groups,
+      knockout: { provisional: !groupDone, qualifiers: qualifiers.map(c => ({
+          name: c.name, country: c.country, countryFr: c.countryFr, countryEn: c.countryEn,
+          group: c.group, me: !!c.me, myCountry: !!c.myCountry })),
+        quart: strip(quart), demi: strip(demi), finale: strip(finale),
+        champion, championCountry },
+      myCountryClubs: allClubs.filter(c => c.myCountry)
+        .sort((a, b) => (b.me - a.me) || a.group.localeCompare(b.group) || a.pos - b.pos) };
+  };
+
+  const competitions = [buildComp('continental1'), buildComp('continental2')];
+  const nextRound = schedule.find(r => statusOf(r.kickoff) !== 'done') || null;
+  const liveNow = schedule.some(r => statusOf(r.kickoff) === 'live');
+  return {
+    continent, continents, season: state.season, seasonOne: state.season === 1,
+    userCountry: state.club.country, userContinent: userCountry.continent,
+    userComp: userInContinent ? (cont.comp || null) : null,
+    qualified: !!(userInContinent && cont.comp),
+    alive: !!(userInContinent && cont.alive),
+    schedule, nextRound, liveNow,
+    coefficients: { continent, table: entries.map(e => {
+      const c = countryByCode(e.code);
+      return { code: e.code, fr: c.fr, en: c.en, rank: e.rank, coefficient: e.coefficient,
+        placesElite: e.placesElite, placesCup2: e.placesCup2, history: (e.history || []).slice(-6) };
+    }), champions },
+    competitions,
+  };
+}
+
 /* ---------------- Vue publique de l'état ---------------- */
 function matchView(state, match, nowMs) {
   if (!match) return null;
@@ -3644,6 +4182,7 @@ function publicState(state) {
     /* --- Nouveautés v2 --- */
     stadium: { ...state.stadium, upgradeCost: stadiumUpgradeCost(state), nextCapacity: state.stadium.level < STADIUM_LEVELS.length ? STADIUM_LEVELS[state.stadium.level] : null, ticketPrice: ticketPriceForDivision(state.club.division),
       arenaName: user.identity.arenaName, stands: user.identity.stands,
+      facilities: facilitiesView(state), facilityEffects: facilityEffects(state),
       attendancePreview: attendancePreview(state) },
     finance: { history: state.finance.history.slice(-20), debtLevel: state.finance.debtLevel, pointsPenalty: state.finance.pointsPenalty || 0, bankruptcyPending: state.bankruptcyPending },
     cup: {
@@ -3702,9 +4241,10 @@ window.VPGame = {
   /* v2 : vie de club, économie, stats achetables, enchères, sponsor */
   renewContract, renewalCost, promoteYouth, generateYouths, upgradeAcademy,
   upgradeStadium, stadiumUpgradeCost, gateIncome, checkDeficit, acceptSponsor,
+  FACILITIES, facilityLevel, facilityEffects, facilityUpgradeCost, upgradeFacility, facilitiesView,
   statPointCost, buyStatPoint, placeBid, sellPlayer,
   /* v2 : compétitions, coefficients, rétention */
-  coefficientTable, computeQualification, pendingUserMatches, markSeen,
+  coefficientTable, computeQualification, pendingUserMatches, markSeen, continentalSpectator,
   botLevel, adaptBotTactics, kickoffForMd,
   /* points 3-8 */
   TRAITS, STAFF_ROLES, STAFF_ROLE_INFO, STAFF_SECTORS, CREST_SHAPES, CREST_SYMBOLS,
@@ -3721,7 +4261,7 @@ window.VPGame = {
     makeBotTeam, makeFixtures, defaultTactics, emptyMatchStats, botClubName, randomColor,
     addFinance, addJournal, addNews, leaguePoints, addReportToSeason, applyMoraleAfterMatch,
     recordRivalry, progressObjective, drawCupOpponent, drawContinentalOpponent,
-    setupCup, setupContinental, initCoefficients, rankCoefficients, contPoints,
+    setupCup, setupContinental, initCoefficients, rankCoefficients, contPoints, ensureFacilities, botFacilities, defaultFacilities,
     updateGroupTable, sortedGroup, sanitizePlan, countryByCode, valueOf, wageOf, fillSquad, simulateOtherCupResults,
     frontRowIndices, backRowIndices, liberoSwapIndex, effectiveCourt, courtSnapshot, stampRally,
     resolveLegacyLoans, makeStaffMember,

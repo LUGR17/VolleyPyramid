@@ -210,6 +210,27 @@ fr:{
   accountStateLocal:"Partie locale sur cet appareil", accountStateOnline:"Compte en ligne connecté",
   dangerZone:"Zone dangereuse", notifDisabledWhy:"Indisponible ici : les rappels se règlent dans l'application mobile.",
   modeLocalShort:"Local", modeOnlineShort:"En ligne",
+  contSpectator:"Suivre les continentales", contMyCountry:"Clubs de mon pays", contAllGroups:"Toutes les poules",
+  contFilterMy:"Mon pays seulement", contGroups:"Poules", contKnockout:"Phase finale", contQuart:"Quarts de finale",
+  contDemi:"Demi-finales", contFinale:"Finale", contChampion:"Champion", contProvisional:"Provisoire (poules en cours)",
+  contQualified:"Tu es qualifié : ton club est dans la compétition.", contNotQualifiedBanner:"Tu n'es pas qualifié cette saison : soutiens les clubs de ton pays ci-dessous.",
+  contSeasonOne:"Première saison : les places sont attribuées au coefficient des pays, la qualification se jouera en championnat et en coupe.",
+  contSupport:"À supporter", contMatches:"Matchs", contLive:"EN DIRECT", contUpcoming:"À venir", contDone:"Terminé",
+  contReplay:"Résumé", contNext:"Prochain rendez-vous continental", contClubsEngaged:"clubs engagés",
+  contGroupWord:"Poule", contPos:"Pos", contQualifiedTag:"Qualifié phase finale",
+  facTitle:"Infrastructures du stade", facStands:"Tribunes", facShop:"Boutique du club", facAcademy:"Centre de formation",
+  facGym:"Salle de musculation & préparation", facMedical:"Centre médical & récupération", facScouting:"Bureaux recrutement & vidéo",
+  facFanzone:"Fan zone & écran géant", facParking:"Parking & accès supporters",
+  facEffStands:"Capacité {v} places", facEffShop:"Boutique : {v} € par spectateur et par match à domicile",
+  facEffAcademy:"Jeunes : +{v} de niveau de base et de potentiel", facEffGym:"Entraînement ×{v}",
+  facEffMedical:"Forme +{v}/jour, moral protégé après les défaites", facEffScouting:"Potentiel estimé plus précis (+{v} de niveau recruteur)",
+  facEffFanzone:"Affluence +{v} %, sponsors +{w} %", facEffParking:"Affluence +{v} %",
+  facNext:"Après travaux", facMax:"Niveau maximum", facUpgrade:"Améliorer",
+  tutInfo:"Info", tutTodo:"À faire", tutDone:"Fait", tutNextLocked:"Termine l'action surlignée pour continuer.",
+  tutDoClub:"Touche la tuile Club surlignée.", tutDoSquad:"Touche un joueur pour ouvrir sa fiche.",
+  tutDoAssistant:"Laisse l'assistant choisir ta feuille de match.", tutDoFriendly:"Lance l'amical guidé.",
+  tutDoMarket:"Ouvre la fiche d'une enchère.", tutDoLeague:"Change la division ou la poule explorée.",
+  tutDoInfo:"Étape d'information : tu peux continuer.",
   continentNames:{Europe:"Europe",Africa:"Afrique",Asia:"Asie","North America":"Amérique du Nord","South America":"Amérique du Sud",Oceania:"Océanie",Americas:"Amériques",EU:"Europe",AF:"Afrique",AS:"Asie",NA:"Amérique du Nord",SA:"Amérique du Sud",OC:"Océanie"}
 },
 en:{
@@ -419,6 +440,27 @@ en:{
   accountStateLocal:"Local game on this device", accountStateOnline:"Online account connected",
   dangerZone:"Danger zone", notifDisabledWhy:"Unavailable here: reminders are set in the mobile app.",
   modeLocalShort:"Local", modeOnlineShort:"Online",
+  contSpectator:"Follow the continental cups", contMyCountry:"Clubs from my country", contAllGroups:"All groups",
+  contFilterMy:"My country only", contGroups:"Groups", contKnockout:"Knockout stage", contQuart:"Quarter-finals",
+  contDemi:"Semi-finals", contFinale:"Final", contChampion:"Champion", contProvisional:"Provisional (groups in progress)",
+  contQualified:"You qualified: your club is in the competition.", contNotQualifiedBanner:"You did not qualify this season: support your country's clubs below.",
+  contSeasonOne:"First season: places come from country coefficients; qualification is earned in league and cup.",
+  contSupport:"To support", contMatches:"Matches", contLive:"LIVE", contUpcoming:"Upcoming", contDone:"Finished",
+  contReplay:"Summary", contNext:"Next continental fixture", contClubsEngaged:"clubs entered",
+  contGroupWord:"Group", contPos:"Pos", contQualifiedTag:"Through to knockouts",
+  facTitle:"Stadium facilities", facStands:"Stands", facShop:"Club shop", facAcademy:"Academy",
+  facGym:"Weights & performance gym", facMedical:"Medical & recovery centre", facScouting:"Recruitment & video offices",
+  facFanzone:"Fan zone & big screen", facParking:"Parking & fan access",
+  facEffStands:"Capacity {v} seats", facEffShop:"Shop: €{v} per spectator per home match",
+  facEffAcademy:"Youth: +{v} base level and potential", facEffGym:"Training ×{v}",
+  facEffMedical:"Form +{v}/day, morale protected after defeats", facEffScouting:"Sharper potential estimates (+{v} scout level)",
+  facEffFanzone:"Attendance +{v}%, sponsors +{w}%", facEffParking:"Attendance +{v}%",
+  facNext:"After works", facMax:"Maximum level", facUpgrade:"Upgrade",
+  tutInfo:"Info", tutTodo:"To do", tutDone:"Done", tutNextLocked:"Complete the highlighted action to continue.",
+  tutDoClub:"Tap the highlighted Club tile.", tutDoSquad:"Tap a player to open his profile.",
+  tutDoAssistant:"Let the assistant pick your match sheet.", tutDoFriendly:"Start the guided friendly.",
+  tutDoMarket:"Open an auction profile.", tutDoLeague:"Change the division or group you are browsing.",
+  tutDoInfo:"Information step: you can continue.",
   continentNames:{Europe:"Europe",Africa:"Africa",Asia:"Asia","North America":"North America","South America":"South America",Oceania:"Oceania",Americas:"Americas",EU:"Europe",AF:"Africa",AS:"Asia",NA:"North America",SA:"South America",OC:"Oceania"}
 }};
 let lang = localStorage.getItem('vp-lang') || 'fr';
@@ -921,29 +963,36 @@ function refreshNotifications(){
    Club > Réglages & aide. Les joueurs existants (partie sans flag) ne le
    voient pas : le flag est posé silencieusement au premier boot. */
 const TUT_KEY = 'vp-onboarding-v1';
-let tut = {active: false, step: 0, guided: false};
+let tut = {active: false, step: 0, guided: false, doneSteps: {}};
+let tutDelegate = null;
 function tutFlag(){
   try { return JSON.parse(localStorage.getItem(TUT_KEY) || 'null'); } catch(e){ return null; }
 }
 function tutSetFlag(v){ try { localStorage.setItem(TUT_KEY, JSON.stringify(v)); } catch(e){} }
 function tutSteps(){
+  /* Chaque étape est soit une ACTION vérifiée (Suivant verrouillé tant
+     qu'elle n'est pas faite, raison affichée), soit une INFO distinguée
+     (badge Info, Suivant libre). La cible surlignée reste cliquable :
+     l'encart compact se place à l'opposé de la cible. */
   return [
-    {tab:'home',        title:t('tutWelcomeT'), text:t('tutWelcomeD'), sel:'[data-go="club"]'},
-    {tab:'team', sub:'squad',    title:t('tutSquadT'),   text:t('tutSquadD'),   sel:'#view .player'},
-    {tab:'team', sub:'tactics',  title:t('tutTacticsT'), text:t('tutTacticsD'), sel:'#court', action:'assistant', actionLabel:t('tutAssistant')},
-    {tab:'tournaments', sub:'matches', title:t('tutMatchT'), text:t('tutMatchD'), sel:'#playFriendly', action:'friendly', actionLabel:t('tutFriendly')},
-    {tab:'transfers', sub:'auctions', title:t('tutMarketT'), text:t('tutMarketD'), sel:'#marketFilters'},
-    {tab:'tournaments', sub:'league', title:t('tutLeagueT'), text:t('tutLeagueD')},
-    {tab:'club', sub:'finances', title:t('tutClubT'),    text:t('tutClubD')},
+    {tab:'home',        title:t('tutWelcomeT'), text:t('tutWelcomeD'), sel:'[data-go="club"]', verify:'click', doText:t('tutDoClub')},
+    {tab:'team', sub:'squad',    title:t('tutSquadT'),   text:t('tutSquadD'),   sel:'#view .player', verify:'click', doText:t('tutDoSquad')},
+    {tab:'team', sub:'tactics',  title:t('tutTacticsT'), text:t('tutTacticsD'), sel:'#assistantBtn', action:'assistant', actionLabel:t('tutAssistant'), verify:'assistant', doText:t('tutDoAssistant')},
+    {tab:'tournaments', sub:'matches', title:t('tutMatchT'), text:t('tutMatchD'), sel:'#playFriendly', action:'friendly', actionLabel:t('tutFriendly'), verify:'friendly', doText:t('tutDoFriendly')},
+    {tab:'transfers', sub:'auctions', title:t('tutMarketT'), text:t('tutMarketD'), sel:'.auction-row', verify:'click', doText:t('tutDoMarket')},
+    {tab:'tournaments', sub:'league', title:t('tutLeagueT'), text:t('tutLeagueD'), sel:'#lgDivision', verify:'change', doText:t('tutDoLeague')},
+    {tab:'club', sub:'finances', title:t('tutClubT'),    text:t('tutClubD'), info:true, doText:t('tutDoInfo')},
   ];
 }
 function startTutorial(step){
-  tut = {active: true, step: step || 0, guided: false};
+  tut = {active: true, step: step || 0, guided: false, doneSteps: {}};
   tutSetFlag({done: false, step: tut.step});
   showTutStep();
 }
 function endTutorial(){
-  tut = {active: false, step: 0, guided: false};
+  if (tutDelegate){ document.removeEventListener('click', tutDelegate, true);
+    document.removeEventListener('change', tutDelegate, true); tutDelegate = null; }
+  tut = {active: false, step: 0, guided: false, doneSteps: {}};
   tutSetFlag({done: true});
   const ov = $('#tutorialOverlay'); if (ov) ov.remove();
   $$('.tut-highlight').forEach(el => el.classList.remove('tut-highlight'));
@@ -951,36 +1000,109 @@ function endTutorial(){
   scheduleNotifications({request: true}).catch(() => {});
   if (state && !match) render(); // fait apparaître le résumé d'absence en attente
 }
+function tutStepDone(st){
+  return !!(st.info || (tut.doneSteps && tut.doneSteps[tut.step]));
+}
+function tutMarkDone(){
+  if (!tut.doneSteps) tut.doneSteps = {};
+  if (tut.doneSteps[tut.step]) return;
+  tut.doneSteps[tut.step] = true;
+  const ov = $('#tutorialOverlay');
+  if (!ov) return;
+  const next = $('#tutNext', ov);
+  if (next){ next.disabled = false; next.classList.add('tut-ready'); }
+  const status = $('#tutStatus', ov);
+  if (status){ status.textContent = '✓ ' + t('tutDone'); status.className = 'tut-status done'; }
+  const reason = $('#tutReason', ov);
+  if (reason) reason.remove();
+}
 function showTutStep(){
   const steps = tutSteps();
   const st = steps[tut.step];
   if (!st){ endTutorial(); return; }
   tutSetFlag({done: false, step: tut.step});
   tab = st.tab; if (st.sub) sub[st.tab] = st.sub;
+  /* Fermer les fiches ouvertes à l'étape précédente (joueur, enchère). */
+  $$('.overlay').forEach(o => o.remove());
   render();
   $$('.tut-highlight').forEach(el => el.classList.remove('tut-highlight'));
   let ov = $('#tutorialOverlay');
   if (!ov){ ov = document.createElement('div'); ov.id = 'tutorialOverlay'; document.body.appendChild(ov); }
+  const done = tutStepDone(st);
   ov.innerHTML = `<div class="tut-card" role="dialog" aria-label="${esc(st.title)}">
-    <div class="tut-progress">${steps.map((_, i) => `<span class="${i <= tut.step ? 'on' : ''}">${i + 1}</span>`).join('')}</div>
+    <div class="tut-head">
+      <div class="tut-progress">${steps.map((_, i) => `<span class="${i <= tut.step ? 'on' : ''}">${i + 1}</span>`).join('')}</div>
+      <span class="tut-status ${done ? 'done' : st.info ? 'info' : 'todo'}" id="tutStatus">${done && !st.info ? '✓ ' + t('tutDone') : st.info ? t('tutInfo') : t('tutTodo')}</span>
+    </div>
     <h3>${esc(st.title)}</h3>
     <p>${esc(st.text)}</p>
-    ${st.action ? `<button class="btn primary block" id="tutAction">${esc(st.actionLabel)}</button>` : ''}
+    <p class="tut-do">${st.info ? '' : '▸ '}${esc(st.doText || '')}</p>
+    ${st.action ? `<button class="btn primary block sm" id="tutAction">${esc(st.actionLabel)}</button>` : ''}
+    ${!done ? `<p class="tut-reason" id="tutReason">${t('tutNextLocked')}</p>` : ''}
     <div class="tut-btns">
       <button class="btn sm" id="tutSkip">${t('skipTutorial')}</button>
       ${tut.step > 0 ? `<button class="btn sm" id="tutBack">${t('back')}</button>` : ''}
-      <button class="btn sm primary" id="tutNext">${tut.step === steps.length - 1 ? t('finishTutorial') : t('next')}</button>
+      <button class="btn sm primary" id="tutNext" ${done ? '' : 'disabled'}>${tut.step === steps.length - 1 ? t('finishTutorial') : t('next')}</button>
     </div>
   </div>`;
   const target = st.sel ? $(st.sel) : null;
+  const card = $('.tut-card', ov);
+  /* Vérification par délégation : les vues se re-rendent en async et
+     remplacent la cible ; l'action réelle reste détectée à coup sûr. */
+  if (tutDelegate){ document.removeEventListener('click', tutDelegate, true);
+    document.removeEventListener('change', tutDelegate, true); tutDelegate = null; }
+  if (st.sel && (st.verify === 'click' || st.verify === 'change')){
+    const stepAtStart = tut.step;
+    tutDelegate = e => {
+      if (!tut.active || tut.step !== stepAtStart) return;
+      if (e.type !== (st.verify === 'change' ? 'change' : 'click')) return;
+      if (e.target && e.target.closest && e.target.closest(st.sel)) tutMarkDone();
+    };
+    document.addEventListener('click', tutDelegate, true);
+    document.addEventListener('change', tutDelegate, true);
+  }
   if (target){
     target.classList.add('tut-highlight');
-    try { target.scrollIntoView({block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth'}); } catch(e){}
+    try { target.scrollIntoView({block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth'}); } catch(e){}
+    /* Encart à l'opposé de la cible pour ne jamais la masquer. */
+    (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : fn => fn())(() => {
+      const r = target.getBoundingClientRect();
+      const vw = window.innerWidth, vh = window.innerHeight;
+      card.classList.toggle('tut-right', r.left + r.width / 2 < vw / 2);
+      card.classList.toggle('tut-left', r.left + r.width / 2 >= vw / 2);
+      card.classList.toggle('tut-top', r.top + r.height / 2 > vh / 2);
+      card.classList.toggle('tut-bottom', r.top + r.height / 2 <= vh / 2);
+    });
+    if (st.verify === 'click' || st.verify === 'change'){
+      const evt = st.verify === 'change' ? 'change' : 'click';
+      target.addEventListener(evt, () => tutMarkDone(), {once: true});
+    }
+  } else {
+    card.classList.add('tut-right', 'tut-bottom');
+  }
+  /* Certaines vues se rechargent en async (marché, ligue) : cible absente
+     au départ ou remplacée. Re-cibler tant que l'étape est active. */
+  if (st.sel && (st.verify === 'click' || st.verify === 'change')){
+    const stepAtStart = tut.step;
+    const iv = setInterval(() => {
+      if (!tut.active || tut.step !== stepAtStart || tutStepDone(st)){ clearInterval(iv); return; }
+      const el = $(st.sel);
+      if (el && !el.classList.contains('tut-highlight')){
+        $$('.tut-highlight').forEach(x => x.classList.remove('tut-highlight'));
+        el.classList.add('tut-highlight');
+        if (!el.dataset.tutBound){
+          el.dataset.tutBound = '1';
+          el.addEventListener(st.verify === 'change' ? 'change' : 'click',
+            () => tutMarkDone(), {once: true});
+        }
+      }
+    }, 150);
   }
   $('#tutSkip', ov).onclick = () => { endTutorial(); tab = 'home'; render(); };
   const back = $('#tutBack', ov);
   if (back) back.onclick = () => { tut.step--; showTutStep(); };
   $('#tutNext', ov).onclick = () => {
+    if (!tutStepDone(st)) return;
     if (tut.step >= steps.length - 1){ endTutorial(); tab = 'home'; render(); }
     else { tut.step++; showTutStep(); }
   };
@@ -991,15 +1113,30 @@ function showTutStep(){
         const d = await post('/api/assistant');
         state = d.state; tac = null;
         toast(t('saved'), true);
-        showTutStep();
+        tutMarkDone();
+        const btn = $('#tutAction', ov);
+        if (btn) btn.disabled = true;
       } catch(e){}
     } else if (st.action === 'friendly'){
       tut.guided = true;
+      if (!tut.doneSteps) tut.doneSteps = {};
+      tut.doneSteps[tut.step] = true;
       const o = $('#tutorialOverlay'); if (o) o.remove();
       $$('.tut-highlight').forEach(el => el.classList.remove('tut-highlight'));
       startMatch('friendly');
     }
   };
+  /* Assistant aussi via le bouton de la page tactique. */
+  if (st.verify === 'assistant' && target)
+    target.addEventListener('click', () => setTimeout(tutMarkDone, 600), {once: true});
+  if (st.verify === 'friendly' && target)
+    target.addEventListener('click', () => {
+      tut.guided = true;
+      if (!tut.doneSteps) tut.doneSteps = {};
+      tut.doneSteps[tut.step] = true;
+      const o = $('#tutorialOverlay'); if (o) o.remove();
+      $$('.tut-highlight').forEach(el => el.classList.remove('tut-highlight'));
+    }, {once: true});
 }
 
 /* ================= état global ================= */
@@ -1019,6 +1156,23 @@ const countryName = code => {
   const c = (countries || []).find(x => x.code === code);
   return c ? (lang === 'fr' ? c.fr : c.en) : (code || '');
 };
+/* Drapeau emoji depuis le code ISO2 (indicateurs régionaux) + code pays :
+   la nationalité d'un club doit se voir d'un coup d'œil, surtout en
+   continentale où l'on soutient les clubs de son pays. */
+function flagEmoji(code){
+  const c = String(code || '').toUpperCase();
+  if (!/^[A-Z]{2}$/.test(c)) return '🏳️';
+  return String.fromCodePoint(...[...c].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65));
+}
+function countryChip(code, nameFr, nameEn){
+  const name = lang === 'fr' ? (nameFr || countryName(code)) : (nameEn || countryName(code));
+  const mine = state && state.club && code === state.club.country;
+  return `<span class="country-chip${mine ? ' mine' : ''}" title="${esc(name)}">${flagEmoji(code)} ${esc(code || '')} · ${esc(name)}</span>`;
+}
+function clubCountryLine(club){
+  if (!club || !club.country) return '';
+  return countryChip(club.country, club.countryFr, club.countryEn);
+}
 async function loadCountries(){
   if (!countries){
     const d = await api('/api/countries');
@@ -1179,7 +1333,7 @@ function setShell(kind, inner, opts){
   const app = $('#app');
   app.className = opts.back ? 'has-back' : '';
   app.innerHTML = backdropHTML(kind, opts.dim) + (opts.back ? backBtnHTML() : '')
-    + `<main id="view" class="${opts.noAnim ? '' : 'view-enter'}">${inner}</main>`;
+    + `<main id="view" class="${opts.noAnim ? '' : 'view-enter'}${opts.noScroll ? ' no-scroll' : ''}">${inner}</main>`;
   const bb = $('#navBack');
   if (bb) bb.onclick = () => handleBack();
   $$('[data-empty-go]').forEach(b => b.onclick = () => {
@@ -1760,7 +1914,7 @@ function renderGame(){
   const isHome = tab === 'home';
   const isPoleMenu = !isHome && SUBS[tab] && !sub[tab];
   setShell(isHome ? 'home' : tab, '<div id="subview"></div>',
-    {back: !isHome, dim: !isHome && !isPoleMenu});
+    {back: !isHome, dim: !isHome && !isPoleMenu, noScroll: isHome || isPoleMenu});
   if (isHome) viewHome();
   else if (isPoleMenu) viewPole(tab);
   else ({
@@ -2403,9 +2557,153 @@ function setsStr(sets){
 }
 function oppLine(opp, home){
   if (!opp) return '';
-  return `<p>${t('opponent')} : <strong>${esc(opp.name)}</strong>
-    <span class="muted small">${opp.country ? esc(countryName(opp.country) || opp.country) + ' · ' : ''}${opp.division ? 'D' + opp.division + ' · ' : ''}${t('level')} ${opp.level != null ? opp.level : '—'} · ${home ? t('home') : t('away')}</span></p>`;
+  return `<p>${t('opponent')} : <strong>${esc(opp.name)}</strong> ${opp.country ? countryChip(opp.country) : ''}
+    <span class="muted small">${opp.division ? 'D' + opp.division + ' · ' : ''}${t('level')} ${opp.level != null ? opp.level : '—'} · ${home ? t('home') : t('away')}</span></p>`;
 }
+
+/* ---------- Continentales en spectateur (même sans qualification) ----------
+   Deux compétitions par continent, nationalités très visibles (drapeau +
+   code + nom du pays sur chaque club), filtre « clubs de mon pays »,
+   poules/classements/résultats/directs/phase finale, classement des
+   pays conservé. Données : /api/continental (moteur, déterministe). */
+let contSel = null;   // {continent, comp, filterMy}
+let contData = null;
+function contClubCell(c){
+  return `<span class="cont-clubcell"><span class="cont-clubname">${esc(c.name)}${c.me ? ' <span class="gold">' + t('you') + '</span>' : ''}</span>
+    ${countryChip(c.country, c.countryFr, c.countryEn)}</span>`;
+}
+function contMatchHTML(m){
+  const status = m.status === 'live' ? `<span class="cont-live">● ${t('contLive')}</span>`
+    : m.status === 'done' ? `<span class="muted small">${t('contDone')}</span>`
+    : `<span class="muted small">${fmtDateTime(m.kickoff)} · 16h00 UTC</span>`;
+  const score = m.status === 'upcoming' ? '–' : (m.setsWon || [0,0]).join('-');
+  const sets = m.sets && m.sets.length ? `<span class="muted small">${esc(setsStr(m.sets))}</span>` : '';
+  return `<button type="button" class="cont-match${m.myCountry ? ' my-country' : ''}" data-cont-match='${esc(JSON.stringify(m))}'>
+    <span class="cm-teams">
+      <span class="cm-line"><span class="cm-name">${esc(m.home)}</span>${countryChip(m.homeCountry, m.homeCountryFr, m.homeCountryEn)}</span>
+      <span class="cm-line"><span class="cm-name">${esc(m.away)}</span>${countryChip(m.awayCountry, m.awayCountryFr, m.awayCountryEn)}</span>
+    </span>
+    <span style="text-align:right"><span class="cont-score">${score}</span> ${sets}<br>${status}</span>
+  </button>`;
+}
+function openContMatch(m){
+  const ov = document.createElement('div');
+  ov.className = 'overlay'; ov.id = 'contMatchOverlay';
+  ov.innerHTML = `<div class="sheet">
+    <span class="sheet-grab" aria-hidden="true"></span>
+    <h2>${t('contReplay')} · ${esc(m.label || (t('contGroupWord') + ' ' + (m.group || '')))}</h2>
+    <p class="muted small">${fmtDateTime(m.kickoff)} · 16h00 UTC · ${m.status === 'live' ? t('contLive') : m.status === 'done' ? t('contDone') : t('contUpcoming')}</p>
+    <div class="vs" style="margin:var(--s13) 0">
+      <div><div class="tn">${esc(m.home)}</div>${countryChip(m.homeCountry, m.homeCountryFr, m.homeCountryEn)}</div>
+      <div class="x">${m.status === 'upcoming' ? 'VS' : (m.setsWon || [0,0]).join(' - ')}</div>
+      <div><div class="tn">${esc(m.away)}</div>${countryChip(m.awayCountry, m.awayCountryFr, m.awayCountryEn)}</div>
+    </div>
+    ${m.sets && m.sets.length ? `<table>${m.sets.map((x, i) =>
+      `<tr><td>${t('set')} ${i + 1}</td><td><strong>${x[0]} - ${x[1]}</strong></td></tr>`).join('')}</table>`
+      : `<p class="muted">${t('contUpcoming')} : ${fmtDateTime(m.kickoff)} · 16h00 UTC</p>`}
+    <button class="btn primary block" id="closeContMatch" style="margin-top:var(--s13)">${t('close')}</button>
+  </div>`;
+  document.body.appendChild(ov);
+  $('#closeContMatch', ov).onclick = () => ov.remove();
+  ov.onclick = e => { if (e.target === ov) ov.remove(); };
+}
+function renderContSpectator(){
+  const host = $('#contSpectator');
+  if (!host) return;
+  if (!contData){ host.innerHTML = `<div class="loading">${t('loading')}</div>`; return; }
+  const d = contData;
+  const comp = d.competitions.find(c => c.id === contSel.comp) || d.competitions[0];
+  const cont = state.continental || {};
+  const groups = contSel.filterMy
+    ? comp.groups.filter(g => g.clubs.some(c => c.myCountry || c.me))
+    : comp.groups;
+  const coef = d.coefficients || {table: []};
+  const myCoef = (coef.table || []).find(r => r.code === state.club.country);
+  const koSection = (title, ties) => ties && ties.length ? `
+    <h3>${title}${comp.knockout.provisional ? ' · <span class="muted small">' + t('contProvisional') + '</span>' : ''}</h3>
+    <div class="cont-ko">${ties.map(m => `<div class="cont-tie${m.myCountry ? ' my-country' : ''}">${contMatchHTML(m)}</div>`).join('')}</div>` : '';
+  host.innerHTML = `
+  <div class="cont-controls">
+    <label class="f" style="margin:0"><span>${t('continent')}</span>
+      <select id="contContinent">${d.continents.map(c =>
+        `<option value="${esc(c)}" ${c === d.continent ? 'selected' : ''}>${esc(continentName(c))}</option>`).join('')}</select></label>
+    <div class="cont-tabs" role="tablist">
+      ${d.competitions.map(c => `<button class="btn sm ${c.id === comp.id ? 'primary' : ''}" data-cont-comp="${c.id}">${t(c.id === 'continental1' ? 'evCont1' : 'evCont2')}</button>`).join('')}
+    </div>
+    <button class="btn sm ${contSel.filterMy ? 'primary' : ''}" id="contFilterMy" aria-pressed="${contSel.filterMy}">${flagEmoji(state.club.country)} ${t('contFilterMy')}</button>
+    <span class="muted small">${comp.clubsCount} ${t('contClubsEngaged')} · ${comp.groups.length} ${t('contGroups').toLowerCase()}</span>
+    ${d.liveNow ? `<span class="cont-live">● ${t('contLive')}</span>` : ''}
+  </div>
+  <div class="cont-banner" id="contBanner">
+    ${d.qualified
+      ? `<strong class="gold">${t(d.userComp === 'continental1' ? 'evCont1' : 'evCont2')}</strong> · ${t('contQualified')}
+         ${cont.stageLabel ? '· ' + esc(cont.stageLabel) : ''} · ${t('pointsEarned')} : <strong>${cont.pointsEarned != null ? cont.pointsEarned : 0}</strong>
+         ${cont.alive && cont.opponent ? '<br>' + t('opponent') + ' : <strong>' + esc(cont.opponent.name) + '</strong> ' + countryChip(cont.opponent.country) : ''}
+         ${cont.due ? `<button class="btn primary sm" data-play-type="${esc(cont.comp)}" style="margin-left:var(--s8)">${t('playCont')}</button>` : ''}`
+      : `${flagEmoji(state.club.country)} <strong>${t('contNotQualifiedBanner')}</strong>
+         <span class="muted small">${d.seasonOne ? t('contSeasonOne') : t('contQualifyHow')}</span>`}
+    ${d.nextRound ? `<div class="muted small" style="margin-top:var(--s5)">${t('contNext')} : ${esc(d.nextRound.label)} · ${fmtDateTime(d.nextRound.kickoff)} · 16h00 UTC</div>` : ''}
+  </div>
+  ${comp.myCountryClubs.length ? `<h3>${flagEmoji(state.club.country)} ${t('contMyCountry')} · ${esc(countryName(state.club.country))} (${comp.myCountryClubs.length})</h3>
+  <div class="cont-my">${comp.myCountryClubs.map(c => `
+    <div class="cont-myclub${c.me ? ' me' : ''}">
+      <strong>${esc(c.name)}${c.me ? ' <span class="gold">' + t('you') + '</span>' : ''}</strong>
+      ${countryChip(c.country, c.countryFr, c.countryEn)}
+      <span class="muted small">${t('contGroupWord')} ${esc(c.group)} · ${c.pos}${lang === 'fr' ? 'e' : ''} · ${c.pts} ${t('pts')} · ${c.w}${t('w')}/${c.l}${t('l')} · ${t('sets')} ${c.setsW}–${c.setsL}</span>
+    </div>`).join('')}</div>` : ''}
+  <h3>${t('contGroups')}${contSel.filterMy ? ' · ' + t('contMyCountry') : ''}</h3>
+  <div class="cont-groups">
+    ${groups.map(g => `
+    <div class="cont-group${g.clubs.some(c => c.myCountry || c.me) ? ' mine' : ''}">
+      <h3>${t('contGroupWord')} ${esc(g.name)}</h3>
+      <div class="tablewrap"><table>
+        <tr><th>${t('contPos')}</th><th>${t('team')}</th><th>${t('pts')}</th><th>${t('w')}</th><th>${t('l')}</th><th>${t('sets')}</th></tr>
+        ${g.clubs.map(c => `<tr class="${c.me ? 'me' : c.myCountry ? 'my-country' : ''}">
+          <td>${c.pos}</td><td style="text-align:left">${contClubCell(c)}</td>
+          <td><strong>${c.pts}</strong></td><td>${c.w}</td><td>${c.l}</td><td>${c.setsW}–${c.setsL}</td></tr>`).join('')}
+      </table></div>
+      <h3>${t('contMatches')}</h3>
+      ${g.matches.map(contMatchHTML).join('')}
+    </div>`).join('') || `<div class="empty">—</div>`}
+  </div>
+  <h3 style="margin-top:var(--s21)">${t('contKnockout')}</h3>
+  ${comp.knockout.champion ? `<p><strong class="gold">🏆 ${t('contChampion')} : ${esc(comp.knockout.champion)}</strong> ${countryChip(comp.knockout.championCountry)}</p>` : ''}
+  ${koSection(t('contQuart'), comp.knockout.quart)}
+  ${koSection(t('contDemi'), comp.knockout.demi)}
+  ${koSection(t('contFinale'), comp.knockout.finale)}
+  <h3 style="margin-top:var(--s21)">${t('coefTitle')} · ${esc(continentName(coef.continent || d.continent))}</h3>
+  ${myCoef && d.continent === d.userContinent ? `<p class="small">${flagEmoji(myCoef.code)} ${esc(countryName(myCoef.code))} : <strong class="gold">${t('rank')} ${myCoef.rank}</strong>
+    · ${t('coefficient')} ${myCoef.coefficient} · ${t('placesElite')} ${myCoef.placesElite} · ${t('placesCup2')} ${myCoef.placesCup2}</p>` : ''}
+  <div class="scroll-y" style="max-height:420px"><table class="sticky-table">
+    <tr><th>${t('rank')}</th><th>${t('country')}</th><th>${t('coefficient')}</th><th>${t('placesElite')}</th><th class="col-opt">${t('placesCup2')}</th></tr>
+    ${(coef.table || []).map(r => `<tr class="${r.code === state.club.country ? 'me' : ''}">
+      <td>${r.rank}</td><td style="text-align:left">${countryChip(r.code, r.fr, r.en)}</td>
+      <td><strong>${r.coefficient}</strong></td><td>${r.placesElite}</td><td class="col-opt">${r.placesCup2}</td></tr>`).join('')}
+  </table></div>
+  ${coef.champions && coef.champions.length ? `<h3>${t('contChampions')}</h3>
+    <table>${[...coef.champions].reverse().map(c => `<tr><td>${t('seasonWord')} ${c.season}</td>
+      <td style="text-align:left">${t('evCont1')} : ${esc(c.continental1 ? c.continental1.club : '—')} ${c.continental1 ? countryChip(c.continental1.country) : ''}</td>
+      <td style="text-align:left">${t('evCont2')} : ${esc(c.continental2 ? c.continental2.club : '—')} ${c.continental2 ? countryChip(c.continental2.country) : ''}</td></tr>`).join('')}</table>` : ''}`;
+  const sel = $('#contContinent', host);
+  if (sel) sel.onchange = () => { contSel.continent = sel.value; contData = null; renderContSpectator(); loadContSpectator(); };
+  $$('[data-cont-comp]', host).forEach(b => b.onclick = () => { contSel.comp = b.dataset.contComp; renderContSpectator(); });
+  const filt = $('#contFilterMy', host);
+  if (filt) filt.onclick = () => { contSel.filterMy = !contSel.filterMy; renderContSpectator(); };
+  $$('[data-cont-match]', host).forEach(b => b.onclick = () => {
+    try { openContMatch(JSON.parse(b.dataset.contMatch)); } catch(e){}
+  });
+  bindPlayButtons();
+}
+async function loadContSpectator(){
+  try {
+    const d = await api('/api/continental?continent=' + encodeURIComponent(contSel.continent || ''));
+    contData = d.continental;
+    if (contData && !contSel.comp) contSel.comp = contData.userComp || 'continental1';
+    if (contData) contSel.continent = contData.continent;
+  } catch(e){ contData = null; }
+  if (tab === 'tournaments' && sub.tournaments === 'cups') renderContSpectator();
+}
+
 function viewComps(){
   const cup = state.cup || {};
   const cont = state.continental || {};
@@ -2434,30 +2732,8 @@ function viewComps(){
   </div>
 
   <div class="card" id="contCard">
-    <h2>${t('contTitle')}</h2>
-    ${cont.comp ? `<p><strong class="gold">${t(cont.comp === 'continental1' ? 'evCont1' : 'evCont2')}</strong>
-        · ${t('contStage')} : ${esc(cont.stageLabel || '—')}
-        · ${t('pointsEarned')} : <strong>${cont.pointsEarned != null ? cont.pointsEarned : 0}</strong></p>
-      ${cont.champion ? `<p>${t('cupChampion')} : <strong class="gold">${esc(cont.champion)}</strong></p>` : ''}
-      ${cont.alive ? `${oppLine(cont.opponent, cont.home)}
-        <p class="muted small">${t('kickoff')} : ${fmtDateTime(cont.nextKickoff)} · 16h00 UTC</p>
-        ${cont.due ? `<button class="btn primary block" data-play-type="${esc(cont.comp)}" style="margin-top:var(--s13)">${t('playCont')}</button>`
-                   : `<div class="eventcd" data-countdown="${esc(cont.nextKickoff || '')}">--:--:--</div>`}`
-      : (!cont.champion && cont.eliminatedStage ? `<p class="muted">${t('cupOut')} ${esc(cont.eliminatedStage)}</p>` : '')}
-      ${cont.group && cont.group.length ? `<h3>${t('contGroup')}</h3>
-        <div class="tablewrap"><table>
-        <tr><th>${t('pos')}</th><th>${t('team')}</th><th>${t('pts')}</th><th class="col-opt">${t('w')}</th><th class="col-opt">${t('l')}</th><th>${t('sets')}</th></tr>
-        ${cont.group.map((g, i) => `<tr class="${g.me ? 'me' : ''}"><td>${i + 1}</td>
-          <td style="text-align:left">${esc(g.name)} <span class="muted small">${esc(countryName(g.country) || g.country || '')}</span>${g.me ? ' <span class="gold">' + t('you') + '</span>' : ''}</td>
-          <td><strong>${g.pts}</strong></td><td class="col-opt">${g.w}</td><td class="col-opt">${g.l}</td><td>${g.setsW}–${g.setsL}</td></tr>`).join('')}
-        </table></div>` : ''}
-      ${cont.history && cont.history.length ? `<h3>${t('myResults')}</h3>
-        <table>${cont.history.map(h => `<tr><td style="text-align:left">${esc(h.stage)} ${t('vs')} ${esc(h.opponent)}${h.opponentCountry ? ' (' + esc(h.opponentCountry) + ')' : ''}</td>
-          <td class="${h.won ? 'green' : 'red'}"><strong>${h.won ? t('w') : t('l')}</strong></td><td>${esc(setsStr(h.sets))}</td></tr>`).join('')}</table>` : ''}
-      ${cont.schedule ? `<h3>${t('schedule')}</h3>
-        <table>${cont.schedule.map(r => `<tr><td style="text-align:left">${esc(r.label)}</td>
-          <td>${fmtDateTime(r.date)}</td><td class="muted">16h00 UTC</td></tr>`).join('')}</table>` : ''}`
-    : `<p class="muted">${t('notQualified')}</p><p class="muted small" style="margin-top:var(--s8)">${t('contQualifyHow')}</p>`}
+    <h2>${t('contTitle')} · ${t('contSpectator')}</h2>
+    <div id="contSpectator"><div class="loading">${t('loading')}</div></div>
   </div>
 
   <div class="card" id="playoffCard">
@@ -2475,28 +2751,14 @@ function viewComps(){
     : `<p class="muted small">${t('noPlayoff')}</p>`}
   </div>
 
-  <div class="card" id="coefCard">
-    <h2>${t('coefTitle')} · ${esc(continentName(coef.continent || ''))}</h2>
-    ${myCoef ? `<p class="small">${esc(countryName(myCoef.code))} : <strong class="gold">${t('rank')} ${myCoef.rank}</strong>
-      · ${t('coefficient')} ${myCoef.coefficient}
-      · ${t('placesElite')} ${myCoef.placesElite} · ${t('placesCup2')} ${myCoef.placesCup2}</p>` : ''}
-    <div class="scroll-y" style="max-height:420px"><table class="sticky-table">
-      <tr><th>${t('rank')}</th><th>${t('country')}</th><th>${t('coefficient')}</th><th>${t('placesElite')}</th><th class="col-opt">${t('placesCup2')}</th></tr>
-      ${(coef.table || []).map(r => `<tr class="${r.code === state.club.country ? 'me' : ''}">
-        <td>${r.rank}</td><td style="text-align:left">${esc(lang === 'fr' ? r.fr : r.en)}</td>
-        <td><strong>${r.coefficient}</strong></td><td>${r.placesElite}</td><td class="col-opt">${r.placesCup2}</td></tr>`).join('')}
-    </table></div>
-    ${myCoef && myCoef.history && myCoef.history.length ? `<h3>${t('coefHistory')}</h3>
-      <table><tr><th>${t('seasonWord')}</th><th>${t('pts')}</th><th>${t('coefficient')}</th><th>${t('rank')}</th></tr>
-      ${myCoef.history.map(h => `<tr><td>${h.season}</td><td>${h.points}</td>
-        <td>${h.coefficient != null ? h.coefficient : '—'}</td><td>${h.rank != null ? h.rank : '—'}</td></tr>`).join('')}</table>` : ''}
-    ${coef.champions && coef.champions.length ? `<h3>${t('contChampions')}</h3>
-      <table>${[...coef.champions].reverse().map(c => `<tr><td>${t('seasonWord')} ${c.season}</td>
-        <td style="text-align:left">${t('evCont1')} : ${esc(c.continental1 ? c.continental1.club : '—')}${c.continental1 ? ' (' + esc(c.continental1.country) + ')' : ''}</td>
-        <td style="text-align:left">${t('evCont2')} : ${esc(c.continental2 ? c.continental2.club : '—')}${c.continental2 ? ' (' + esc(c.continental2.country) + ')' : ''}</td></tr>`).join('')}</table>` : ''}
-  </div>`;
+`;
   bindPlayButtons();
   bindCountdowns();
+  if (!contSel) contSel = {continent: '', comp: (state.continental && state.continental.comp) || 'continental1', filterMy: true};
+  contData = null;
+  loadContSpectator();
+  /* Directs continentaux : rafraîchir les scores pendant la fenêtre live. */
+  every(30000, () => { if (contData && contData.liveNow) loadContSpectator(); });
 }
 
 /* ================= accueil : 4 pôles ================= */
@@ -2693,9 +2955,35 @@ function stadiumSVG(stadium){
     <text x="320" y="292" class="stad-arena">${esc(prev.arenaName || stadium.arenaName || '')}</text>
   </svg>`;
 }
+const FAC_ICONS = {
+  stands:'<path d="M4 18h16M6 18v-5h12v5M4 13l8-6 8 6M10 18v-4h4v4"/>',
+  shop:'<path d="M5 8h14l-1.5 11h-11zM8 8a4 4 0 0 1 8 0"/>',
+  academy:'<path d="M12 20v-7M12 13c0-4 3-7 8-7 0 5-3 8-8 7zM12 13c0-4-3-7-8-7 0 5 3 8 8 7z"/>',
+  gym:'<path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/>',
+  medical:'<path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="9"/>',
+  scouting:'<circle cx="10" cy="10" r="6"/><path d="M15 15l6 6M10 7v3l2 2"/>',
+  fanzone:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4M10 9l5 2-5 2z"/>',
+  parking:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M10 17V7h4a3 3 0 0 1 0 6h-4"/>',
+};
+function facilityEffectText(id, level, stadium){
+  const l = level;
+  switch(id){
+    case 'stands': return tpl(t('facEffStands'), {v: fmtNum(level === (stadium.level || 1)
+      ? stadium.capacity : [1500,3000,5000,8000,12000,18000,25000][level - 1])});
+    case 'shop': return tpl(t('facEffShop'), {v: (0.35 + (l - 1) * 0.45).toFixed(2).replace('.', lang === 'fr' ? ',' : '.')});
+    case 'academy': return tpl(t('facEffAcademy'), {v: (l - 1) * 2});
+    case 'gym': return tpl(t('facEffGym'), {v: (1 + (l - 1) * 0.07).toFixed(2).replace('.', lang === 'fr' ? ',' : '.')});
+    case 'medical': return tpl(t('facEffMedical'), {v: ((l - 1) * 0.8).toFixed(1).replace('.', lang === 'fr' ? ',' : '.')});
+    case 'scouting': return tpl(t('facEffScouting'), {v: ((l - 1) * 0.5).toFixed(1).replace('.', lang === 'fr' ? ',' : '.')});
+    case 'fanzone': return tpl(t('facEffFanzone'), {v: (l - 1) * 2, w: (l - 1) * 4});
+    case 'parking': return tpl(t('facEffParking'), {v: ((l - 1) * 1.5).toFixed(1).replace('.', lang === 'fr' ? ',' : '.')});
+    default: return '';
+  }
+}
 function viewClubStadium(){
   const stadium = state.stadium || {};
   const prev = stadium.attendancePreview || {};
+  const facilities = stadium.facilities || [];
   viewEl().innerHTML = `
   <div class="card" id="stadiumCard"><h2>${t('stadium')} · ${esc(prev.arenaName || stadium.arenaName || '')}</h2>
     <div class="stadiumgrid">
@@ -2705,22 +2993,45 @@ function viewClubStadium(){
           ${kpiBox(fmtNum(stadium.capacity), t('capacity'))}
           ${kpiBox(stadium.level || 1, t('academyLevel'))}
           ${kpiBox(fmtMoney(stadium.ticketPrice), t('ticketPrice'))}
-          ${kpiBox(stadium.nextCapacity ? fmtNum(stadium.nextCapacity) : '—', lang === 'fr' ? 'Après travaux' : 'After works')}
+          ${kpiBox(stadium.nextCapacity ? fmtNum(stadium.nextCapacity) : '—', t('facNext'))}
           ${kpiBox(fmtNum(prev.attendance) + ' · ' + Math.round(prev.fillPct || 0) + ' %', t('attendance'))}
           ${kpiBox(fmtMoney(prev.expectedIncome), t('expectedIncome'))}
         </div>
-        ${stadium.upgradeCost != null
-          ? `<button class="btn primary block" id="stadiumUpgrade" style="margin-top:var(--s13)">${t('upgradeStadium')} · ${fmtMoney(stadium.upgradeCost)}</button>`
-          : `<p class="muted small" style="margin-top:var(--s13)">${t('stadiumMax')}</p>`}
+        <p class="muted small" style="margin-top:var(--s8)">${t('budget')} : <strong class="gold">${fmtMoney(state.budget)}</strong>
+          ${prev.shopIncome != null ? '· ' + t('facShop') + ' : ' + fmtMoney(prev.shopIncome) + ' / match' : ''}</p>
         <button class="btn block" id="gotoIdentity" style="margin-top:var(--s8)">${t('subIdentity')} · ${t('stands')}</button>
       </div>
     </div>
+    <h3 style="margin-top:var(--s21)">${t('facTitle')}</h3>
+    <div class="facgrid" id="facilitiesGrid">
+      ${facilities.map(f => `
+      <div class="facbox" data-facility="${esc(f.id)}">
+        <div class="fac-head">
+          <svg class="fac-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FAC_ICONS[f.id] || ''}</svg>
+          <span class="fac-name">${t('fac' + f.id[0].toUpperCase() + f.id.slice(1))}</span>
+          <span class="badge gold">${t('academyLevel')} ${f.level}/${f.max}</span>
+        </div>
+        <div class="fac-pips">${Array.from({length: f.max}, (_, i) =>
+          `<span class="${i < f.level ? 'on' : ''}"></span>`).join('')}</div>
+        <div class="fac-effect">${esc(facilityEffectText(f.id, f.level, stadium))}</div>
+        ${f.upgradeCost != null
+          ? `<div class="fac-next">${t('facNext')} (${t('academyLevel')} ${f.level + 1}) : ${esc(facilityEffectText(f.id, f.level + 1, stadium))}</div>
+             <button class="btn primary sm block" data-fac-upgrade="${esc(f.id)}"
+               ${state.budget < f.upgradeCost ? 'disabled' : ''}>${t('facUpgrade')} · ${fmtMoney(f.upgradeCost)}</button>`
+          : `<div class="fac-next">${t('facMax')}</div>`}
+      </div>`).join('')}
+    </div>
   </div>`;
-  const su = $('#stadiumUpgrade');
-  if (su) su.onclick = async () => {
-    if (!confirm(tpl(t('upgradeConfirm'), {what: t('upgradeStadium'), cost: fmtMoney(stadium.upgradeCost)}))) return;
-    try { const d = await post('/api/stadium/upgrade'); state = d.state; render(); } catch(e){}
-  };
+  $$('[data-fac-upgrade]').forEach(b => b.onclick = async () => {
+    const f = facilities.find(x => x.id === b.dataset.facUpgrade);
+    if (!f) return;
+    const name = t('fac' + f.id[0].toUpperCase() + f.id.slice(1));
+    if (!confirm(tpl(t('upgradeConfirm'), {what: name, cost: fmtMoney(f.upgradeCost)}))) return;
+    try {
+      const d = await post('/api/facility/upgrade', {id: f.id});
+      state = d.state; render();
+    } catch(e){}
+  });
   $('#gotoIdentity').onclick = () => go('club', 'identity');
 }
 function staffEffectText(role, eff){
@@ -3819,6 +4130,7 @@ function initCourtState(m){
   courtState = {
     userSide, serving: m.serving || 'home',
     court: m.court || null, ball: null, actorKey: null,
+    positions: {}, lastAction: null, ballAnim: 0, speedKmh: null,
   };
   courtState.ball = serveBallPos(courtState.serving);
 }
@@ -3840,6 +4152,8 @@ function sidePlayersUI(side){
   return sd ? sd.players : [];
 }
 function markerPos(side, pidx){
+  if (courtState.positions && courtState.positions[side + ':' + pidx])
+    return courtState.positions[side + ':' + pidx];
   const snap = courtState.court;
   if (!snap) return zonePos(side, 5);
   const slot = (snap[side] || []).indexOf(pidx);
@@ -3847,47 +4161,328 @@ function markerPos(side, pidx){
   const zone = (slot - snap.rotations[sideIndex(side)] + 6) % 6;
   return zonePos(side, zone);
 }
+/* ---- Chorégraphie vu du haut, comme un vrai match ----
+   Coordonnées locales : u = distance au filet (0 filet, ~102 ligne des
+   3 m, ~258 ligne de fond), lane = 0..1 d'une aile à l'autre dans le
+   repère de l'équipe. Chaque action du moteur (viz : attaquant,
+   bloqueurs, défenseur, qualité, vitesse) place les 12 joueurs :
+   réception en arc + pénétration du passeur, élans d'attaque, centrale
+   en course, pipe, bloc simple/double/triple face à l'attaquant,
+   défense décalée selon la cible, libéro en couverture, retour en base,
+   entrées/sorties libéro-central en zone de remplacement. Transitions
+   CSS continues : aucune téléportation, personne figé pendant l'échange. */
+function localPos(side, u, lane){
+  const y = 52 + Math.max(0, Math.min(1, lane)) * 336;
+  return isRight(side) ? {x: NET_X + u, y} : {x: NET_X - u, y: COURT_H - y};
+}
+function zoneOfPlayer(side, pidx){
+  const snap = courtState.court;
+  const slot = snap ? (snap[side] || []).indexOf(pidx) : -1;
+  if (slot < 0) return -1;
+  return (slot - snap.rotations[sideIndex(side)] + 6) % 6;
+}
+const ZONE_LANE = [0.84, 0.84, 0.5, 0.16, 0.16, 0.5];
+function pidxById(side, id){
+  if (id == null) return -1;
+  return sidePlayersUI(side).findIndex(pl => String(pl.id) === String(id));
+}
+function setterTargetPos(side){ return localPos(side, 36, 0.72); }
+function attackContactPos(side, kind, lane){
+  const u = kind === 'PIPE' ? 112 : kind === 'MB' ? 15 : 17;
+  return localPos(side, u, lane == null ? 0.5 : lane);
+}
+function computeCourtPositions(action){
+  const snap = courtState.court;
+  const positions = {};
+  if (!snap) return positions;
+  const viz = action.viz || {};
+  const actionSide = action.team === 'away' ? 'away' : 'home';
+  const otherSide = actionSide === 'home' ? 'away' : 'home';
+  const serving = courtState.serving;
+  const receiving = serving === 'home' ? 'away' : 'home';
+  /* Rôles selon la phase */
+  let atkSide = null, defSide = null;
+  if (action.t === 'set' || action.t === 'attack') { atkSide = actionSide; defSide = otherSide; }
+  else if (action.t === 'block' || action.t === 'defense') { defSide = actionSide; atkSide = otherSide; }
+  else if (action.t === 'reception') { atkSide = actionSide; defSide = otherSide; }
+  const attackerSide = atkSide;
+  const attackerPidx = attackerSide ? pidxById(attackerSide, viz.attackerId) : -1;
+  const setterPidx = atkSide ? pidxById(atkSide, viz.setterId) : -1;
+  const defenderPidx = defSide ? pidxById(defSide, viz.defenderId) : -1;
+  const receiverPidx = pidxById(receiving, viz.toId);
+  const blockerPidx = new Set((viz.blockerIds || []).map(id => pidxById(defSide, id)));
+  const atkLane = viz.lane != null ? viz.lane : 0.5;
+  const targetLane = viz.targetLane != null ? viz.targetLane : 0.5;
+  const targetDepth = viz.targetDepth != null ? viz.targetDepth : 0.6;
+
+  for (const side of ['home', 'away']){
+    const players = sidePlayersUI(side);
+    const onCourt = snap[side] || [];
+    const isServing = side === serving;
+    const isAtk = side === atkSide, isDef = side === defSide;
+    /* Réceptionneurs de l'équipe en réception (OH + libéro) triés par couloir */
+    const receivers = onCourt.filter(i => ['OH', 'L'].includes((players[i] || {}).pos))
+      .sort((a, b) => ZONE_LANE[zoneOfPlayer(side, a)] - ZONE_LANE[zoneOfPlayer(side, b)]);
+    players.forEach((pl, pidx) => {
+      const key = side + ':' + pidx;
+      if (!onCourt.includes(pidx)){ positions[key] = subPos(side); return; }
+      const zone = zoneOfPlayer(side, pidx);
+      const front = zone >= 1 && zone <= 3;
+      const lane = ZONE_LANE[zone];
+      let u = front ? 44 : 202, ln = lane;
+      const isSetter = pl.pos === 'S' || pidx === setterPidx;
+      const isAttacker = side === attackerSide && pidx === attackerPidx;
+      const isBlocker = side === defSide && blockerPidx.has(pidx);
+      const isDefender = side === defSide && pidx === defenderPidx;
+      const isReceiver = side === receiving && pidx === receiverPidx;
+      const isServer = isServing && zone === 0;
+
+      if (action.t === 'info' || action.t === 'serve'){
+        if (isServing){
+          if (isServer){ u = action.t === 'serve' ? 262 : 300; ln = 0.86; }
+          else if (front){ u = 30; }
+          else { u = 188; }
+          if (pl.pos === 'L'){ u = 178; ln = 0.5; }
+        } else {
+          /* Formation de réception : arc OH/libéro, passeur en pénétration,
+             centrale prête à courir, pointu caché derrière la réception. */
+          const ri = receivers.indexOf(pidx);
+          if (ri >= 0){ u = 232; ln = receivers.length === 1 ? 0.5 : 0.2 + ri * (0.6 / Math.max(1, receivers.length - 1)); }
+          else if (isSetter){ u = 66; ln = 0.78; }
+          else if (pl.pos === 'MB'){ u = 54; ln = 0.5; }
+          else if (pl.pos === 'OPP'){ u = front ? 40 : 132; ln = 0.9; }
+          else if (front){ u = 42; }
+          if (isReceiver && action.t === 'serve'){
+            u = 40 + (viz.depth != null ? viz.depth : 0.7) * 215;
+            ln = viz.lane != null ? viz.lane : ln;
+          }
+        }
+      } else if (action.t === 'reception'){
+        if (isAtk){
+          if (isReceiver){ u = 40 + (viz.depth != null ? viz.depth : 0.7) * 215; ln = viz.lane != null ? viz.lane : ln; }
+          else if (isSetter){ u = 36; ln = 0.72; }
+          else if (pl.pos === 'MB' && front){ u = 96; ln = 0.44; }
+          else if (pl.pos === 'OH' && front){ u = 158; ln = 0.08; }
+          else if (pl.pos === 'OH'){ u = 222; ln = 0.42; }
+          else if (pl.pos === 'OPP'){ u = front ? 150 : 205; ln = 0.92; }
+          else if (pl.pos === 'L'){ u = 196; ln = 0.5; }
+          else if (front){ u = 58; }
+        } else {
+          if (front){ u = 30; }
+          else { u = 192; ln = lane + (0.5 - lane) * 0.18; }
+          if (pl.pos === 'L'){ u = 182; ln = 0.5; }
+        }
+      } else if (action.t === 'set'){
+        if (isAtk){
+          if (isAttacker){
+            const c = attackContactPos(side, viz.attackKind, atkLane);
+            positions[key] = c; return;
+          }
+          if (isSetter){ u = 36; ln = 0.72; }
+          else if (pl.pos === 'MB' && front){ u = 52; ln = 0.38; }
+          else if (pl.pos === 'OH' && front){ u = 86; ln = 0.1; }
+          else if (pl.pos === 'OH'){ u = 168; ln = 0.4; }
+          else if (pl.pos === 'OPP'){ u = front ? 82 : 150; ln = 0.9; }
+          else if (pl.pos === 'L'){ u = 128; ln = atkLane; }
+          else if (front){ u = 52; }
+          else { u = 150; }
+        } else {
+          if (isBlocker){
+            const idx = [...blockerPidx].indexOf(pidx);
+            const spread = (idx - (blockerPidx.size - 1) / 2) * 0.085;
+            u = 16; ln = 1 - atkLane + spread;
+          } else if (front){ u = 34; ln = lane + ((1 - atkLane) - lane) * 0.35; }
+          else {
+            u = pl.pos === 'L' ? 178 : 204;
+            ln = lane + ((1 - targetLane) - lane) * 0.38;
+          }
+        }
+      } else if (action.t === 'attack' || action.t === 'block' || action.t === 'defense'){
+        if (isAtk){
+          if (isAttacker){
+            const c = attackContactPos(side, viz.attackKind, atkLane);
+            positions[key] = action.t === 'attack'
+              ? localPos(side, (viz.attackKind === 'PIPE' ? 112 : 17) + 24, atkLane) : c;
+            return;
+          }
+          if (isSetter){ u = 72; ln = 0.66; }
+          else if (pl.pos === 'L'){ u = 112; ln = atkLane; }
+          else if (front){ u = 58; ln = lane + (atkLane - lane) * 0.25; }
+          else { u = 156; ln = lane + (atkLane - lane) * 0.2; }
+        } else {
+          if (isBlocker){
+            const idx = [...blockerPidx].indexOf(pidx);
+            const spread = (idx - (blockerPidx.size - 1) / 2) * 0.085;
+            u = action.t === 'block' ? 26 : 15; ln = 1 - atkLane + spread;
+          } else if (isDefender){
+            u = 42 + targetDepth * 205; ln = 1 - targetLane;
+          } else if (front){ u = 40; ln = lane + ((1 - atkLane) - lane) * 0.3; }
+          else {
+            u = pl.pos === 'L' ? 172 : 200;
+            ln = lane + ((1 - targetLane) - lane) * 0.45;
+          }
+        }
+      } else if (action.t === 'point'){
+        const winner = action.winner != null ? (action.winner === 0 ? 'home' : 'away') : actionSide;
+        if (side === winner){ u = front ? 66 : 168; ln = lane + (0.5 - lane) * 0.3; }
+        else { u = front ? 52 : 196; }
+        if (isServer && side !== winner){ u = 252; ln = 0.84; }
+      }
+      positions[key] = localPos(side, u, ln);
+    });
+  }
+  return positions;
+}
+function ballWaypoints(action, positions){
+  const viz = action.viz || {};
+  const side = action.team === 'away' ? 'away' : 'home';
+  const other = side === 'home' ? 'away' : 'home';
+  const serving = courtState.serving;
+  const receiving = serving === 'home' ? 'away' : 'home';
+  const posOf = (sd, id) => {
+    const i = pidxById(sd, id);
+    return i >= 0 && positions[sd + ':' + i] ? positions[sd + ':' + i] : null;
+  };
+  const actorPos = action.actorId != null ? posOf(side, action.actorId) : null;
+  const prev = courtState.ball || {x: NET_X, y: 220};
+  const lift = action.t === 'set' || action.t === 'reception' ? 1.45
+    : action.t === 'info' || action.t === 'point' ? 1 : 1.12;
+  switch (action.t){
+    case 'info': {
+      const server = posOf(serving, viz.fromId) || serveBallPos(serving);
+      return {points: [prev, server], lift: 1};
+    }
+    case 'serve': {
+      const from = posOf(side, viz.fromId) || prev;
+      const landing = localPos(other, 40 + (viz.depth != null ? viz.depth : 0.7) * 215,
+        viz.lane != null ? viz.lane : 0.5);
+      if (viz.outcome === 'error'){
+        const out = localPos(other, 322, viz.lane != null ? viz.lane : 0.5);
+        return {points: [from, landing, out], lift};
+      }
+      return {points: [from, landing], lift};
+    }
+    case 'reception': {
+      const from = posOf(other, viz.fromId) || prev;
+      const receiver = posOf(side, viz.toId) || actorPos || prev;
+      const target = setterTargetPos(side);
+      const q = viz.quality != null ? viz.quality : 2;
+      const off = [0.72, 0.45, 0.18, 0][q] || 0;
+      const end = {x: target.x + (receiver.x - target.x) * off,
+                   y: target.y + (receiver.y - target.y) * off};
+      if (viz.outcome === 'error')
+        return {points: [from, receiver, {x: receiver.x + (isRight(side) ? 70 : -70), y: receiver.y + 60}], lift};
+      return {points: [from, receiver, end], lift};
+    }
+    case 'set': {
+      const from = posOf(side, viz.setterId) || actorPos || prev;
+      if (viz.dump){
+        const landing = localPos(other, 86, 1 - 0.62);
+        return {points: [from, {x: NET_X, y: from.y}, landing], lift: 1.05};
+      }
+      const contact = attackContactPos(side, viz.attackKind, viz.lane);
+      return {points: [from, contact], lift};
+    }
+    case 'attack': {
+      const contact = attackContactPos(side, viz.attackKind, viz.lane);
+      if (viz.outcome === 'error'){
+        const out = localPos(other, 318, 1 - (viz.targetLane != null ? viz.targetLane : 0.5));
+        return {points: [contact, out], lift};
+      }
+      const landing = localPos(other, 42 + (viz.targetDepth || 0.6) * 205,
+        1 - (viz.targetLane != null ? viz.targetLane : 0.5));
+      return {points: [contact, landing], lift};
+    }
+    case 'block': {
+      const contact = attackContactPos(other, viz.attackKind, viz.lane);
+      const blockPoint = {x: NET_X + (isRight(other) ? -8 : 8), y: contact.y};
+      const rebound = localPos(other, 74, viz.lane != null ? viz.lane : 0.5);
+      return {points: [contact, blockPoint, {x: rebound.x, y: rebound.y + 46}], lift};
+    }
+    case 'defense': {
+      const contact = attackContactPos(other, viz.attackKind, viz.lane);
+      const defender = posOf(side, viz.defenderId) || actorPos || prev;
+      const target = setterTargetPos(side);
+      const q = viz.quality != null ? viz.quality : 1;
+      const off = [0.7, 0.42, 0.16, 0][q] || 0;
+      const end = {x: target.x + (defender.x - target.x) * off,
+                   y: target.y + (defender.y - target.y) * off};
+      return {points: [contact, defender, end], lift};
+    }
+    case 'point':
+      return {points: [prev, {x: prev.x, y: Math.min(404, prev.y + 26)}], lift: 1};
+    default:
+      return {points: [prev, actorPos || prev], lift};
+  }
+}
+function animateBall(points, dur, lift){
+  const svg = $('#liveCourt');
+  const ball = svg && $('#courtBall', svg);
+  const shadow = svg && $('#courtBallShadow', svg);
+  if (!ball || !points.length) return;
+  const animId = ++courtState.ballAnim;
+  if (reducedMotion() || dur <= 0){
+    const end = points[points.length - 1];
+    ball.style.transform = `translate(${end.x}px,${end.y}px)`;
+    courtState.ball = end;
+    return;
+  }
+  const segs = [];
+  let total = 0;
+  for (let i = 1; i < points.length; i++){
+    const d = Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+    segs.push(d); total += d;
+  }
+  if (!total) total = 1;
+  const start = performance.now();
+  const frame = now => {
+    if (animId !== courtState.ballAnim) return;
+    const k = Math.min(1, (now - start) / dur);
+    let dist = k * total, pos = points[points.length - 1];
+    for (let i = 0; i < segs.length; i++){
+      if (dist <= segs[i] || i === segs.length - 1){
+        const f = segs[i] ? Math.min(1, dist / segs[i]) : 1;
+        /* Accélération/décélération selon le type de frappe */
+        const e = lift > 1.3 ? f : Math.pow(f, 0.82);
+        pos = {x: points[i].x + (points[i + 1].x - points[i].x) * e,
+               y: points[i].y + (points[i + 1].y - points[i].y) * e};
+        break;
+      }
+      dist -= segs[i];
+    }
+    const scale = 1 + (lift - 1) * Math.sin(Math.PI * k);
+    ball.style.transform = `translate(${pos.x}px,${pos.y}px) scale(${scale.toFixed(3)})`;
+    if (shadow){
+      shadow.setAttribute('cx', pos.x); shadow.setAttribute('cy', pos.y + 14);
+      shadow.setAttribute('rx', 12 / scale); shadow.setAttribute('opacity', 0.55 / scale);
+    }
+    courtState.ball = pos;
+    if (k < 1) (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : fn => setTimeout(fn, 16))(frame);
+  };
+  (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : fn => setTimeout(fn, 16))(frame);
+}
 function courtSVGHTML(){
   const snap = courtState.court;
   const sideHTML = side => {
     const team = match[side] || {};
-    const kit = kitOf(team, side === 'home' ? 'home' : 'away');
-    const mine = side === courtState.userSide;
-    /* Adversaire désaturé à 70 % + contour sombre : le graphite/or domine. */
-    const c1 = esc(mine ? (kit.color1 || '#c9a227') : desaturate(kit.color1 || '#c9a227', 0.7));
-    const c2 = esc(mine ? (kit.color2 || '#0d1220') : desaturate(kit.color2 || '#0d1220', 0.7));
-    const onCourt = snap ? (snap[side] || []) : [];
-    const sub = snap ? snap[side + 'Sub'] : -1;
-    return sidePlayersUI(side).map((pl0, pidx) => {
-      const pl = sidePlayersUI(side)[pidx] || {name: '', pos: '', number: pidx + 1};
-      const isLibero = pl.pos === 'L';
+    return sidePlayersUI(side).map((pl, pidx) => {
       const pos = markerPos(side, pidx);
-      const fill = isLibero ? c2 : c1, stroke = isLibero ? c1 : c2;
-      const last = (pl.name || '').split(' ').slice(-1)[0];
-      const label = isLibero ? last + ' · L' : last;
-      const clipId = 'tok-' + side + '-' + pidx;
-      if (pidx === sub){
-        const rot = isRight(side) ? 90 : -90;
-        return `<g class="court-sub" data-side="${side}" data-pidx="${pidx}"
-            style="transform:translate(${pos.x}px,${pos.y}px)">
-          <circle class="halo" r="21"></circle>
-          <circle class="body sub-body" r="15" fill="${fill}" stroke="#e6c65a" stroke-width="2" stroke-dasharray="4 3"></circle>
-          <text class="pnum sub-num" y="1" fill="${contrastText(fill)}">${pl.number}</text>
-          <text class="ppos-in" y="11" fill="${contrastText(fill)}">${esc(pl.pos)}</text>
-          <text class="pname sub-name" transform="rotate(${rot})" y="26">${esc(label)}</text>
-        </g>`;
-      }
-      return `<g class="${onCourt.includes(pidx) ? 'court-player' : 'court-bench'}" data-side="${side}" data-pidx="${pidx}"
-          style="transform:translate(${pos.x}px,${pos.y}px)">
-        <ellipse class="tok-shadow" cx="0" cy="22" rx="19" ry="5"></ellipse>
-        <circle class="halo" r="28"></circle>
-        <clipPath id="${clipId}"><circle r="21"></circle></clipPath>
-        <circle class="body" r="21" fill="${fill}" stroke="${mine ? stroke : '#141d33'}" stroke-width="4"></circle>
-        <g clip-path="url(#${clipId})">
-          <rect x="-21" y="-21" width="42" height="13" fill="${stroke}" opacity=".55"/>
-          <rect x="-21" y="12" width="42" height="9" fill="${stroke}" opacity=".35"/>
-        </g>
-        <text class="pnum" y="2" fill="${contrastText(fill)}">${pl.number}</text>
+      const onCourt = snap && (snap[side] || []).includes(pidx);
+      const isSub = snap && snap[side + 'Sub'] === pidx;
+      const isLibero = pl.pos === 'L';
+      const fill = isLibero ? (team.color2 || '#0d1220') : (team.color1 || '#c9a227');
+      const stroke = isLibero ? (team.color1 || '#c9a227') : (team.color2 || '#0d1220');
+      const parts = String(pl.name || '').trim().split(/\s+/);
+      const label = (parts.length > 1 ? parts[parts.length - 1] : parts[0] || '').slice(0, 13);
+      const isServer = snap && side === courtState.serving
+        && (snap[side] || [])[snap.rotations[sideIndex(side)]] === pidx;
+      return `<g class="${onCourt ? 'court-player' : isSub ? 'court-sub' : 'court-bench'}${courtState.actorKey === side + ':' + pidx ? ' actor' : ''}${isServer ? ' serving' : ''}"
+        data-side="${side}" data-pidx="${pidx}"
+        style="transform:translate(${pos.x}px,${pos.y}px)">
+        <ellipse class="tok-shadow" cx="0" cy="17" rx="17" ry="5"></ellipse>
+        <circle class="halo" r="23"></circle>
+        <circle class="body" r="18" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="3"></circle>
+        <text class="pnum" y="-1" fill="${contrastText(fill)}">${pl.number || pidx + 1}</text>
         <text class="ppos-in" y="14" fill="${contrastText(fill)}">${esc(pl.pos)}</text>
         ${isLibero ? `<g class="libero-badge"><circle cx="16" cy="-16" r="10"></circle><text x="16" y="-11">L</text></g>` : ''}
         <text class="pname" y="38">${esc(label)}</text>
@@ -3922,6 +4517,8 @@ function courtSVGHTML(){
     <text class="court-team" x="190" y="52">${esc(leftTeam.name || '')}</text>
     <text class="court-team" x="530" y="52">${esc(rightTeam.name || '')}</text>
     ${sideHTML('away')}${sideHTML('home')}
+    <ellipse id="courtBallShadow" class="ball-shadow" cx="${ball.x}" cy="${ball.y + 14}" rx="12" ry="4"></ellipse>
+    <text id="courtSpeed" class="court-team" x="360" y="24">${courtState.speedKmh ? courtState.speedKmh + ' km/h' : ''}</text>
     <g id="courtBall" style="transform:translate(${ball.x}px,${ball.y}px)">
       <circle class="ball-trail t3" cx="-30" cy="10" r="5"></circle>
       <circle class="ball-trail t2" cx="-20" cy="7" r="7"></circle>
@@ -3958,66 +4555,63 @@ function deduceActor(action){
     default: return null;
   }
 }
-function ballTargetFor(action, actor){
-  const side = action.team === 'away' ? 'away' : 'home';
-  const other = side === 'home' ? 'away' : 'home';
-  const text = (action.text || '').toLowerCase();
-  const actorPos = actor ? markerPos(actor.side, actor.pidx) : {x: NET_X, y: 220};
-  const dir = isRight(side) ? -1 : 1; /* vers le filet */
-  switch (action.t){
-    case 'info': return serveBallPos(side);
-    case 'serve':
-      if (/faute|error/.test(text)) return isRight(side) ? {x: 40, y: 220} : {x: 680, y: 220};
-      return zonePos(other, 4);
-    case 'reception': return actorPos;
-    case 'set': return {x: actorPos.x + dir * 52, y: actorPos.y};
-    case 'attack':
-      if (/gagnante|kill/.test(text)) return zonePos(other, 5);
-      if (/faute|error/.test(text)) return {x: NET_X + dir * 90, y: actorPos.y < 220 ? 14 : 426};
-      return {x: NET_X + dir * 10, y: actorPos.y};
-    case 'block': return {x: NET_X + dir * 8, y: actorPos.y};
-    case 'defense': return actorPos;
-    case 'point': {
-      const winner = action.winner != null ? (action.winner === 0 ? 'home' : 'away') : side;
-      const loser = winner === 'home' ? 'away' : 'home';
-      return {x: isRight(loser) ? 560 : 160, y: 220};
-    }
-    default: return actorPos;
-  }
-}
 function updateCourt(action){
   if (!courtState || !match) return;
   if (action.court) courtState.court = action.court;
   const snap = courtState.court;
   if (snap) courtState.serving = snap.serving === 1 ? 'away' : 'home';
+  courtState.lastAction = action;
   const actor = deduceActor(action);
-  const target = ballTargetFor(action, actor);
-  courtState.ball = target;
   courtState.actorKey = actor ? actor.side + ':' + actor.pidx : null;
+  const viz = action.viz || {};
+  courtState.speedKmh = viz.speedKmh || null;
+  const positions = computeCourtPositions(action);
+  courtState.positions = positions;
+  const fast = !!(matchFast || (replayState && replayState.fast));
+  const dur = reducedMotion() ? 0 : fast ? 130
+    : Math.max(240, Math.min(980, (action.dur || 700) * 0.92));
   const svg = $('#liveCourt');
-  if (!svg) return;
-  svg.classList.toggle('fast', !!(matchFast || (replayState && replayState.fast)));
+  if (!svg){
+    const wp = ballWaypoints(action, positions);
+    courtState.ball = wp.points[wp.points.length - 1];
+    return;
+  }
+  svg.classList.toggle('fast', fast);
+  const speedEl = $('#courtSpeed', svg);
+  if (speedEl) speedEl.textContent = courtState.speedKmh ? courtState.speedKmh + ' km/h' : '';
+  const blockerKeys = new Set();
+  if (viz.blockerIds){
+    const defSide = action.t === 'block' || action.t === 'defense'
+      ? (action.team === 'away' ? 'away' : 'home')
+      : (action.team === 'away' ? 'home' : 'away');
+    viz.blockerIds.forEach(id => {
+      const i = pidxById(defSide, id);
+      if (i >= 0) blockerKeys.add(defSide + ':' + i);
+    });
+  }
   $$('.court-player, .court-sub, .court-bench', svg).forEach(el => {
     const side = el.dataset.side, pidx = Number(el.dataset.pidx);
+    const key = side + ':' + pidx;
     const onCourt = snap && (snap[side] || []).includes(pidx);
     const isSub = snap && snap[side + 'Sub'] === pidx;
     el.classList.toggle('court-player', !!onCourt);
     el.classList.toggle('court-sub', !!isSub);
     el.classList.toggle('court-bench', !onCourt && !isSub);
-    const pos = markerPos(side, pidx);
+    const pos = positions[key] || markerPos(side, pidx);
+    el.style.transitionDuration = dur + 'ms';
     el.style.transform = `translate(${pos.x}px,${pos.y}px)`;
-    el.classList.toggle('actor', courtState.actorKey === side + ':' + pidx);
+    el.classList.toggle('actor', courtState.actorKey === key);
+    el.classList.toggle('blocking', blockerKeys.has(key)
+      && ['set', 'attack', 'block', 'defense'].includes(action.t));
+    const jumping = (action.t === 'attack' && courtState.actorKey === key)
+      || ((action.t === 'attack' || action.t === 'block') && blockerKeys.has(key));
+    el.classList.toggle('jumping', !!jumping);
     const isServer = snap && side === courtState.serving
       && (snap[side] || [])[snap.rotations[sideIndex(side)]] === pidx;
     el.classList.toggle('serving', !!isServer);
   });
-  const ball = $('#courtBall', svg);
-  if (ball){
-    const dur = reducedMotion() ? 0 : (matchFast || (replayState && replayState.fast)) ? 110
-      : Math.min(650, Math.max(220, (action.dur || 700) * 0.75));
-    ball.style.transitionDuration = dur + 'ms';
-    ball.style.transform = `translate(${target.x}px,${target.y}px)`;
-  }
+  const wp = ballWaypoints(action, positions);
+  animateBall(wp.points, dur, wp.lift);
 }
 function applyActionScore(action){
   if (action.scoreAfter){

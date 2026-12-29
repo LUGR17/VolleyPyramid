@@ -399,6 +399,23 @@ function assemble(world, manager, nowMs) {
   const continent = countryOf(club.country).continent;
   priv.coefficients = world.coefficients[continent];
   priv.continentalChampions = world.continentalChampions[continent];
+  /* Spectateur continentales : coefficients des 6 continents, champions et
+     clubs réels (humains + bots des poules partagées) pour afficher les
+     deux compétitions de chaque continent même sans qualification.
+     Champs dérivés : retirés par stripDerived, jamais persistés. */
+  priv.allCoefficients = world.coefficients;
+  priv.allContinentalChampions = world.continentalChampions;
+  priv.continentalRealClubs = [];
+  for (const cg of world.contGroups || []) {
+    if (cg.season !== world.season) continue;
+    for (const row of cg.table || []) {
+      priv.continentalRealClubs.push({
+        name: row.name, country: row.country, comp: cg.comp,
+        continent: cg.continent, division: null,
+        me: !!row.clubId && row.clubId === club.id,
+      });
+    }
+  }
   priv.auctions = world.auctions.filter(a => !a.done).map(a => publicAuction(world, manager, a));
   /* Adversaires réels (humains) résolus depuis le monde, jamais copiés. */
   if (priv.cup && priv.cup.opponentClubId && world.clubs[priv.cup.opponentClubId]) {
@@ -465,6 +482,8 @@ function stripDerived(world) {
     delete priv.pointsPenalties; delete priv.online;
     delete priv.loans; delete priv._loansSeeded; delete priv._onlineLoansCleared;
     delete priv.coefficients; delete priv.continentalChampions;
+    delete priv.allCoefficients; delete priv.allContinentalChampions;
+    delete priv.continentalRealClubs;
     priv.auctions = [];
     if (priv.cup && priv.cup.opponentClubId) priv.cup.opponentTeam = null;
     const cont = priv.continental;
@@ -537,6 +556,8 @@ function freshPriv(world, input, nowMs) {
   const priv = { ...state };
   delete priv.teams; delete priv.fixtures; delete priv.results;
   delete priv.coefficients; delete priv.continentalChampions;
+  delete priv.allCoefficients; delete priv.allContinentalChampions;
+  delete priv.continentalRealClubs;
   priv.auctions = []; priv.liveMatch = null;
   priv.watchlist = [];
   return priv;
@@ -746,8 +767,8 @@ function joinWorld(world, user, input, nowMs) {
     world.cupState[club.country] = { season: world.season, champion: null };
   }
   priv.news = [
-    `Bienvenue dans le monde en ligne, ${input.name} ! Tu prends la place de l'IA la mieux placée de la dernière division (${country.fr}) : Division ${club.division}, poule ${club.group}, ${assignment.pos}e avec ${assignment.pts} pts. Ligue à 19h00 UTC, coupe à 13h00 UTC, continentales à 16h00 UTC.`,
-    ...(world.mdPlayed > 0 ? [`Saison déjà commencée (journée ${world.mdPlayed}/18 jouée) : tu hérites de la position, du calendrier et de l'effectif du club repris.`] : []),
+    `${input.name} · ${country.fr}, Division ${club.division}, poule ${club.group}. Ligue à 19h00 UTC, coupe à 13h00 UTC, continentales à 16h00 UTC.`,
+    ...(world.mdPlayed > 0 ? [`Saison déjà commencée (journée ${world.mdPlayed}/18 jouée) : prépare ton effectif et ta tactique avant le prochain match.`] : []),
   ];
   withClock(nowMs, () => I.addJournal(priv, 'season', `Arrivée dans le monde en ligne : Division ${club.division}, poule ${club.group}.`));
   audit(world, user.id, 'club.create', {
@@ -869,7 +890,12 @@ function migrateLocal(world, user, local, nowMs) {
   }
   if (local.stadium) {
     const level = clamp(parseInt(local.stadium.level) || 1, 1, 7);
-    priv.stadium = { level, capacity: [1500, 3000, 5000, 8000, 12000, 18000, 25000][level - 1] };
+    const srcFac = local.stadium.facilities && typeof local.stadium.facilities === 'object'
+      ? local.stadium.facilities : {};
+    const facilities = {};
+    for (const id of ['shop', 'gym', 'medical', 'scouting', 'fanzone', 'parking'])
+      facilities[id] = clamp(parseInt(srcFac[id]) || 1, 1, 5);
+    priv.stadium = { level, capacity: [1500, 3000, 5000, 8000, 12000, 18000, 25000][level - 1], facilities };
   }
   if (Array.isArray(local.trophies)) {
     priv.trophies = local.trophies.slice(0, 50).map(t => ({

@@ -97,12 +97,19 @@ function openApp(beforeParse) {
   assert.ok($('#homeClubInfo').textContent.includes('Budget'), 'budget sur l accueil');
   assert.ok(!$('#navBack'), 'pas de bouton retour sur l accueil');
   assert.ok($('#homeTiles'), 'accueil 4 pôles pendant le tutoriel');
+  assert.ok($('#tutNext').disabled, 'tutoriel : Suivant bloqué avant action');
+  assert.ok($('.tut-highlight'), 'tutoriel : cible surlignée');
+  $('[data-go="club"]').click(); // action vérifiée étape 1
+  await until(() => !$('#tutNext').disabled, 'tutoriel étape 1 validée');
   $('#tutNext').click(); // -> équipe / effectif
   await until(() => $$('#view .player').length >= 14, 'tutoriel effectif');
+  assert.ok($('#tutNext').disabled, 'tutoriel : Suivant bloqué avant fiche joueur');
+  $('#view .player').click();
+  await until(() => !$('#tutNext').disabled, 'tutoriel étape 2 validée');
   $('#tutNext').click(); // -> équipe / tactique
   await until(() => $('#court') && $('#tutAction'), 'tutoriel tactique + assistant proposé');
   $('#tutAction').click();
-  await until(() => $('#tutNext'), 'assistant appliqué');
+  await until(() => $('#tutNext') && !$('#tutNext').disabled, 'assistant appliqué');
   $('#tutNext').click(); // -> tournois / matchs, amical guidé
   await until(() => $('#playFriendly') && $('#tutAction'), 'tutoriel amical guidé');
   $('#tutAction').click();
@@ -171,7 +178,12 @@ function openApp(beforeParse) {
   assert.ok($('#lastAnalysisCard'), 'dernière analyse accessible');
   await goSub('cups');
   await until(() => $('#cupCard'), 'tournois/coupes');
-  assert.ok($('#contCard') && $('#coefCard') && $('#playoffCard'), 'continental + coefficients + barrages');
+  await until(() => $('#contSpectator .cont-my'), 'continentales spectateur chargées');
+  assert.ok($('#contSpectator') && $('#playoffCard'), 'continentales spectateur + barrages');
+  assert.ok($$('#contSpectator .country-chip').length >= 4, 'nationalités visibles (drapeau/code/pays)');
+  assert.ok($('#contFilterMy') && $('#contFilterMy').classList.contains('primary'),
+    'filtre clubs de mon pays actif');
+  assert.strictEqual($$('#contSpectator [data-cont-comp]').length, 2, 'deux compétitions continentales');
   assert.ok($('#cupCard').textContent.includes('13h00 UTC'), 'coupe à 13h UTC affichée');
   await goSub('league');
   await until(() => $('#lgTable'), 'tournois/ligue');
@@ -188,6 +200,7 @@ function openApp(beforeParse) {
   assert.ok($('#sponsorCard'), 'sponsors dans Club > Finances');
   await goSub('stadium');
   await until(() => $('#stadiumCard .stadiumviz'), 'club/stade visualisé');
+  assert.strictEqual($$('#facilitiesGrid .facbox').length, 8, '8 bâtiments du stade améliorables');
   await goSub('staff');
   await until(() => $('#staffCard'), 'club/staff');
   assert.ok($('#staffMarketCard'), 'marché du staff');

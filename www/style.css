@@ -1236,3 +1236,142 @@ details.filters summary{padding:var(--s8) var(--s13)}
 /* Fiche enchère : bandeau KPI sans chevauchement (retour sur ligne autorisé) */
 .auction-kpi{flex-wrap:wrap;gap:var(--s5) var(--s13)}
 .auction-kpi strong{font-size:13.5px}
+
+/* ===== Modifs Lucas 29 déc. 2026 ===== */
+/* Accueil + menus de pôle (dont Club) : zéro défilement vertical.
+   Le contenu est dimensionné pour tenir dans la hauteur réelle, y
+   compris 640x360 : tuiles/boutons flexibles, aucun min-height rigide. */
+#view.no-scroll{overflow:hidden;display:flex;flex-direction:column}
+#view.no-scroll #subview{flex:1;min-height:0;display:flex;flex-direction:column}
+.homewrap{height:100%;min-height:0;justify-content:flex-start;gap:var(--s8)}
+.homehead{flex:none}
+.hometiles{flex:1;min-height:0}
+.hometile{min-height:0;padding:var(--s13)}
+.homenext{flex:none;padding:var(--s8) var(--s13);flex-wrap:nowrap;overflow:hidden}
+.homenext .btn{flex:none;white-space:nowrap}
+.duel-meta{min-width:118px}
+.duel-meta strong,.duel-meta .muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.duel-name{max-width:62px}.duel-meta{min-width:104px}}
+@media(max-height:430px){
+  .homenext .duel-side{display:none}
+  .homenext .btn{padding:var(--s5) var(--s8);font-size:12px}
+  .duel-meta{flex:1}
+}
+.polewrap{height:100%;min-height:0;gap:var(--s8)}
+.polehead{flex:none;padding:var(--s8) var(--s13)}
+.polegrid{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
+.polebtn{min-height:0}
+@media(max-height:430px){
+  #view.no-scroll{padding-top:calc(var(--s8) + env(safe-area-inset-top));
+    padding-bottom:calc(var(--s8) + env(safe-area-inset-bottom))}
+  #app.has-back #view.no-scroll{padding-top:calc(var(--s55) + env(safe-area-inset-top))}
+  .hometile{min-height:0;padding:var(--s8);gap:var(--s5)}
+  .ht-icon{width:22px;height:22px}
+  .ht-desc{font-size:11px;line-height:1.3}
+  .homehead{padding:var(--s5) var(--s8)}
+  .polehead{padding:var(--s5) var(--s8)}
+  .poletitle h1{font-size:22px}
+  .polebtn{min-height:0;padding:var(--s5) var(--s8)}
+  .pb-icon{width:30px;height:30px}
+}
+
+/* Tutoriel compact : encart déporté à l'opposé de la cible, jamais
+   plein écran, cible surlignée et cliquable (aucun voile global). */
+#tutorialOverlay{position:fixed;inset:0;z-index:55;pointer-events:none;
+  display:block;padding:0;bottom:auto}
+.tut-card{position:fixed;width:min(340px,calc(100vw - var(--s21)));
+  max-height:min(52dvh,340px);overflow-y:auto;padding:var(--s13);
+  pointer-events:auto}
+.tut-card.tut-left{left:calc(var(--s8) + env(safe-area-inset-left))}
+.tut-card.tut-right{right:calc(var(--s8) + env(safe-area-inset-right))}
+.tut-card.tut-top{top:calc(var(--s8) + env(safe-area-inset-top))}
+.tut-card.tut-bottom{bottom:calc(var(--s8) + env(safe-area-inset-bottom))}
+.tut-card h3{font-size:15px;margin-bottom:var(--s5)}
+.tut-card p{font-size:12.5px;line-height:1.42;margin-bottom:var(--s8)}
+.tut-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s8);margin-bottom:var(--s8)}
+.tut-progress{justify-content:flex-start;margin:0}
+.tut-progress span{width:21px;height:21px;font-size:11px}
+.tut-status{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;
+  padding:var(--s2) var(--s8);border-radius:999px;border:var(--s1) solid var(--line);color:var(--muted)}
+.tut-status.todo{color:var(--gold2);border-color:var(--gold)}
+.tut-status.done{color:#171106;background:var(--gold);border-color:var(--gold)}
+.tut-do{color:var(--gold2);font-weight:700}
+.tut-reason{color:#c3cbdf;font-size:11.5px}
+.tut-btns{margin-top:var(--s8)}
+#tutNext:disabled{opacity:.42;cursor:not-allowed}
+.tut-highlight{outline:var(--s3) solid var(--gold);outline-offset:var(--s3);
+  box-shadow:0 0 0 var(--s5) rgba(201,162,39,.35);position:relative;z-index:2;
+  animation:tutPulse 1.1s ease-in-out infinite}
+@keyframes tutPulse{0%,100%{outline-color:var(--gold)}50%{outline-color:var(--gold2)}}
+@media(prefers-reduced-motion:reduce){.tut-highlight{animation:none}}
+
+/* Nationalités très visibles (continentales) */
+.country-chip{display:inline-flex;align-items:center;gap:var(--s3);white-space:nowrap;
+  font-size:11px;font-weight:800;color:#c3cbdf;background:rgba(13,18,32,.66);
+  border:var(--s1) solid var(--line);border-radius:999px;padding:var(--s2) var(--s8)}
+.country-chip.mine{color:#171106;background:linear-gradient(180deg,var(--gold2),var(--gold));border-color:var(--gold)}
+.cont-controls{display:flex;gap:var(--s8);align-items:center;flex-wrap:wrap;margin-bottom:var(--s13)}
+.cont-controls select{width:auto}
+.cont-tabs{display:flex;gap:var(--s5)}
+.cont-banner{border:var(--s1) solid var(--gold);border-radius:var(--s8);
+  background:rgba(201,162,39,.12);padding:var(--s8) var(--s13);margin-bottom:var(--s13);font-size:13px}
+.cont-my{display:flex;gap:var(--s8);flex-wrap:wrap;margin-bottom:var(--s13)}
+.cont-myclub{display:flex;flex-direction:column;gap:var(--s3);min-width:150px;flex:1;
+  background:var(--bg2);border:var(--s1) solid var(--gold);border-radius:var(--s8);padding:var(--s8) var(--s13)}
+.cont-myclub.me{border-width:var(--s2)}
+.cont-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--s13)}
+.cont-group{background:var(--bg2);border:var(--s1) solid var(--line);border-radius:var(--s8);padding:var(--s8) var(--s13);min-width:0}
+.cont-group.mine{border-color:var(--gold)}
+.cont-group h3{margin-top:0}
+.cont-clubcell{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
+.cont-clubname{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tr.my-country td{background:rgba(201,162,39,.13)}
+tr.my-country .cont-clubname{color:var(--gold2)}
+.cont-match{display:flex;align-items:center;gap:var(--s8);width:100%;text-align:left;
+  background:none;border:none;border-bottom:var(--s1) solid #222c49;color:var(--text);
+  padding:var(--s5) 0;font-size:12.5px;min-width:0}
+.cont-match .cm-teams{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--s2)}
+.cont-match .cm-line{display:flex;align-items:center;gap:var(--s5);min-width:0}
+.cont-match .cm-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cont-match.my-country .cm-name{color:var(--gold2)}
+.cont-score{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cont-live{color:#ff7a6e;font-weight:800;font-size:11px;text-transform:uppercase}
+.cont-ko{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--s13)}
+.cont-tie{background:var(--bg2);border:var(--s1) solid var(--line);border-radius:var(--s8);padding:var(--s8) var(--s13);min-width:0}
+.cont-tie.my-country{border-color:var(--gold)}
+
+/* Infrastructures du stade */
+.facgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:var(--s13);margin-top:var(--s13)}
+.facbox{background:var(--bg2);border:var(--s1) solid var(--line);border-left:var(--s3) solid var(--gold);
+  border-radius:var(--s8);padding:var(--s13);min-width:0;display:flex;flex-direction:column;gap:var(--s5)}
+.fac-head{display:flex;align-items:center;gap:var(--s8)}
+.fac-icon{width:34px;height:34px;color:var(--gold2);flex:none}
+.fac-name{font-weight:800;flex:1;min-width:0}
+.fac-pips{display:flex;gap:var(--s3)}
+.fac-pips span{width:18px;height:6px;border-radius:999px;background:var(--line)}
+.fac-pips span.on{background:var(--gold)}
+.fac-effect{font-size:12.5px;color:#c3cbdf}
+.fac-next{font-size:12px;color:var(--gold2)}
+.facbox .btn{margin-top:auto}
+
+/* Terrain : déplacements continus, sauts bloc/attaque, ballon en vol */
+#liveCourt .court-player,#liveCourt .court-sub,#liveCourt .court-bench{
+  transition:transform .62s cubic-bezier(.45,.05,.35,1)}
+#liveCourt.fast .court-player,#liveCourt.fast .court-sub,#liveCourt.fast .court-bench{
+  transition-duration:.16s}
+#liveCourt .court-player .body{transition:transform .3s ease}
+#liveCourt .court-player.jumping .body{transform:scale(1.16)}
+#liveCourt .court-player.jumping .tok-shadow{opacity:.25}
+#liveCourt .court-player.blocking .halo{stroke:#7fb2ff;stroke-width:3}
+#courtBall{transition:none;will-change:transform}
+.ball-shadow{fill:rgba(0,0,0,.4)}
+
+.player{max-width:100%}.player-main{min-width:0;overflow:hidden}.player .meta{overflow-wrap:anywhere;word-break:break-word}
+
+/* Tutoriel encore plus compact : cible toujours visible, boutons épinglés */
+.tut-card{width:min(300px,calc(100vw - var(--s21)));max-height:min(58dvh,320px);font-size:12.5px;line-height:1.35}
+.tut-card p{margin-bottom:var(--s5)}
+.tut-btns{position:sticky;bottom:calc(-1 * var(--s13));background:var(--card,#141c33);
+  padding:var(--s8) 0 var(--s13);margin-top:var(--s8)}
+.country-chip{align-self:flex-start;width:fit-content;max-width:100%}
+.cont-myclub{align-items:flex-start}

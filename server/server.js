@@ -557,6 +557,16 @@ async function handle(req, res) {
           const r = withClock(() => game.upgradeStadium(state));
           worldMod.audit(world, user.id, 'stadium.upgrade', r);
           result = { state: pub(), result: r };
+        } else if (p === '/api/facility/upgrade') {
+          const id = requireString(body, 'id', 3, 16);
+          const r = withClock(() => game.upgradeFacility(state, id));
+          worldMod.audit(world, user.id, 'facility.upgrade', r);
+          result = { state: pub(), result: r };
+        } else if (p === '/api/continental') {
+          const continent = typeof body.continent === 'string' ? body.continent
+            : url.searchParams.get('continent') || undefined;
+          result = { continental: withClock(() =>
+            game.continentalSpectator(state, continent, nowMs())) };
         } else if (p === '/api/stat/buy') {
           const playerId = requireString(body, 'playerId', 1, 64);
           const attr = requireString(body, 'attr', 3, 16);

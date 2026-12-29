@@ -6,7 +6,7 @@
     "@capacitor/ios": "^9.2.1",
     "@capacitor/local-notifications": "^9.0.1"
   },
-  "description": "Net Ascent — application mobile de management de volley (solo contre bots, hors ligne)",
+  "description": "Net Ascent \u2014 application mobile de management de volley (solo contre bots, hors ligne)",
   "devDependencies": {
     "@capacitor/cli": "^9.2.1",
     "jsdom": "^31.3.0"
@@ -17,7 +17,7 @@
     "android:debug": "node scripts/build-www.js && cap sync android && cd android && ./gradlew assembleDebug",
     "build:www": "node scripts/build-www.js",
     "sync": "node scripts/build-www.js && cap sync",
-    "test": "node scripts/build-www.js && node test/test.js && node test/official-libero.test.js && node test/local-api.test.js && node test/features-3-8.test.js && node test/e2e.test.js && node test/responsive-css.test.js && node test/responsive.audit.js",
+    "test": "node scripts/build-www.js && node test/test.js && node test/official-libero.test.js && node test/local-api.test.js && node test/features-3-8.test.js && node test/e2e.test.js && node test/modifs-29dec.test.js && node test/responsive-css.test.js && node test/responsive.audit.js",
     "audit:responsive": "node scripts/build-www.js && node test/responsive.audit.js"
   },
   "version": "1.0.0"

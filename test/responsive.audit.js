@@ -172,7 +172,11 @@ const MEASURE = `(() => {
     const m = /rgba\\(\\d+, \\d+, \\d+, ([\\d.]+)\\)/.exec(getComputedStyle(tileEl).backgroundImage || '');
     tileAlpha = m ? Number(m[1]) : null;
   }
+  const viewEl = document.querySelector('#view');
   return {
+    viewScrollHeight: viewEl ? viewEl.scrollHeight : 0,
+    viewClientHeight: viewEl ? viewEl.clientHeight : 0,
+    viewOverflowY: viewEl ? getComputedStyle(viewEl).overflowY : '',
     innerWidth: iw, clientWidth: de.clientWidth, scrollWidth: de.scrollWidth,
     bodyScrollWidth: document.body ? document.body.scrollWidth : 0,
     offenders: offenders.slice(0, 8), innerScroll: innerScroll.slice(0, 8),
@@ -255,10 +259,13 @@ async function main() {
         && m.bg.veilAlpha != null && m.bg.veilAlpha >= 0.5;
       const backOk = m.back === !NO_BACK.has(screen);
       const tileOk = m.tileAlpha == null || m.tileAlpha >= 0.8;
+      /* Accueil + menus de pôle (dont Club) : zéro défilement vertical. */
+      const noVertical = screen === 'home' || screen === 'en-home' || screen.endsWith('-menu');
+      const verticalBad = noVertical && m.viewScrollHeight > m.viewClientHeight + 1;
       const bad = m.scrollWidth > m.clientWidth + 1 || m.bodyScrollWidth > m.clientWidth + 1
         || m.offenders.length > 0 || m.innerScroll.length > 0
-        || m.barsPresent || !bgOk || !backOk || !tileOk;
-      results.push({ width, screen, ...m, expectedBg: exp, bgOk, backOk, tileOk, ok: !bad });
+        || m.barsPresent || !bgOk || !backOk || !tileOk || verticalBad;
+      results.push({ width, screen, ...m, expectedBg: exp, bgOk, backOk, tileOk, verticalBad, ok: !bad });
       return m;
     };
     const setSize = async (width, height) => {
@@ -369,6 +376,30 @@ async function main() {
         for (const sub of subs) {
           assert.ok(await clickSub(sub), 'sous-page ' + pole + '/' + sub);
           await cdp.waitFor(`!!document.querySelector('#subview .card')`, 'vue ' + pole + '/' + sub);
+          if (pole === 'tournaments' && sub === 'cups') {
+            await cdp.waitFor(`!!document.querySelector('#contSpectator .cont-my')`,
+              'continentales spectateur chargées');
+            const contInfo = await cdp.eval(`({
+              chips: document.querySelectorAll('#contSpectator .country-chip').length,
+              myClubs: document.querySelectorAll('#contSpectator .cont-myclub').length,
+              filterOn: !!document.querySelector('#contFilterMy.primary'),
+              tabs: document.querySelectorAll('#contSpectator [data-cont-comp]').length,
+              continents: document.querySelectorAll('#contContinent option').length,
+            })`);
+            assert.ok(contInfo.chips >= 4, 'drapeaux/codes pays visibles : ' + JSON.stringify(contInfo));
+            assert.ok(contInfo.myClubs >= 1, 'clubs de mon pays mis en avant');
+            assert.ok(contInfo.filterOn, 'filtre clubs de mon pays actif par défaut');
+            assert.strictEqual(contInfo.tabs, 2, 'deux compétitions continentales');
+            assert.strictEqual(contInfo.continents, 6, 'six continents consultables');
+          }
+          if (pole === 'club' && sub === 'stadium') {
+            const facInfo = await cdp.eval(`({
+              boxes: document.querySelectorAll('#facilitiesGrid .facbox').length,
+              upgrades: document.querySelectorAll('[data-fac-upgrade]').length,
+            })`);
+            assert.strictEqual(facInfo.boxes, 8, '8 bâtiments du stade affichés');
+            assert.ok(facInfo.upgrades >= 6, 'boutons améliorer présents');
+          }
           await measure(width, pole + '-' + sub);
           if (pole === 'transfers' && sub === 'auctions') {
             const rowsInfo = await cdp.eval(`(() => {
@@ -410,11 +441,60 @@ async function main() {
         localStorage.setItem('vp-save-v1', ${JSON.stringify(saveNormal)});
         localStorage.setItem('vp-onboarding-v1', JSON.stringify({done:false, step:0}));`);
       await cdp.waitFor(`!!document.querySelector('#tutorialOverlay .tut-card')`, 'tutoriel');
+      const tutState = () => cdp.eval(`(() => {
+        const card = document.querySelector('#tutorialOverlay .tut-card');
+        const next = document.querySelector('#tutNext');
+        const r = card ? card.getBoundingClientRect() : { width: 0, height: 0 };
+        return { nextDisabled: !!(next && next.disabled),
+          cardArea: r.width * r.height,
+          viewportArea: innerWidth * innerHeight,
+          target: !!document.querySelector('.tut-highlight'),
+          status: (document.querySelector('.tut-status') || {}).textContent || '' };
+      })()`);
+      const tutActions = [
+        async () => { await click('[data-go="club"]'); },
+        async () => { await cdp.eval(`document.querySelector('#view .player').click()`); },
+        async () => { await click('#tutAction');
+          await cdp.waitFor(`!!document.querySelector('#assistantBtn')`, 'tactique assistant'); },
+        async () => {
+          await click('#tutAction');
+          await cdp.waitFor(`!!document.querySelector('#liveCourt')`, 'amical tutoriel');
+          await cdp.eval(`window.confirm = () => true`);
+          if (await cdp.eval(`!!document.querySelector('#fastBtn')`)) await click('#fastBtn');
+          await click('#skipBtn');
+          await cdp.waitFor(`!!document.querySelector('#backBtn')`, 'bilan amical tutoriel');
+          await click('#backBtn');
+          await cdp.waitFor(`!!document.querySelector('.auction-row')`, 'marché tutoriel');
+        },
+        async () => { await cdp.eval(`document.querySelector('.auction-row').click()`);
+          await cdp.waitFor(`!!document.querySelector('#auctionOverlay .auction-sheet')`, 'fiche enchère tutoriel'); },
+        async () => { await cdp.eval(`(() => { const el = document.querySelector('#lgDivision');
+          el.value = el.options[1].value; el.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+          await new Promise(r => setTimeout(r, 200)); },
+        null, /* étape informative : Suivant libre, badge Info */
+      ];
       for (let step = 0; step < 7; step++) {
+        await new Promise(r => setTimeout(r, step === 4 ? 900 : 250));
         await measure(width, 'tutorial-' + (step + 1));
-        if (step < 6) {
-          await click('#tutNext');
-          await new Promise(r => setTimeout(r, 150));
+        const before = await tutState();
+        assert.ok(before.cardArea < before.viewportArea * 0.45,
+          'encart tutoriel compact étape ' + (step + 1) + ' : ' + Math.round(before.cardArea / before.viewportArea * 100) + ' %');
+        if (tutActions[step]) {
+          assert.ok(before.nextDisabled, 'Suivant bloqué avant action étape ' + (step + 1));
+          assert.ok(before.target, 'cible surlignée étape ' + (step + 1));
+          await tutActions[step]();
+          await new Promise(r => setTimeout(r, 250));
+          const after = await tutState();
+          if (step === 3) {
+            /* L'amical guidé fait avancer directement à l'étape marché,
+               dont le Suivant reste verrouillé jusqu'à l'action suivante. */
+            assert.ok(after.nextDisabled, 'étape marché verrouillée après amical guidé');
+          } else {
+            assert.ok(!after.nextDisabled, 'Suivant débloqué après action étape ' + (step + 1));
+            await click('#tutNext');
+          }
+        } else {
+          assert.ok(!before.nextDisabled, 'étape informative : Suivant libre');
         }
       }
       await click('#tutSkip');
@@ -554,6 +634,7 @@ async function main() {
     if (!f.bgOk) console.log('    fond: ' + JSON.stringify(f.bg) + ' attendu ' + JSON.stringify(f.expectedBg));
     if (!f.backOk) console.log('    retour visible=' + f.back);
     if (!f.tileOk) console.log('    tuile alpha=' + f.tileAlpha);
+    if (f.verticalBad) console.log('    scroll vertical: scrollH=' + f.viewScrollHeight + ' clientH=' + f.viewClientHeight);
   }
   const official = results.filter(r => r.screen === 'official-live');
   for (const o of official)

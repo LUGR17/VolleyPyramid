@@ -117,6 +117,10 @@
     }
     else if (p === '/api/academy/upgrade') { const r = game.upgradeAcademy(state); result = { state: pub(state), result: r }; }
     else if (p === '/api/stadium/upgrade') { const r = game.upgradeStadium(state); result = { state: pub(state), result: r }; }
+    else if (p === '/api/facility/upgrade') { const r = game.upgradeFacility(state, body.id); result = { state: pub(state), result: r }; }
+    else if (p === '/api/continental') {
+      result = { continental: game.continentalSpectator(state, q.get('continent') || body.continent || undefined) };
+    }
     else if (p === '/api/stat/buy') {
       const r = game.buyStatPoint(state, body.playerId, body.attr, body.points);
       result = { state: pub(state), result: r };

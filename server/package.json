@@ -2,13 +2,13 @@
   "name": "net-ascent-server",
   "version": "2.0.0",
   "private": true,
-  "description": "Net Ascent — serveur du monde en ligne permanent (managers humains + bots, simulation serveur à heure fixe UTC)",
+  "description": "Net Ascent \u2014 serveur du monde en ligne permanent (managers humains + bots, simulation serveur \u00e0 heure fixe UTC)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "sync-engine": "node scripts/sync-engine.js",
     "check-engine": "node scripts/sync-engine.js --check",
-    "test": "node scripts/sync-engine.js --check && node test/test.js && node test/pyramid-live.test.js && node test/live-tactics.test.js && node test/online.test.js && node test/app-online.test.js && node test/features-3-8.test.js"
+    "test": "node scripts/sync-engine.js --check && node test/test.js && node test/pyramid-live.test.js && node test/live-tactics.test.js && node test/online.test.js && node test/app-online.test.js && node test/features-3-8.test.js && node test/modifs-29dec.test.js"
   },
   "engines": {
     "node": ">=22.5"
