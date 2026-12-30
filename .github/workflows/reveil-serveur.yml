@@ -1,0 +1,24 @@
+name: Réveil serveur Net Ascent
+
+on:
+  schedule:
+    # 12h53, 15h53 et 18h53 UTC, 7 minutes avant la coupe (13h UTC),
+    # les continentales (16h UTC) et la ligue (19h UTC). Les matchs
+    # sont en UTC fixe toute l'année, donc aucun décalage saisonnier.
+    - cron: '53 12,15,18 * * *'
+  workflow_dispatch:
+
+jobs:
+  reveil:
+    name: Réveiller et garder le serveur éveillé
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Appeler /health jusqu'après le coup d'envoi
+        run: |
+          for i in $(seq 1 12); do
+            echo "Appel $i $(date -u +%H:%M:%S) UTC"
+            curl -fsS --max-time 60 https://net-ascent.fly.dev/health || true
+            echo
+            sleep 120
+          done
